@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Content } from './content';
+import NavSupport, { NavSupportMenu } from './support/NavSupport';
 import { ThemeToggle } from './ThemeToggle';
 
 export function SiteHeader({ content }: { content: Content }) {
@@ -47,6 +48,9 @@ export function SiteHeader({ content }: { content: Content }) {
               {link.label}
             </a>
           ))}
+          <div className="ml-2">
+            <NavSupport text={content.support} />
+          </div>
           <a
             href={content.otherLocale.path}
             hrefLang={content.otherLocale.code}
@@ -98,6 +102,7 @@ export function SiteHeader({ content }: { content: Content }) {
               </a>
             </li>
           </ul>
+          <NavSupportMenu text={content.support} />
         </nav>
       )}
     </header>

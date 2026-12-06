@@ -58,6 +58,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <meta httpEquiv="Content-Security-Policy" content={CONTENT_SECURITY_POLICY} />
         <script src="/a11y/a11y-panel.js" data-accent="#1d4ed8" defer></script>
+        <link rel="manifest" href="/site.webmanifest" />
+        <meta name="theme-color" content="#0a0c11" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <script src="/pwa.js" defer></script>
+        <script src="/support/support-button.js" defer></script>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script
           type="application/ld+json"

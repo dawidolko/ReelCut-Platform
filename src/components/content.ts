@@ -10,6 +10,7 @@ export type Content = {
   path: string;
   otherLocale: { code: string; label: string; path: string };
   nav: { editor: string; features: string; how: string; faq: string };
+  support: { label: string; lead: string; install: string; newTab: string; hint: string; gh: string; bc: string };
   theme: { toLight: string; toDark: string };
   hero: { heading: string; lead: string; cta: string; ctaSecondary: string; badges: string[] };
   benefits: { title: string; body: string }[];
@@ -84,6 +85,7 @@ const PL: Content = {
   path: '/pl/',
   otherLocale: { code: 'en', label: 'English', path: '/' },
   nav: { editor: 'Edytor', features: 'Możliwości', how: 'Jak to działa', faq: 'FAQ' },
+  support: { label: 'Wesprzyj', lead: 'Podoba Ci się? Wesprzyj rozwój', install: 'Zainstaluj aplikację', newTab: '(otwiera się w nowej karcie)', hint: 'Na iPhonie lub iPadzie stuknij Udostępnij, a potem „Do ekranu początkowego”.', gh: 'co miesiąc lub jednorazowo', bc: 'jednorazowo, BLIK lub kartą' },
   theme: { toLight: 'Włącz tryb jasny', toDark: 'Włącz tryb ciemny' },
   hero: {
     heading: 'Przytnij film pod rolkę bez wysyłania go w świat',
@@ -234,6 +236,7 @@ const EN: Content = {
   path: '/',
   otherLocale: { code: 'pl', label: 'Polski', path: '/pl/' },
   nav: { editor: 'Editor', features: 'Features', how: 'How it works', faq: 'FAQ' },
+  support: { label: 'Support', lead: 'Like it? Support development', install: 'Install app', newTab: '(opens in a new tab)', hint: 'On iPhone or iPad, tap Share, then Add to Home Screen.', gh: 'monthly or one-time', bc: 'one-time tip in PLN' },
   theme: { toLight: 'Switch to light mode', toDark: 'Switch to dark mode' },
   hero: {
     heading: 'Cut a clip for reels without sending it anywhere',

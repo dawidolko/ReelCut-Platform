@@ -1,0 +1,348 @@
+/*
+ * Support block in the footer, the navbar support entry and its phone-menu
+ * section, in the ReelCut tokens (panels, edges and the lime accent).
+ */
+.sk-support,
+.nsup,
+.nsup-menu {
+  --sk-fg: var(--color-text);
+  --sk-muted: var(--color-text-2);
+  --sk-bg: var(--color-base);
+  --sk-bg-hover: var(--color-panel-2);
+  --sk-border: var(--color-edge-2);
+  --sk-accent: var(--color-lime);
+  --sk-radius: 6px;
+  --nsup-fg: var(--color-text);
+  --nsup-muted: var(--color-text-3);
+  --nsup-bg: var(--color-panel);
+  --nsup-hover: var(--color-panel-2);
+  --nsup-border: var(--color-edge-2);
+  --nsup-accent: var(--color-lime);
+  --nsup-radius: 10px;
+  --nsup-pill-radius: 6px;
+}
+
+.site-support {
+  margin-top: 2rem;
+}
+
+
+.sk-support {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 448px;
+  font-family: inherit;
+}
+
+.sk-support .sk-support__lead {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--sk-fg);
+}
+
+.sk-support .sk-support__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.sk-support .sk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius);
+  background: var(--sk-bg);
+  color: var(--sk-fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-align: center;
+  text-decoration: none;
+  text-transform: none;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.sk-support .sk-btn:hover {
+  border-color: var(--sk-accent);
+  background: var(--sk-bg-hover, var(--sk-bg));
+  color: var(--sk-fg);
+  text-decoration: none;
+}
+
+.sk-support .sk-btn:focus-visible {
+  outline: 2px solid var(--sk-focus, var(--sk-accent));
+  outline-offset: 2px;
+}
+
+.sk-support .sk-btn svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.sk-support .sk-btn .sk-heart {
+  width: 14px;
+  height: 14px;
+  color: #db61a2;
+}
+
+.sk-install {
+  justify-self: start;
+}
+
+.sk-support .sk-install {
+  display: none;
+  grid-column: 1 / -1;
+}
+
+html[data-pwa='prompt'] .sk-support .sk-install,
+html[data-pwa='ios'] .sk-support .sk-install {
+  display: inline-flex;
+}
+
+.sk-support .sk-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sk-muted, var(--sk-fg));
+}
+
+.sk-support .sk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 400px) {
+  .sk-install {
+    justify-self: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-support .sk-btn {
+    transition: none;
+  }
+}
+
+.nsup {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.nsup .nsup__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  min-width: 40px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--nsup-border);
+  border-radius: var(--nsup-pill-radius, 999px);
+  background: transparent;
+  color: var(--nsup-fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.nsup .nsup__btn:hover,
+.nsup .nsup__btn[aria-expanded='true'] {
+  border-color: var(--nsup-accent);
+  background: var(--nsup-hover);
+}
+
+.nsup .nsup__btn:focus-visible {
+  outline: 2px solid var(--nsup-focus, var(--nsup-accent));
+  outline-offset: 2px;
+}
+
+.nsup .nsup__btn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: #db61a2;
+}
+
+.nsup .nsup__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1000;
+  width: 272px;
+  max-width: calc(100vw - 24px);
+  padding: 12px;
+  border: 1px solid var(--nsup-border);
+  border-radius: var(--nsup-radius, 12px);
+  background: var(--nsup-bg);
+  color: var(--nsup-fg);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 22%);
+  text-align: left;
+}
+
+.nsup .nsup__panel[hidden] {
+  display: none;
+}
+
+.nsup .nsup__lead,
+.nsup-menu .nsup__lead {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--nsup-fg);
+}
+
+.nsup .nsup__opt,
+.nsup-menu .nsup__opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--nsup-radius, 12px) - 4px);
+  color: var(--nsup-fg);
+  text-decoration: none;
+  text-align: left;
+}
+
+.nsup .nsup__opt + .nsup__opt {
+  margin-top: 4px;
+}
+
+.nsup .nsup__opt:hover,
+.nsup-menu .nsup__opt:hover {
+  border-color: var(--nsup-border);
+  background: var(--nsup-hover);
+  color: var(--nsup-fg);
+  text-decoration: none;
+}
+
+.nsup .nsup__opt:focus-visible,
+.nsup-menu .nsup__opt:focus-visible {
+  outline: 2px solid var(--nsup-focus, var(--nsup-accent));
+  outline-offset: 1px;
+}
+
+.nsup .nsup__opt svg,
+.nsup-menu .nsup__opt svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.nsup .nsup__opt span,
+.nsup-menu .nsup__opt span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nsup .nsup__opt strong,
+.nsup-menu .nsup__opt strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.nsup .nsup__opt small,
+.nsup-menu .nsup__opt small {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--nsup-muted, var(--nsup-fg));
+}
+
+.nsup-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nsup-border);
+}
+
+.nsup-menu .nsup__opt {
+  justify-content: flex-start;
+  width: 100%;
+  border-color: var(--nsup-border);
+  background: var(--nsup-bg);
+}
+
+.nsup .nsup__sr,
+.nsup-menu .nsup__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .nsup .nsup__btn {
+    padding: 6px;
+    justify-content: center;
+  }
+
+  .nsup .nsup__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nsup .nsup__btn {
+    transition: none;
+  }
+}
+
+/*
+ * Until the footer has side margins the page end clears the floating support
+ * and accessibility buttons in the bottom-left corner.
+ */
+@media (max-width: 1439px) {
+  .site-footer-clear {
+    padding-bottom: 136px;
+  }
+}
