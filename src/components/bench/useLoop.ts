@@ -39,7 +39,8 @@ export function useLoop(draw: Draw, stillAt: number) {
         canvas.width = width;
         canvas.height = height;
       }
-      if (state.current.playing) {
+      // The accessibility panel's "Stop animations" holds the picture too.
+      if (state.current.playing && !document.documentElement.classList.contains('a11yp-motion')) {
         // The first moving frame starts the story from the top.
         if (!moved) state.current.time = 0;
         moved = true;

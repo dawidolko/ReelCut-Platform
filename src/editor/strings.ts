@@ -10,6 +10,7 @@ const en = {
   opening: 'Reading your files',
   keptProject: 'Your saved project is open. Start a new project to load the sample.',
   badFile: 'This browser cannot play that file. MP4 (H.264) and WebM work almost everywhere.',
+  needVideo: 'Add a video as well. An audio file alone becomes the music track.',
   storageFull: 'The browser could not save the project. It works until you close the tab.',
   jobs: 'Guides',
   home: 'ReelCut home page',
@@ -50,7 +51,7 @@ const en = {
     style: 'Style', styles: { pop: 'Word pop', highlight: 'Highlight', bar: 'Bar', outline: 'Outline', type: 'Typewriter' }, height: 'Height on screen', size: 'Size', accent: 'Accent colour', guides: 'Safe zone guides', off: 'Off', badFile: 'No captions found in that file.', empty: 'No captions yet.',
   },
   music: { add: 'Add your track', sample: 'Use a sample beat', volume: 'Volume', fadeIn: 'Fade in (s)', fadeOut: 'Fade out (s)', offset: 'Start the track at (s)', beats: 'beats marked on the timeline', snap: 'Snap cuts to the beat', remove: 'Remove music', none: 'One music track plays under the whole video.' },
-  adjust: { brightness: 'Brightness', contrast: 'Contrast', saturation: 'Saturation', volume: 'Clip volume', muted: 'Mute the clips', reset: 'Reset' },
+  adjust: { brightness: 'Brightness', contrast: 'Contrast', saturation: 'Saturation', volume: 'Clip volume', muted: 'Mute the clips', reset: 'Reset', noFilter: 'This browser cannot apply brightness, contrast or saturation to video.' },
   export: {
     preset: 'For', presets: ['TikTok, Reels, Shorts', 'Instagram feed', 'Square', 'YouTube'], shape: 'Shape', resolution: 'Resolution', fps: 'Frames a second', quality: 'Quality',
     qualities: { small: 'Small', balanced: 'Balanced', high: 'High' }, max: 'Largest file (MB, optional)', estimate: 'About', video: 'Export video', gif: 'Make GIF', gifWidth: 'GIF width', gifFps: 'GIF frames a second',
@@ -76,6 +77,7 @@ const pl: typeof en = {
   opening: 'Czytam pliki',
   keptProject: 'Otwarty jest zapisany projekt. Zacznij nowy, żeby wczytać przykład.',
   badFile: 'Ta przeglądarka nie odtwarza tego pliku. MP4 (H.264) i WebM działają prawie wszędzie.',
+  needVideo: 'Dodaj też film. Sam plik dźwiękowy staje się ścieżką muzyczną.',
   storageFull: 'Nie udało się zapisać projektu. Zadziała do zamknięcia karty.',
   jobs: 'Poradniki',
   home: 'Strona główna ReelCut',
@@ -116,7 +118,7 @@ const pl: typeof en = {
     style: 'Styl', styles: { pop: 'Słowo po słowie', highlight: 'Wyróżnienie', bar: 'Pasek', outline: 'Obrys', type: 'Maszyna' }, height: 'Wysokość na ekranie', size: 'Wielkość', accent: 'Kolor akcentu', guides: 'Bezpieczne strefy', off: 'Wyłączone', badFile: 'W tym pliku nie ma napisów.', empty: 'Nie ma jeszcze napisów.',
   },
   music: { add: 'Dodaj swój utwór', sample: 'Użyj przykładowego rytmu', volume: 'Głośność', fadeIn: 'Narastanie (s)', fadeOut: 'Wyciszanie (s)', offset: 'Zacznij utwór od (s)', beats: 'uderzeń zaznaczonych na osi', snap: 'Dociągnij cięcia do rytmu', remove: 'Usuń muzykę', none: 'Jedna ścieżka muzyczna gra pod całym filmem.' },
-  adjust: { brightness: 'Jasność', contrast: 'Kontrast', saturation: 'Nasycenie', volume: 'Głośność nagrań', muted: 'Wycisz nagrania', reset: 'Przywróć' },
+  adjust: { brightness: 'Jasność', contrast: 'Kontrast', saturation: 'Nasycenie', volume: 'Głośność nagrań', muted: 'Wycisz nagrania', reset: 'Przywróć', noFilter: 'Ta przeglądarka nie umie zmieniać jasności, kontrastu ani nasycenia filmu.' },
   export: {
     preset: 'Dla', presets: ['TikTok, Reels, Shorts', 'Post na Instagramie', 'Kwadrat', 'YouTube'], shape: 'Format', resolution: 'Rozdzielczość', fps: 'Klatek na sekundę', quality: 'Jakość',
     qualities: { small: 'Mała', balanced: 'Wyważona', high: 'Wysoka' }, max: 'Największy plik (MB, opcjonalnie)', estimate: 'Około', video: 'Eksportuj wideo', gif: 'Zrób GIF', gifWidth: 'Szerokość GIF', gifFps: 'Klatki GIF na sekundę',

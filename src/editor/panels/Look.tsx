@@ -237,6 +237,7 @@ export function AdjustPanel({ session, t }: PanelProps) {
   const percent = (v: number) => `${Math.round(v * 100)}%`;
   return (
     <div className="space-y-3">
+      {!('filter' in CanvasRenderingContext2D.prototype) && <p className="text-sm text-cut">{t.adjust.noFilter}</p>}
       <Slider label={t.adjust.brightness} value={a.brightness} min={0.5} max={1.5} step={0.01} show={percent(a.brightness)} onChange={(brightness) => set({ brightness })} />
       <Slider label={t.adjust.contrast} value={a.contrast} min={0.5} max={1.5} step={0.01} show={percent(a.contrast)} onChange={(contrast) => set({ contrast })} />
       <Slider label={t.adjust.saturation} value={a.saturation} min={0} max={2} step={0.01} show={percent(a.saturation)} onChange={(saturation) => set({ saturation })} />

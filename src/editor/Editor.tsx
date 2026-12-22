@@ -171,8 +171,9 @@ export function Editor({ locale }: { locale: Locale }) {
       const good = await addFiles(files);
       setBusy('');
       if (!good) setNotice(t.badFile);
+      else if (!hasVideo && files.every((file) => file.type.startsWith('audio/'))) setNotice(t.needVideo);
     },
-    [addFiles, ready, t],
+    [addFiles, hasVideo, ready, t],
   );
 
   const loadSample = useCallback(async () => {

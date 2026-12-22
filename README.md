@@ -76,6 +76,7 @@ GitHub Pages cannot set the headers that threaded ffmpeg.wasm needs, so ReelCut 
 
 - Very large files are bounded by device memory; above 600 MB the audio is not decoded, so there is no waveform, silence detection or exported sound for that file.
 - Export seeks frame by frame, so its speed depends on the device and on how the source was encoded.
+- Brightness, contrast and saturation need canvas filters, which Safari lacks. Safari and Firefox have not been tested.
 - `mp4-muxer` is no longer developed; its successor `mediabunny` is MPL-licensed.
 
 ---
