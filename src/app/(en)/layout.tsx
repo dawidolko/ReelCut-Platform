@@ -1,3 +1,4 @@
+/* Root layout of the English pages. */
 import { Shell, baseMetadata } from '../shell';
 
 export { viewport } from '../shell';

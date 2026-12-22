@@ -1,3 +1,4 @@
+/* The editor at /editor/. */
 import { EditorPage, editorMetadata } from '@/editor/EditorPage';
 
 export const metadata = editorMetadata('en');

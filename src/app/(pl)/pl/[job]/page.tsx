@@ -1,3 +1,4 @@
+/* The Polish guide pages, one per job. */
 import { notFound } from 'next/navigation';
 import { JobPage } from '@/components/JobPage';
 import { JOBS } from '@/content/jobs';

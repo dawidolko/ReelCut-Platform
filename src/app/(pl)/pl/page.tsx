@@ -1,3 +1,4 @@
+/* The Polish home page. */
 import { LandingPage } from '@/components/LandingPage';
 import { SITE_COPY } from '@/content/site';
 import { home } from '@/content/routes';

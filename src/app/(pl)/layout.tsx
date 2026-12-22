@@ -1,3 +1,4 @@
+/* Root layout of the Polish pages. */
 import { Shell, baseMetadata } from '../shell';
 
 export { viewport } from '../shell';

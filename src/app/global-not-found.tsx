@@ -1,3 +1,4 @@
+/* The 404 page shared by both languages. */
 import type { Metadata } from 'next';
 import './globals.css';
 import { CONTENT_SECURITY_POLICY } from './csp';
