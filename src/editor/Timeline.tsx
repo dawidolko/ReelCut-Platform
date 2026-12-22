@@ -249,7 +249,7 @@ export function Timeline(props: Props) {
                       aria-valuetext={timecode(piece[edge])}
                       onPointerDown={(e) => trim(e, segment, edge)}
                       onKeyDown={(e) => trimKey(e, piece, edge)}
-                      className={`absolute inset-y-0 grid w-4 cursor-ew-resize touch-none place-items-center bg-lamp text-on-lamp pointer-coarse:w-7 ${edge === 'from' ? '-left-2 rounded-l-md pointer-coarse:-left-4' : '-right-2 rounded-r-md pointer-coarse:-right-4'}`}
+                      className={`absolute inset-y-0 grid w-6 cursor-ew-resize touch-none place-items-center bg-lamp text-on-lamp pointer-coarse:w-7 ${edge === 'from' ? '-left-3 rounded-l-md pointer-coarse:-left-4' : '-right-3 rounded-r-md pointer-coarse:-right-4'}`}
                     >
                       <span aria-hidden="true" className="h-6 w-0.5 rounded bg-on-lamp" />
                     </button>

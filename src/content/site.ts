@@ -32,7 +32,7 @@ const en = {
     bench: 'Animation of the editor at work: quiet parts are marked and dropped from the timeline, a vertical frame follows a cyclist and captions appear word by word.',
     pause: 'Pause the animation',
     play: 'Play the animation',
-    facts: 'Free. No account. No watermark. Works offline once loaded.',
+    facts: 'Free. No account. No watermark.',
   },
   silence: {
     title: 'Dead air drops out on its own',
@@ -117,7 +117,7 @@ const pl: typeof en = {
     bench: 'Animacja pracy edytora: ciche fragmenty są zaznaczane i znikają z osi czasu, pionowy kadr podąża za rowerzystą, a napisy pojawiają się słowo po słowie.',
     pause: 'Zatrzymaj animację',
     play: 'Uruchom animację',
-    facts: 'Za darmo. Bez konta. Bez znaku wodnego. Po wczytaniu działa offline.',
+    facts: 'Za darmo. Bez konta. Bez znaku wodnego.',
   },
   silence: {
     title: 'Cisza wypada sama',

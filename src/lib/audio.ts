@@ -25,8 +25,22 @@ export function stretch(input: Float32Array, rate: number, sampleRate: number): 
   const grain = Math.max(32, Math.round(sampleRate * 0.04));
   const hop = Math.floor(grain / 2);
   const out = new Float32Array(Math.max(0, Math.round(input.length / rate)));
+  const reach = Math.round(sampleRate * 0.008);
+  let previous = -hop;
   for (let at = 0; at < out.length; at += hop) {
-    const source = Math.round(at * rate);
+    const ideal = Math.round(at * rate);
+    // Each grain starts where its wave best continues the last one, which avoids a warbling voice.
+    let source = ideal;
+    let best = -Infinity;
+    for (let shift = -reach; at > 0 && shift <= reach; shift += 4) {
+      let score = 0;
+      for (let i = 0; i < hop; i += 8) score += (input[ideal + shift + i] ?? 0) * (input[previous + hop + i] ?? 0);
+      if (score > best) {
+        best = score;
+        source = ideal + shift;
+      }
+    }
+    previous = source;
     for (let i = 0; i < grain && at + i < out.length; i += 1) {
       // Triangular windows at half overlap add up to one.
       const window = at === 0 && i < hop ? 1 : i < hop ? i / hop : (grain - i) / hop;

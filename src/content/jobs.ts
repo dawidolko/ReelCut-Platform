@@ -153,7 +153,7 @@ const en: Record<JobId, Job> = {
     stepsTitle: 'How to join video clips',
     steps: [
       ['Add all the clips', 'Drop several files at once.'],
-      ['Put them in order', 'Drag pieces along the timeline.'],
+      ['Put them in order', 'Drag pieces along the timeline, or on a phone use Move earlier and Move later.'],
       ['Choose transitions', 'Cut, crossfade, dip to black or slide, for each join.'],
       ['Export one file', 'Every clip is cropped into the same frame.'],
     ],
@@ -356,7 +356,7 @@ const pl: Record<JobId, Job> = {
     stepsTitle: 'Jak połączyć klipy',
     steps: [
       ['Dodaj wszystkie klipy', 'Możesz upuścić kilka plików naraz.'],
-      ['Ułóż kolejność', 'Przeciągaj fragmenty po osi czasu.'],
+      ['Ułóż kolejność', 'Przeciągaj fragmenty po osi czasu, a na telefonie użyj przycisków Wcześniej i Później.'],
       ['Wybierz przejścia', 'Cięcie, przenikanie, ściemnienie lub przesunięcie, osobno dla każdego łączenia.'],
       ['Wyeksportuj jeden plik', 'Każdy klip jest kadrowany do tego samego formatu.'],
     ],

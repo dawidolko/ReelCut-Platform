@@ -4,11 +4,11 @@
   "short_name": "ReelCut",
   "description": "Video editing that runs entirely in your browser.",
   "lang": "en",
-  "start_url": "/",
+  "start_url": "/editor/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0a0c11",
-  "theme_color": "#0a0c11",
+  "background_color": "#16100c",
+  "theme_color": "#16100c",
   "icons": [
     {
       "src": "/icon-192.png",

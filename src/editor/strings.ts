@@ -38,7 +38,7 @@ const en = {
   trimEnd: 'Trim end of piece',
   captionLane: 'Captions',
   musicLane: 'Music',
-  media: { add: 'Add files', video: 'Video', remove: 'Remove', append: 'Add to timeline', reset: 'New project', confirmReset: 'Delete this project and its saved files from this browser?', saved: 'Saved in this browser.' },
+  media: { add: 'Add files', video: 'Video', remove: 'Take off timeline', append: 'Add to timeline', reset: 'New project', confirmReset: 'Delete this project and its saved files from this browser?', saved: 'Saved in this browser.' },
   cut: {
     split: 'Split at playhead', remove: 'Delete', disable: 'Turn off', enable: 'Turn on', earlier: 'Move earlier', later: 'Move later', copy: 'Duplicate',
     speed: 'Speed', transition: 'Arrives with', transitions: { cut: 'Cut', crossfade: 'Crossfade', dip: 'Dip to black', slide: 'Slide' }, none: 'Select a piece on the timeline.',
@@ -104,7 +104,7 @@ const pl: typeof en = {
   trimEnd: 'Przytnij koniec fragmentu',
   captionLane: 'Napisy',
   musicLane: 'Muzyka',
-  media: { add: 'Dodaj pliki', video: 'Wideo', remove: 'Usuń', append: 'Dodaj na oś', reset: 'Nowy projekt', confirmReset: 'Usunąć ten projekt i jego pliki z tej przeglądarki?', saved: 'Zapisane w tej przeglądarce.' },
+  media: { add: 'Dodaj pliki', video: 'Wideo', remove: 'Zdejmij z osi', append: 'Dodaj na oś', reset: 'Nowy projekt', confirmReset: 'Usunąć ten projekt i jego pliki z tej przeglądarki?', saved: 'Zapisane w tej przeglądarce.' },
   cut: {
     split: 'Podziel w głowicy', remove: 'Usuń', disable: 'Wyłącz', enable: 'Włącz', earlier: 'Wcześniej', later: 'Później', copy: 'Powiel',
     speed: 'Prędkość', transition: 'Wejście', transitions: { cut: 'Cięcie', crossfade: 'Przenikanie', dip: 'Przez czerń', slide: 'Przesunięcie' }, none: 'Zaznacz fragment na osi czasu.',

@@ -164,14 +164,15 @@ export function Editor({ locale }: { locale: Locale }) {
 
   const add = useCallback(
     async (files: File[]) => {
-      if (!files.length) return;
+      // Adding before the saved project is back would be overwritten by it.
+      if (!files.length || !ready) return;
       setNotice('');
       setBusy(t.opening);
       const good = await addFiles(files);
       setBusy('');
       if (!good) setNotice(t.badFile);
     },
-    [addFiles, t],
+    [addFiles, ready, t],
   );
 
   const loadSample = useCallback(async () => {
@@ -409,7 +410,7 @@ export function Editor({ locale }: { locale: Locale }) {
         </div>
       </header>
 
-      <input ref={fileInput} type="file" accept="video/*,audio/*" multiple className="sr-only" tabIndex={-1} aria-label={t.choose} onChange={(e) => (void add([...(e.target.files ?? [])]), (e.target.value = ''))} />
+      <input ref={fileInput} type="file" accept="video/*,audio/*" multiple className="hidden" aria-label={t.choose} onChange={(e) => (void add([...(e.target.files ?? [])]), (e.target.value = ''))} />
 
       {(busy || notice || session.saveFailed) && (
         <p role="status" className="shrink-0 border-b border-edge bg-panel-2 px-4 py-2 text-center text-sm font-semibold text-text">
@@ -458,7 +459,7 @@ export function Editor({ locale }: { locale: Locale }) {
                 type="button"
                 onClick={() => (tool === id && sheet ? setSheet(false) : openTool(id))}
                 aria-pressed={tool === id}
-                className="flex min-h-14 min-w-12 flex-1 sm:min-w-16 cursor-pointer flex-col items-center justify-center gap-1 border-t-2 border-transparent text-[11px] font-semibold text-text-3 sm:px-1 sm:text-xs aria-pressed:border-lamp aria-pressed:text-lamp lg:min-h-16 lg:flex-none lg:border-l-2 lg:border-t-0"
+                className={`min-h-14 min-w-11 flex-1 sm:min-w-16 cursor-pointer flex-col items-center justify-center gap-1 border-t-2 border-transparent text-[11px] font-semibold text-text-3 sm:px-1 sm:text-xs aria-pressed:border-lamp aria-pressed:text-lamp lg:min-h-16 lg:flex-none lg:border-l-2 lg:border-t-0 ${id === 'export' ? 'hidden lg:flex' : 'flex'}`}
               >
                 <Icon name={id} />
                 {t.tools[id]}

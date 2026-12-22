@@ -1,0 +1,29 @@
+/* Guards the copy that search engines see: lengths, uniqueness and matching pages in both languages. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { SITE_COPY } from '../src/content/site.ts';
+import { JOBS } from '../src/content/jobs.ts';
+import { JOB_IDS, JOB_ROUTES } from '../src/content/routes.ts';
+
+test('titles and descriptions fit a search result and are unique', () => {
+  const metas = [SITE_COPY.en.meta, SITE_COPY.pl.meta, ...Object.values(JOBS.en), ...Object.values(JOBS.pl)];
+  for (const { title, description } of metas) {
+    assert.ok(title.length < 60, `${title.length}: ${title}`);
+    assert.ok(description.length < 155, `${description.length}: ${description}`);
+  }
+  assert.equal(new Set(metas.map((m) => m.title)).size, metas.length);
+  assert.equal(new Set(metas.map((m) => m.description)).size, metas.length);
+});
+
+test('every job has its own address and a share picture in both languages', () => {
+  const slugs = JOB_IDS.flatMap((id) => Object.values(JOB_ROUTES[id].slug));
+  assert.equal(new Set(slugs).size, slugs.length);
+  for (const card of ['home', 'editor', ...JOB_IDS]) {
+    for (const locale of ['en', 'pl']) assert.ok(existsSync(`public/og/${card}-${locale}.jpg`), `${card}-${locale}`);
+  }
+});
+
+test('visible copy has no long dashes', () => {
+  assert.ok(!JSON.stringify([SITE_COPY, JOBS]).includes('—'));
+});
