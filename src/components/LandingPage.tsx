@@ -1,187 +1,159 @@
-import type { Content } from './content';
-import { SiteHeader } from './SiteHeader';
-import { SiteFooter } from './SiteFooter';
-import { Editor } from './Editor';
+/* The home page in both languages: the bench in the hero, then each tool doing its job. */
+import { Fragment } from 'react';
+import { Page, JsonLd } from './Page';
+import { Faq } from './Faq';
+import { HeroBench } from './bench/HeroBench';
+import { CaptionDemo, CropDemo, ShapesDemo, SilenceDemo } from './bench/demos';
+import { SITE_COPY } from '@/content/site';
+import { JOBS } from '@/content/jobs';
+import { JOB_IDS, SITE, editorLink, editorPath, home, jobPath } from '@/content/routes';
+import type { Locale } from '@/lib/project';
 
-/*
- * The page. Polish and English share this component and differ only in the
- * content object, so a layout fix can never reach one language alone.
- */
-export function LandingPage({ content }: { content: Content }) {
+function Words({ text }: { text: string }) {
   return (
     <>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-lime focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-base"
-      >
-        {content.common.skipToContent}
-      </a>
-
-      <SiteHeader content={content} />
-
-      <main id="main-content">
-        {/* Hero */}
-        <section className="border-b border-edge">
-          <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_1fr]">
-            <div>
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-edge bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-lime">
-                ReelCut
-              </p>
-              <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-text sm:text-5xl">
-                {content.hero.heading}
-              </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-text-3">{content.hero.lead}</p>
-
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a
-                  href="#editor"
-                  className="rounded-lg bg-lime px-6 py-3 text-sm font-semibold text-base transition-colors hover:bg-lime-2"
-                >
-                  {content.hero.cta}
-                </a>
-                <a
-                  href="#how"
-                  className="rounded-lg border border-edge px-6 py-3 text-sm font-semibold text-text transition-colors hover:border-lime hover:text-lime"
-                >
-                  {content.hero.ctaSecondary}
-                </a>
-              </div>
-
-              <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-text-3">
-                {content.hero.badges.map((badge) => (
-                  <li key={badge} className="flex items-center gap-2">
-                    <span aria-hidden="true" className="text-lime">✓</span>
-                    {badge}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* A frame from the cutting room: photo, crop guides, timeline. */}
-            <div className="relative">
-              <div className="overflow-hidden rounded-2xl border border-edge bg-panel p-3">
-                <div className="relative overflow-hidden rounded-lg bg-black">
-                  <img
-                    src="/img/hero-800.webp"
-                    srcSet="/img/hero-480.webp 480w, /img/hero-800.webp 800w, /img/hero.webp 1600w"
-                    sizes="(min-width: 1024px) 46vw, 100vw"
-                    alt=""
-                    width={1600}
-                    height={1100}
-                    className="aspect-video w-full object-cover opacity-90"
-                    fetchPriority="high"
-                    decoding="async"
-                  />
-                  {/* The 9:16 crop, drawn over the frame. */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-y-0 left-1/2 -translate-x-1/2 border-2 border-lime/80"
-                    style={{ aspectRatio: '9 / 16' }}
-                  >
-                    <span className="absolute -top-px left-1/2 -translate-x-1/2 -translate-y-full rounded-t bg-lime px-2 py-0.5 text-[10px] font-bold text-base">
-                      9:16
-                    </span>
-                  </div>
-                </div>
-
-                {/* Timeline sketch */}
-                <div aria-hidden="true" className="mt-3 flex gap-1">
-                  <div className="h-10 flex-[3] rounded bg-lime/25" />
-                  <div className="rc-piece-off h-10 flex-[2] rounded bg-panel-2" />
-                  <div className="h-10 flex-[4] rounded bg-lime/25" />
-                  <div className="rc-piece-off h-10 flex-[1] rounded bg-panel-2" />
-                </div>
-                <div aria-hidden="true" className="relative mt-2 h-1 rounded-full bg-edge">
-                  <div className="absolute left-[45%] top-1/2 h-4 w-0.5 -translate-y-1/2 bg-lime" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Features */}
-        <section id="features" className="scroll-mt-20 py-14 sm:py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {content.benefits.map((benefit, index) => (
-                <li key={benefit.title} className="rounded-xl border border-edge bg-panel p-6">
-                  <span aria-hidden="true" className="font-display text-sm font-bold tabular-nums text-lime">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <h2 className="mt-2 font-display text-lg font-bold text-text">{benefit.title}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-text-3">{benefit.body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* Editor */}
-        <Editor content={content} />
-
-        {/* How it works */}
-        <section id="how" className="scroll-mt-20 border-t border-edge py-14 sm:py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="grid gap-10 lg:grid-cols-[1fr_320px] lg:items-center">
-              <div>
-                <h2 className="font-display text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
-                  {content.how.title}
-                </h2>
-                <p className="mt-3 max-w-2xl text-text-3">{content.how.intro}</p>
-
-                <ol className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                  {content.how.steps.map((step, index) => (
-                    <li key={step.title} className="rounded-xl border border-edge bg-panel p-6">
-                      <span
-                        aria-hidden="true"
-                        className="grid size-8 place-items-center rounded-full bg-lime font-display text-sm font-bold text-base"
-                      >
-                        {index + 1}
-                      </span>
-                      <h3 className="mt-3 font-display text-base font-bold text-text">{step.title}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-text-3">{step.body}</p>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              <img
-                src="/img/cut.webp"
-                alt=""
-                width={1200}
-                height={800}
-                className="hidden aspect-[3/4] w-full rounded-2xl border border-edge object-cover opacity-90 lg:block"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* FAQ — details/summary only, no JavaScript. */}
-        <section id="faq" className="scroll-mt-20 border-t border-edge py-14 sm:py-20">
-          <div className="mx-auto max-w-3xl px-4 sm:px-6">
-            <h2 className="font-display text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
-              {content.faq.title}
-            </h2>
-            <div className="mt-8 divide-y divide-edge border-y border-edge">
-              {content.faq.items.map((item) => (
-                <details key={item.question} className="group py-4">
-                  <summary className="flex cursor-pointer items-center justify-between gap-4 font-display text-base font-semibold text-text marker:content-['']">
-                    {item.question}
-                    <span aria-hidden="true" className="shrink-0 text-lime transition-transform group-open:rotate-45">
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-text-3">{item.answer}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <SiteFooter content={content} />
+      {text.split(' ').map((word, i) => (
+        <Fragment key={i}>
+          <span style={{ ['--i' as string]: i }}>{word}</span>{' '}
+        </Fragment>
+      ))}
     </>
+  );
+}
+
+function Heading({ title, body, href, link }: { title: string; body: string; href?: string; link?: string }) {
+  return (
+    <div>
+      <h2 className="h-section">{title}</h2>
+      <p className="lead mt-4">{body}</p>
+      {href && (
+        <a href={href} className="mt-3 inline-flex min-h-11 items-center font-semibold text-lamp underline underline-offset-4">
+          {link}
+        </a>
+      )}
+    </div>
+  );
+}
+
+export function LandingPage({ locale }: { locale: Locale }) {
+  const c = SITE_COPY[locale];
+  const url = SITE + home(locale);
+  return (
+    <Page locale={locale} altPath={home(locale === 'en' ? 'pl' : 'en')}>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'WebApplication',
+              name: 'ReelCut',
+              url,
+              description: c.meta.description,
+              applicationCategory: 'MultimediaApplication',
+              operatingSystem: 'Any',
+              inLanguage: locale,
+              offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+              author: { '@type': 'Person', name: 'Dawid Olko', url: 'https://dawidolko.pl' },
+            },
+            { '@type': 'FAQPage', mainEntity: c.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+          ],
+        }}
+      />
+
+      <section className="lamp-glow overflow-clip pb-14 pt-10 sm:pt-16">
+        <div className="wrap">
+          <h1 className="h-hero kinetic max-w-[62rem]">
+            <Words text={c.hero.h1} />
+          </h1>
+          <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:items-start">
+            <div>
+              <p className="lead">{c.hero.lead}</p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a href={editorPath(locale)} className="btn btn-lamp">
+                  {c.hero.cta}
+                </a>
+                <a href={editorLink(locale, 'silence', '&sample=1')} className="btn">
+                  {c.hero.sample}
+                </a>
+              </div>
+              <p className="mt-5 text-sm text-text-4">{c.hero.facts}</p>
+            </div>
+            <HeroBench locale={locale} label={c.hero.bench} pause={c.hero.pause} play={c.hero.play} />
+          </div>
+        </div>
+      </section>
+
+      <div className="sprockets" aria-hidden="true" />
+
+      <section id="tools" className="scroll-mt-16 py-20">
+        <div className="wrap grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
+          <Heading title={c.silence.title} body={c.silence.body} href={jobPath(locale, 'silence')} link={c.silence.link} />
+          <SilenceDemo locale={locale} />
+        </div>
+      </section>
+
+      <section className="border-y border-edge bg-panel py-20">
+        <div className="wrap grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center">
+          <div className="min-w-0 lg:order-2">
+            <Heading title={c.captions.title} body={c.captions.body} href={jobPath(locale, 'subtitles')} link={c.captions.link} />
+          </div>
+          <CaptionDemo locale={locale} />
+        </div>
+      </section>
+
+      <section className="py-20">
+        <div className="wrap">
+          <Heading title={c.crop.title} body={c.crop.body} href={jobPath(locale, 'crop')} link={c.crop.link} />
+          <div className="mt-8">
+            <CropDemo locale={locale} />
+          </div>
+        </div>
+      </section>
+
+      <section className="lamp-glow border-t border-edge py-20">
+        <div className="wrap">
+          <div className="mb-10">
+            <Heading title={c.shapes.title} body={c.shapes.body} />
+          </div>
+          <ShapesDemo locale={locale} />
+        </div>
+      </section>
+
+      <div className="sprockets" aria-hidden="true" />
+
+      <section id="privacy" className="scroll-mt-16 py-20">
+        <div className="wrap grid gap-8 lg:grid-cols-2">
+          <h2 className="h-section">{c.privacy.title}</h2>
+          <div className="space-y-4 text-lg text-text-3">
+            {c.privacy.body.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-y border-edge bg-panel py-16">
+        <div className="wrap">
+          <h2 className="h-section">{c.jobsTitle}</h2>
+          <ul className="mt-8 border-t border-edge">
+            {JOB_IDS.map((id) => (
+              <li key={id} className="border-b border-edge">
+                <a href={jobPath(locale, id)} className="group flex min-h-16 flex-col justify-center gap-x-8 py-3 sm:flex-row sm:items-center sm:justify-start">
+                  <span className="font-display text-2xl font-bold text-text group-hover:text-lamp sm:w-[24rem]">{JOBS[locale][id].name}</span>
+                  <span className="text-text-3">{JOBS[locale][id].summary}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="faq" className="scroll-mt-16 py-20">
+        <div className="wrap max-w-3xl">
+          <h2 className="h-section mb-8">{c.faqTitle}</h2>
+          <Faq items={c.faq.map((f) => [f.q, f.a])} />
+        </div>
+      </section>
+    </Page>
   );
 }

@@ -1,64 +1,31 @@
-@import 'tailwindcss';
-
 /*
- * ReelCut — design system.
- *
- * Character: a cutting room. Cold, near-black surfaces because footage is
- * judged against dark surroundings, with electric lime for anything that acts
- * and a warm red kept strictly for cuts and removal. Deliberately unlike
- * CVForge, which is warm paper — and unlike the other platform sites, which
- * are amber or green.
- *
- * Dark is the default here; light exists for anyone editing in daylight.
+ * ReelCut design system: an editor's bench under a tungsten lamp. Umber black, film-leader paper,
+ * lamp amber for anything that acts, grease-pencil red for cuts, copper green for sound.
+ * The light theme is the same bench in daylight; the picture itself is always judged on black.
  */
+@import 'tailwindcss';
+@import './fonts.css';
 
 @theme {
-  --color-base: #0a0c11;
-  --color-panel: #12151c;
-  --color-panel-2: #1a1f28;
-  --color-edge: #262d3a;
-  --color-edge-2: #38414f;
+  --color-base: #16100c;
+  --color-panel: #201813;
+  --color-panel-2: #2b2019;
+  --color-edge: #3c2e23;
+  --color-edge-2: #5b4734;
+  --color-text: #f6eedf;
+  --color-text-2: #ddd0bc;
+  --color-text-3: #bcab93;
+  --color-text-4: #a9977e;
+  --color-lamp: #ffb224;
+  --color-lamp-2: #ffc75c;
+  --color-on-lamp: #1b1207;
+  --color-cut: #ff6a48;
+  --color-wave: #79cdb8;
+  --color-stage: #0b0806;
 
-  --color-text: #eef2f7;
-  --color-text-2: #c3cbd7;
-  --color-text-3: #8b95a5;
-  --color-text-4: #8590a1;
-
-  --color-lime: #b8f135;
-  --color-lime-2: #cdf96a;
-  --color-lime-soft: #1d2410;
-
-  --color-cut: #ff5c47;
-  --color-cut-2: #ff8672;
-
-  --font-display: var(--font-space-grotesk), system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-body: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-
-/*
- * Light theme.
- *
- * Only the tokens change; components keep reading the same names. The video
- * stage stays black in both themes — footage is always judged on black.
- */
-:root[data-theme='light'] {
-  --color-base: #f4f6f9;
-  --color-panel: #ffffff;
-  --color-panel-2: #eef1f6;
-  --color-edge: #dde2ea;
-  --color-edge-2: #c3ccd9;
-
-  --color-text: #0f131a;
-  --color-text-2: #2f3743;
-  --color-text-3: #5d6675;
-  --color-text-4: #626c7c;
-
-  --color-lime: #4d7c0f;
-  --color-lime-2: #3f6212;
-  --color-lime-soft: #eef7dc;
-
-  --color-cut: #d93a24;
-  --color-cut-2: #b32d19;
+  --font-display: 'Bricolage', 'Arial Narrow', system-ui, sans-serif;
+  --font-body: 'Instrument', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Martian', ui-monospace, 'SF Mono', monospace;
 }
 
 :root {
@@ -67,10 +34,199 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
+  --color-base: #f3ead9;
+  --color-panel: #fcf7ec;
+  --color-panel-2: #ebdfc8;
+  --color-edge: #d8c6a5;
+  --color-edge-2: #a98f68;
+  --color-text: #1d140d;
+  --color-text-2: #3b2d21;
+  --color-text-3: #5a4a39;
+  --color-text-4: #665443;
+  --color-lamp: #874c00;
+  --color-lamp-2: #6b3c00;
+  --color-on-lamp: #fff8ec;
+  --color-cut: #a92c12;
+  --color-wave: #0f5c4f;
 }
 
 html {
   scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-base);
+  color: var(--color-text-2);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+:where(a, button, input, select, textarea, summary, canvas, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-lamp);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .wrap {
+    width: min(100% - 2rem, 76rem);
+    margin-inline: auto;
+  }
+
+  .h-hero {
+    font-size: clamp(2.6rem, 6.4vw, 5.4rem);
+    line-height: 0.94;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    font-stretch: 84%;
+  }
+
+  .h-section {
+    font-size: clamp(2rem, 4.4vw, 3.5rem);
+    line-height: 1;
+    font-weight: 780;
+    letter-spacing: -0.02em;
+    font-stretch: 86%;
+  }
+
+  .lead {
+    font-size: clamp(1.1rem, 1.7vw, 1.3rem);
+    color: var(--color-text-3);
+    max-width: 34rem;
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.6rem;
+    border: 1px solid var(--color-edge-2);
+    padding: 0.5rem 1.15rem;
+    font-weight: 650;
+    font-size: 0.975rem;
+    line-height: 1.2;
+    color: var(--color-text);
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      transform 0.15s;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--color-lamp);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-lamp {
+    background: var(--color-lamp);
+    border-color: var(--color-lamp);
+    color: var(--color-on-lamp);
+  }
+
+  .btn-lamp:hover:not(:disabled) {
+    background: var(--color-lamp-2);
+  }
+
+  .btn[aria-pressed='true'] {
+    border-color: var(--color-lamp);
+    background: color-mix(in srgb, var(--color-lamp) 18%, transparent);
+  }
+
+  .stage {
+    display: block;
+    width: 100%;
+    background: var(--color-stage);
+    border-radius: 0.8rem;
+  }
+
+  /* The pool of light from the bench lamp. */
+  .lamp-glow {
+    background:
+      radial-gradient(60% 55% at 72% 8%, color-mix(in srgb, var(--color-lamp) 24%, transparent), transparent 70%),
+      radial-gradient(40% 40% at 8% 100%, color-mix(in srgb, var(--color-cut) 13%, transparent), transparent 70%);
+  }
+
+  /* Film perforations, used to separate the working areas. */
+  .sprockets {
+    height: 1.4rem;
+    border-block: 1px solid var(--color-edge);
+    background: repeating-linear-gradient(90deg, transparent 0 0.7rem, var(--color-edge) 0.7rem 1.4rem, transparent 1.4rem 2.1rem) center / auto
+      0.55rem repeat-x;
+  }
+
+  .kinetic > span {
+    display: inline-block;
+    animation: settle 0.9s cubic-bezier(0.2, 0.9, 0.2, 1.15) both;
+    animation-delay: calc(var(--i) * 70ms);
+  }
+
+  .range {
+    appearance: none;
+    width: 100%;
+    height: 2.75rem;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 9px;
+    background: var(--color-edge-2);
+  }
+
+  .range::-moz-range-track {
+    height: 4px;
+    border-radius: 9px;
+    background: var(--color-edge-2);
+  }
+
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -8px;
+    border-radius: 50%;
+    background: var(--color-lamp);
+    border: 3px solid var(--color-base);
+  }
+
+  .range::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--color-lamp);
+    border: 3px solid var(--color-base);
+  }
+}
+
+/* Words arrive narrow and open to their full width, like a title card snapping in. */
+@keyframes settle {
+  from {
+    transform: translateY(0.35em);
+    font-stretch: 75%;
+    font-weight: 300;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -82,67 +238,13 @@ html {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
 
-body {
-  background: var(--color-base);
-  color: var(--color-text-2);
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
-}
-
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid var(--color-lime);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-/* Timeline and adjustment sliders, dressed for the cutting room. */
-.rc-slider {
-  appearance: none;
-  background: transparent;
-}
-
-.rc-slider::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--color-edge);
-}
-
-.rc-slider::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--color-edge);
-}
-
-.rc-slider::-webkit-slider-thumb {
-  appearance: none;
-  margin-top: -6px;
-  height: 16px;
-  width: 16px;
-  border-radius: 999px;
-  background: var(--color-lime);
-  border: 2px solid var(--color-base);
-}
-
-.rc-slider::-moz-range-thumb {
-  height: 16px;
-  width: 16px;
-  border: 2px solid var(--color-base);
-  border-radius: 999px;
-  background: var(--color-lime);
-}
-
-/* A piece switched off on the timeline: still visible, clearly excluded. */
-.rc-piece-off {
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent,
-    transparent 5px,
-    color-mix(in srgb, var(--color-cut) 22%, transparent) 5px,
-    color-mix(in srgb, var(--color-cut) 22%, transparent) 10px
-  );
+/* The floating accessibility and support buttons get their own strip under the footer. */
+.site-footer-clear {
+  padding-bottom: 8.5rem;
 }
