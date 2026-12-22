@@ -34,7 +34,9 @@ export function compose(
     ctx.fillStyle = `rgba(0,0,0,${dark})`;
     ctx.fillRect(0, 0, width, height);
   }
-  for (const caption of captionsAt(project.captions, time)) drawCaption(ctx, caption, project.look, time, width, height);
+  // Captions that share a moment stack upwards instead of printing over each other.
+  const lift = (2.6 * project.look.size * Math.min(width, height)) / height;
+  captionsAt(project.captions, time).forEach((caption, i) => drawCaption(ctx, caption, { ...project.look, y: project.look.y - i * lift }, time, width, height));
   ctx.restore();
 }
 

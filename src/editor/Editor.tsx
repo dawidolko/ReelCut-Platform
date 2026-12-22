@@ -198,6 +198,7 @@ export function Editor({ locale }: { locale: Locale }) {
     if (wanted && TOOLS.includes(wanted)) openTool(wanted);
     setGifFirst(query.get('format') === 'gif');
     if (query.get('sample') === '1') {
+      window.history.replaceState(null, '', window.location.pathname);
       if (session.project.media.length) setNotice(t.keptProject);
       else void loadSample();
     }
@@ -264,8 +265,12 @@ export function Editor({ locale }: { locale: Locale }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
-      if (help.current?.open || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       const key = event.key.toLowerCase();
+      // Text fields keep every key; sliders and checkboxes keep only the ones that move or tick them.
+      const kind = target.tagName === 'INPUT' ? (target as HTMLInputElement).type : '';
+      const widget = kind === 'range' || kind === 'checkbox';
+      if (help.current?.open || ['TEXTAREA', 'SELECT'].includes(target.tagName) || (kind && !widget)) return;
+      if (widget && (key === ' ' || key === 'home' || key === 'end' || key.startsWith('arrow'))) return;
       if (event.metaKey || event.ctrlKey) {
         if (key === 'z') (event.preventDefault(), event.shiftKey ? session.redo() : session.undo());
         else if (key === 'y') (event.preventDefault(), session.redo());
