@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyProject, newPiece, timecode, type Media, type Piece, DEFAULT_ADJUST } from '../src/lib/project.ts';
-import { frameAt, layout, movePiece, snap, splitAt, totalLength, trimPiece } from '../src/lib/timeline.ts';
+import { frameAt, layout, movePiece, snap, snapCutsToBeats, splitAt, totalLength, trimPiece } from '../src/lib/timeline.ts';
+import { bitrateFor, pickCodec, VIDEO_CODECS } from '../src/lib/codecs.ts';
+import { beatLoop, wavBytes } from '../src/lib/wav.ts';
 import { cutRanges, detectSilence, envelope } from '../src/lib/silence.ts';
 import { parseSubtitles, remapCaptions, toSrt, toVtt, wordTimes } from '../src/lib/captions.ts';
 import { framingAt, outputSize, setKey, sourceRect } from '../src/lib/crop.ts';
@@ -121,4 +123,29 @@ test('beats are found on a click track', () => {
   const found = beats(clicks, rate);
   assert.equal(found.length, 4);
   assert.ok(Math.abs(found[0] - 0.5) < 0.02);
+});
+
+test('cuts are pulled onto nearby beats', () => {
+  const pieces = [piece(0, 2.2), piece(3, 6)];
+  const snapped = snapCutsToBeats(pieces, [2, 4], () => 10);
+  assert.ok(Math.abs(layout(snapped)[0].end - 2) < 1e-9);
+  assert.deepEqual(snapCutsToBeats(pieces, [9], () => 10), pieces);
+});
+
+test('codec choice and size-limited bitrate', async () => {
+  const chosen = await pickCodec(VIDEO_CODECS, async (entry) => {
+    if (entry.mux === 'avc') throw new Error('unknown');
+    return entry.mux === 'vp9';
+  });
+  assert.equal(chosen?.label, 'VP9');
+  const free = bitrateFor(1280, 720, 30, 'balanced', 60);
+  const capped = bitrateFor(1280, 720, 30, 'balanced', 60, 5);
+  assert.ok(capped < free);
+  assert.ok((capped + 128_000) * 60 / 8 <= 5 * 1024 * 1024);
+});
+
+test('a WAV header matches its data', () => {
+  const view = new DataView(wavBytes(beatLoop(1, 8000), 8000));
+  assert.equal(view.byteLength, 44 + 16000);
+  assert.equal(view.getUint32(40, true), 16000);
 });

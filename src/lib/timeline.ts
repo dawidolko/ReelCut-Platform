@@ -134,3 +134,17 @@ export function snap(value: number, points: number[], tolerance: number): number
   }
   return best;
 }
+
+/** Moves each join to the closest beat within half a second by stretching or shortening the earlier piece. */
+export function snapCutsToBeats(pieces: Piece[], beats: number[], limit: (piece: Piece) => number): Piece[] {
+  let result = pieces;
+  const joins = layout(pieces).length - 1;
+  for (let i = 0; i < joins; i += 1) {
+    const segment = layout(result)[i];
+    const beat = snap(segment.end, beats, 0.5);
+    if (Math.abs(beat - segment.end) < 0.001) continue;
+    const { piece } = segment;
+    result = trimPiece(result, piece.id, 'to', piece.to + (beat - segment.end) * piece.speed, limit(piece));
+  }
+  return result;
+}

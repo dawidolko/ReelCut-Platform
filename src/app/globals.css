@@ -248,3 +248,13 @@ h3 {
 .site-footer-clear {
   padding-bottom: 8.5rem;
 }
+
+/* The editor uses the whole screen: the floating buttons move into its help panel. */
+body:has(.editor-root) .supb {
+  display: none;
+}
+
+body:has(.editor-root) .a11yp__toggle {
+  visibility: hidden;
+  pointer-events: none;
+}
