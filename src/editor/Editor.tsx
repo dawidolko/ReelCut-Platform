@@ -452,15 +452,15 @@ export function Editor({ locale }: { locale: Locale }) {
           </div>
         </main>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[5rem_20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto]">
-          <nav aria-label={t.toolsLabel} className="order-last flex shrink-0 overflow-x-auto border-t border-edge bg-panel pb-[env(safe-area-inset-bottom)] lg:order-none lg:row-span-2 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-t-0">
+        <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[5rem_20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto] short:grid short:grid-cols-[3.75rem_minmax(0,2fr)_minmax(0,3fr)] short:grid-rows-[minmax(0,1fr)]">
+          <nav aria-label={t.toolsLabel} className="order-last flex shrink-0 overflow-x-auto border-t border-edge bg-panel pb-[env(safe-area-inset-bottom)] lg:order-none lg:row-span-2 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-t-0 short:order-none short:min-h-0 short:flex-col short:overflow-y-auto short:border-r short:border-t-0">
             {TOOLS.map((id) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => (tool === id && sheet ? setSheet(false) : openTool(id))}
                 aria-pressed={tool === id}
-                className={`min-h-14 min-w-11 flex-1 sm:min-w-16 cursor-pointer flex-col items-center justify-center gap-1 border-t-2 border-transparent text-[11px] font-semibold text-text-3 sm:px-1 sm:text-xs aria-pressed:border-lamp aria-pressed:text-lamp lg:min-h-16 lg:flex-none lg:border-l-2 lg:border-t-0 ${id === 'export' ? 'hidden lg:flex' : 'flex'}`}
+                className={`min-h-14 min-w-11 flex-1 sm:min-w-16 cursor-pointer flex-col items-center justify-center gap-1 border-t-2 border-transparent text-[11px] font-semibold text-text-3 sm:px-1 sm:text-xs aria-pressed:border-lamp aria-pressed:text-lamp lg:min-h-16 lg:flex-none lg:border-l-2 lg:border-t-0 short:flex-none ${id === 'export' ? 'hidden lg:flex' : 'flex'}`}
               >
                 <Icon name={id} />
                 {t.tools[id]}
@@ -470,7 +470,7 @@ export function Editor({ locale }: { locale: Locale }) {
 
           <aside
             aria-label={t.tools[tool]}
-            className={`fixed inset-x-0 bottom-[calc(3.6rem+env(safe-area-inset-bottom))] z-40 max-h-[50dvh] overflow-y-auto rounded-t-2xl border-t border-edge-2 bg-panel shadow-[0_-12px_32px_rgba(0,0,0,0.45)] lg:static lg:z-auto lg:col-start-2 lg:row-start-1 lg:block lg:max-h-none lg:min-h-0 lg:rounded-none lg:border-r lg:border-t-0 lg:border-edge lg:shadow-none ${sheet ? '' : 'max-lg:hidden'}`}
+            className={`fixed inset-x-0 bottom-[calc(3.6rem+env(safe-area-inset-bottom))] z-40 max-h-[50dvh] overflow-y-auto rounded-t-2xl border-t border-edge-2 bg-panel shadow-[0_-12px_32px_rgba(0,0,0,0.45)] lg:static lg:z-auto lg:col-start-2 lg:row-start-1 lg:block lg:max-h-none lg:min-h-0 lg:rounded-none lg:border-r lg:border-t-0 lg:border-edge lg:shadow-none short:bottom-0 short:left-auto short:top-14 short:max-h-none short:w-[min(22rem,70vw)] short:rounded-none short:border-l ${sheet ? '' : 'max-lg:hidden'}`}
           >
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-edge bg-panel px-4 py-1.5">
               <h2 className="text-xl font-bold">{t.tools[tool]}</h2>
@@ -490,7 +490,7 @@ export function Editor({ locale }: { locale: Locale }) {
             </div>
           </aside>
 
-          <main id="main-content" aria-label={t.preview} className="flex min-h-0 flex-1 flex-col lg:col-start-3 lg:row-start-1">
+          <main id="main-content" aria-label={t.preview} className="flex min-h-0 flex-1 flex-col lg:col-start-3 lg:row-start-1 short:col-start-2 short:row-start-1">
             <div className="flex min-h-0 flex-1 bg-stage p-2 sm:p-3">
               <div ref={stage} className="relative min-h-0 min-w-0 flex-1">
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden" style={{ width: shownWidth, aspectRatio: String(ratio) }}>
@@ -513,7 +513,7 @@ export function Editor({ locale }: { locale: Locale }) {
                 </div>
               </div>
             </div>
-            <div className="flex shrink-0 items-center justify-center gap-1.5 border-t border-edge bg-panel px-2 py-1.5">
+            <div className="flex shrink-0 flex-wrap items-center justify-center gap-1.5 border-t border-edge bg-panel px-2 py-1.5">
               {transport.map(([name, label, action]) => (
                 <button key={label} type="button" className={`${icon} ${name === 'play' || name === 'pause' ? 'btn-lamp' : ''}`} aria-label={label} title={label} onClick={action}>
                   <Icon name={name} />
@@ -525,7 +525,7 @@ export function Editor({ locale }: { locale: Locale }) {
             </div>
           </main>
 
-          <section aria-label={t.timeline} className="shrink-0 border-t border-edge bg-panel pb-1 lg:col-span-2 lg:col-start-2">
+          <section aria-label={t.timeline} className="shrink-0 border-t border-edge bg-panel pb-1 lg:col-span-2 lg:col-start-2 short:col-start-3 short:row-start-1 short:min-w-0 short:overflow-y-auto short:border-l short:border-t-0">
             <div className="flex items-center gap-1.5 px-2 py-1">
               <input
                 type="range"

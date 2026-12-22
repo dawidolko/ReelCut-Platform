@@ -6,6 +6,9 @@
 @import 'tailwindcss';
 @import './fonts.css';
 
+/* A phone held sideways: too short to stack the preview above the timeline. */
+@custom-variant short (@media (max-height: 520px) and (orientation: landscape) and (max-width: 1023px));
+
 @theme {
   --color-base: #16100c;
   --color-panel: #201813;
