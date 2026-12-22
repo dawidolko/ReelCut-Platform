@@ -486,7 +486,7 @@ export function Editor({ locale }: { locale: Locale }) {
           <main id="main-content" aria-label={t.preview} className="flex min-h-0 flex-1 flex-col lg:col-start-3 lg:row-start-1">
             <div className="flex min-h-0 flex-1 bg-stage p-2 sm:p-3">
               <div ref={stage} className="relative min-h-0 min-w-0 flex-1">
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: shownWidth, aspectRatio: String(ratio) }}>
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden" style={{ width: shownWidth, aspectRatio: String(ratio) }}>
                   <canvas
                     ref={canvas}
                     width={Math.round(size.width * scale)}
@@ -499,7 +499,7 @@ export function Editor({ locale }: { locale: Locale }) {
                   {SAFE[guides] && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute border-2 border-dashed border-wave shadow-[0_0_0_999px_rgba(121,205,184,0.14)] [clip-path:inset(-40%)]"
+                      className="pointer-events-none absolute border-2 border-dashed border-wave shadow-[0_0_0_999px_rgba(121,205,184,0.16)]"
                       style={{ top: `${SAFE[guides][0] * 100}%`, right: `${SAFE[guides][1] * 100}%`, bottom: `${SAFE[guides][2] * 100}%`, left: `${SAFE[guides][3] * 100}%` }}
                     />
                   )}
