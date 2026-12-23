@@ -1,101 +1,182 @@
-/* The editing project: a description of what to keep and how it should look. Sources are never modified. */
+/* The editing project as plain data: tracks, clips on a free timeline, markers and the output format. Sources are never modified. */
 
 export type Locale = 'en' | 'pl';
 
 export type Media = {
   id: string;
   name: string;
-  kind: 'video' | 'audio';
+  kind: 'video' | 'audio' | 'image';
   size: number;
   duration: number;
   width: number;
   height: number;
+  /** Set for the bundled sample files, which are fetched again instead of being stored. */
+  sample?: string;
 };
 
-export type TransitionId = 'cut' | 'crossfade' | 'dip' | 'slide';
+export type TrackKind = 'video' | 'overlay' | 'text' | 'music' | 'voice';
+export type Track = { id: string; kind: TrackKind; muted: boolean; solo: boolean; locked: boolean; hidden: boolean };
 
-/** Where the output frame looks inside the source: centre as 0..1, zoom 1 = the largest frame that fits. */
-export type Framing = { x: number; y: number; zoom: number };
-/** A framing pinned to a source time, so it stays on the same picture after a trim. */
-export type Keyframe = Framing & { t: number };
+export type Ease = 'linear' | 'in' | 'out' | 'inOut' | 'hold';
+export type Prop = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume';
+/** `t` is seconds from the start of the clip; `ease` shapes the way to the next key. */
+export type Key = { t: number; v: number; ease: Ease };
 
-export type Piece = {
+export type Wheel = { x: number; y: number; level: number };
+export type Grade = {
+  exposure: number;
+  contrast: number;
+  saturation: number;
+  temperature: number;
+  tint: number;
+  fade: number;
+  vignette: number;
+  shadows: Wheel;
+  midtones: Wheel;
+  highlights: Wheel;
+};
+export type Chroma = { color: string; range: number; soft: number; spill: number };
+
+export type TransitionKind = 'cut' | 'dissolve' | 'dip' | 'slide' | 'zoom' | 'wipe';
+
+export type TextStyle = 'plain' | 'title' | 'outline' | 'box' | 'lower' | 'shadow' | 'marker' | 'neon';
+export type TextMotion = 'none' | 'fade' | 'rise' | 'pop' | 'slide' | 'blur';
+export type WordMotion = 'none' | 'appear' | 'highlight' | 'type';
+export type TextProps = {
+  text: string;
+  style: TextStyle;
+  /** Letter height as a share of the shorter side of the frame. */
+  size: number;
+  color: string;
+  accent: string;
+  align: 'left' | 'center' | 'right';
+  upper: boolean;
+  motionIn: TextMotion;
+  motionOut: TextMotion;
+  words: WordMotion;
+};
+
+export type StickerId = 'arrow' | 'ring' | 'underline' | 'star' | 'heart' | 'bubble' | 'check' | 'cross' | 'burst' | 'progress';
+export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'sticker';
+
+export type Clip = {
   id: string;
-  mediaId: string;
+  trackId: string;
+  kind: ClipKind;
+  mediaId: string | null;
+  start: number;
+  length: number;
+  /** Where the clip begins in its source, in source seconds. */
   from: number;
-  to: number;
-  enabled: boolean;
   speed: number;
-  /** How this piece arrives from the one before it. */
-  transition: TransitionId;
-  keys: Keyframe[];
+  speedEnd: number;
+  keepPitch: boolean;
+  enabled: boolean;
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+  opacity: number;
+  volume: number;
+  fit: 'cover' | 'contain';
+  crop: { l: number; t: number; r: number; b: number };
+  flip: boolean;
+  keys: Partial<Record<Prop, Key[]>>;
+  fadeIn: number;
+  fadeOut: number;
+  /** Noise gate threshold in dBFS, or null when off. */
+  gate: number | null;
+  grade: Grade;
+  look: string;
+  lookMix: number;
+  chroma: Chroma | null;
+  transition: { kind: TransitionKind; length: number };
+  text: TextProps | null;
+  sticker: StickerId | null;
+  caption: boolean;
 };
 
-/** Times are on the finished timeline, the same clock an SRT file uses. */
-export type Caption = { id: string; start: number; end: number; text: string };
-
-export type CaptionStyleId = 'pop' | 'highlight' | 'bar' | 'outline' | 'type';
-
-export type CaptionLook = { style: CaptionStyleId; y: number; size: number; accent: string };
-
-export type Music = { mediaId: string; volume: number; fadeIn: number; fadeOut: number; offset: number };
-
-export type Adjust = { brightness: number; contrast: number; saturation: number; volume: number; muted: boolean };
+export type Marker = { id: string; t: number; color: string };
 
 export type AspectId = 'source' | 'vertical' | 'portrait' | 'square' | 'wide';
-
-export const ASPECTS: Record<AspectId, number | null> = {
-  source: null,
-  vertical: 9 / 16,
-  portrait: 4 / 5,
-  square: 1,
-  wide: 16 / 9,
-};
-
-export type Format = { aspect: AspectId; resolution: 480 | 720 | 1080; fps: 24 | 30 | 60 };
+export const ASPECTS: Record<AspectId, number | null> = { source: null, vertical: 9 / 16, portrait: 4 / 5, square: 1, wide: 16 / 9 };
+export type Resolution = 480 | 720 | 1080 | 1440 | 2160;
+export type Format = { aspect: AspectId; resolution: Resolution; fps: 24 | 25 | 30 | 50 | 60; background: string };
 
 export type Project = {
-  version: 2;
+  version: 3;
+  id: string;
+  name: string;
   media: Media[];
-  pieces: Piece[];
-  captions: Caption[];
-  look: CaptionLook;
-  music: Music | null;
-  adjust: Adjust;
+  /** Bottom of the picture first. */
+  tracks: Track[];
+  clips: Clip[];
+  markers: Marker[];
   format: Format;
+  /** Export range, or null for everything. */
+  range: { from: number; to: number } | null;
+  /** How far music drops under speech, in dB. 0 turns ducking off. */
+  duck: number;
+  master: number;
 };
 
-export const DEFAULT_FRAMING: Framing = { x: 0.5, y: 0.5, zoom: 1 };
-export const DEFAULT_ADJUST: Adjust = { brightness: 1, contrast: 1, saturation: 1, volume: 1, muted: false };
-export const DEFAULT_LOOK: CaptionLook = { style: 'pop', y: 0.72, size: 0.085, accent: '#ffb224' };
-export const DEFAULT_FORMAT: Format = { aspect: 'source', resolution: 720, fps: 30 };
+const FLAT: Wheel = { x: 0, y: 0, level: 0 };
+export const NEUTRAL: Grade = {
+  exposure: 0, contrast: 0, saturation: 0, temperature: 0, tint: 0, fade: 0, vignette: 0,
+  shadows: FLAT, midtones: FLAT, highlights: FLAT,
+};
 
-export function emptyProject(): Project {
-  return {
-    version: 2,
-    media: [],
-    pieces: [],
-    captions: [],
-    look: { ...DEFAULT_LOOK },
-    music: null,
-    adjust: { ...DEFAULT_ADJUST },
-    format: { ...DEFAULT_FORMAT },
-  };
-}
+export const DEFAULT_TEXT: TextProps = {
+  text: '', style: 'plain', size: 0.09, color: '#ffffff', accent: '#ff5a4f', align: 'center', upper: false,
+  motionIn: 'fade', motionOut: 'fade', words: 'none',
+};
 
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
-export function newPiece(media: Media): Piece {
-  return { id: newId(), mediaId: media.id, from: 0, to: media.duration, enabled: true, speed: 1, transition: 'cut', keys: [] };
+export function newTrack(kind: TrackKind): Track {
+  return { id: newId(), kind, muted: false, solo: false, locked: false, hidden: false };
 }
 
-/** m:ss.d, because tenths matter when trimming. */
+export function emptyProject(name = ''): Project {
+  return {
+    version: 3,
+    id: newId(),
+    name,
+    media: [],
+    tracks: [newTrack('video'), newTrack('overlay'), newTrack('text'), newTrack('voice'), newTrack('music')],
+    clips: [],
+    markers: [],
+    format: { aspect: 'source', resolution: 1080, fps: 30, background: '#000000' },
+    range: null,
+    duck: 0,
+    master: 1,
+  };
+}
+
+export function newClip(trackId: string, kind: ClipKind, values: Partial<Clip> = {}): Clip {
+  return {
+    id: newId(), trackId, kind, mediaId: null, start: 0, length: 4, from: 0, speed: 1, speedEnd: 1, keepPitch: true, enabled: true,
+    x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1, volume: 1, fit: 'cover', crop: { l: 0, t: 0, r: 0, b: 0 }, flip: false,
+    keys: {}, fadeIn: 0, fadeOut: 0, gate: null, grade: NEUTRAL, look: 'none', lookMix: 1, chroma: null,
+    transition: { kind: 'cut', length: 0.6 }, text: null, sticker: null, caption: false, ...values,
+  };
+}
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** m:ss.d, for lengths in running text. */
 export function timecode(seconds: number): string {
-  const safe = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
-  const tenths = Math.round(safe * 10);
-  return `${Math.floor(tenths / 600)}:${String(Math.floor(tenths / 10) % 60).padStart(2, '0')}.${tenths % 10}`;
+  const tenths = Math.round((Number.isFinite(seconds) && seconds > 0 ? seconds : 0) * 10);
+  return `${Math.floor(tenths / 600)}:${pad(Math.floor(tenths / 10) % 60)}.${tenths % 10}`;
+}
+
+/** mm:ss:ff, the clock of the editor. */
+export function frameCode(seconds: number, fps: number): string {
+  const frames = Math.round(Math.max(0, seconds) * fps);
+  const whole = Math.floor(frames / fps);
+  return `${pad(Math.floor(whole / 60))}:${pad(whole % 60)}:${pad(frames % fps)}`;
 }
 
 export function fileSize(bytes: number): string {
@@ -106,4 +187,19 @@ export function fileSize(bytes: number): string {
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/** Output pixels, always even: the resolution names the shorter side. */
+export function outputSize(format: Format, sourceWidth: number, sourceHeight: number): { width: number; height: number } {
+  const ratio = ASPECTS[format.aspect] ?? (sourceWidth > 0 && sourceHeight > 0 ? sourceWidth / sourceHeight : 16 / 9);
+  const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
+  return ratio >= 1
+    ? { width: even(format.resolution * ratio), height: format.resolution }
+    : { width: format.resolution, height: even(format.resolution / ratio) };
+}
+
+export function frameSize(project: Project): { width: number; height: number } {
+  const first = project.clips.filter((c) => c.kind === 'video' || c.kind === 'image').sort((a, b) => a.start - b.start)[0];
+  const media = project.media.find((m) => m.id === first?.mediaId);
+  return outputSize(project.format, media?.width ?? 1920, media?.height ?? 1080);
 }

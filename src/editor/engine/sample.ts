@@ -1,31 +1,80 @@
-/* Makes the sample clip in the browser, so the editor can be tried without a file. */
-import { drawScene, speechSamples, SAMPLE_DURATION, SAMPLE_HEIGHT, SAMPLE_LINES, SAMPLE_WIDTH } from '@/lib/scene';
-import { beatLoop, wavBytes } from '@/lib/wav';
-import { newId, type Caption, type Locale } from '@/lib/project';
-import { mp4Support, writeMp4, RATE } from './mp4';
-import { record } from './record';
+/* The sample project: five rendered scenes, synthesised sound and an edit that shows most of what the editor does. */
+import { DEFAULT_TEXT, emptyProject, NEUTRAL, newClip, newId, type Clip, type Locale, type Media, type Project } from '@/lib/project';
+import { addCaptions } from '@/lib/captions';
+import { wavBytes } from '@/lib/wav';
+import { musicBed, seaNoise, spokenLines } from '@/lib/synth';
 
-export async function makeSample(locale: Locale, onProgress: (share: number) => void): Promise<File> {
-  const canvas = document.createElement('canvas');
-  canvas.width = SAMPLE_WIDTH;
-  canvas.height = SAMPLE_HEIGHT;
-  const ctx = canvas.getContext('2d')!;
-  const speech = speechSamples(RATE, locale);
-  const fps = 30;
-  const bitrate = 4_000_000;
-  const draw = (time: number) => drawScene(ctx, SAMPLE_WIDTH, SAMPLE_HEIGHT, time);
-  const support = await mp4Support(SAMPLE_WIDTH, SAMPLE_HEIGHT, fps, bitrate);
-  const blob = support
-    ? await writeMp4({ width: SAMPLE_WIDTH, height: SAMPLE_HEIGHT, fps, bitrate, frames: SAMPLE_DURATION * fps, canvas, draw: (i) => draw(i / fps), sound: [speech, speech], support, onProgress })
-    : await record({ canvas, fps, bitrate, seconds: SAMPLE_DURATION, sound: [speech, speech], draw, onProgress });
-  return new File([blob], `sample-ride.${blob.type === 'video/mp4' ? 'mp4' : 'webm'}`, { type: blob.type });
+export const SCENES = ['sea', 'peaks', 'cup', 'rain', 'boat'] as const;
+export type Scene = (typeof SCENES)[number];
+
+const NAMES: Record<Locale, Record<string, string>> = {
+  en: { sea: 'Open sea', peaks: 'Ridge at dawn', cup: 'Morning cup', rain: 'Rain on the window', boat: 'Toy boat, green screen', music: 'Slow tide', voice: 'Voice stand-in', waves: 'Waves' },
+  pl: { sea: 'Otwarte morze', peaks: 'Grań o świcie', cup: 'Poranna kawa', rain: 'Deszcz na szybie', boat: 'Łódka, zielone tło', music: 'Spokojny przypływ', voice: 'Lektor zastępczy', waves: 'Fale' },
+};
+
+export const LINES: Record<Locale, { start: number; end: number; text: string }[]> = {
+  en: [
+    { start: 0.6, end: 2.9, text: 'Every trip starts small' },
+    { start: 4.3, end: 6.6, text: 'A cup, a map, no plan' },
+    { start: 8.4, end: 10.9, text: 'Then the ridge at first light' },
+    { start: 12.3, end: 14.6, text: 'And rain all the way home' },
+  ],
+  pl: [
+    { start: 0.6, end: 2.9, text: 'Każda podróż zaczyna się skromnie' },
+    { start: 4.3, end: 6.6, text: 'Kubek, mapa i żadnego planu' },
+    { start: 8.4, end: 10.9, text: 'Potem grań o pierwszym świetle' },
+    { start: 12.3, end: 14.6, text: 'I deszcz przez całą drogę powrotną' },
+  ],
+};
+
+/** Safari and most phones take H.264; browsers built without it get VP9. */
+export function sceneUrl(scene: string): string {
+  const h264 = document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"');
+  return `/sample/${scene}.${h264 ? 'mp4' : 'webm'}`;
 }
 
-export function sampleCaptions(locale: Locale): Caption[] {
-  return SAMPLE_LINES.map((line) => ({ id: newId(), start: line.start, end: line.end, text: line.text[locale] }));
+export async function sampleBlob(id: string, locale: Locale): Promise<Blob> {
+  const rate = 32000;
+  const wav = (samples: Float32Array) => new Blob([wavBytes([samples], rate)], { type: 'audio/wav' });
+  if (id === 'music') return wav(musicBed(24, rate));
+  if (id === 'voice') return wav(spokenLines(LINES[locale], 16, rate));
+  if (id === 'waves') return wav(seaNoise(8, rate));
+  const response = await fetch(sceneUrl(id));
+  if (!response.ok) throw new Error('media');
+  return response.blob();
 }
 
-export function sampleMusic(locale: Locale): File {
-  const name = locale === 'pl' ? 'przykladowy-rytm.wav' : 'sample-beat.wav';
-  return new File([wavBytes(beatLoop(20, 22050), 22050)], name, { type: 'audio/wav' });
+export const sampleName = (id: string, locale: Locale) => NAMES[locale][id] ?? id;
+
+export function sampleMedia(id: string, locale: Locale): Media {
+  const sound = id === 'music' ? 24 : id === 'voice' ? 16 : id === 'waves' ? 8 : 0;
+  return { id: `sample-${id}-${locale}`, sample: id, name: sampleName(id, locale), kind: sound ? 'audio' : 'video', size: 0, duration: sound || 6, width: sound ? 0 : 1280, height: sound ? 0 : 720 };
+}
+
+export function sampleProject(locale: Locale, aspect: Project['format']['aspect'] = 'wide'): Project {
+  const pl = locale === 'pl';
+  const project = emptyProject(pl ? 'Weekend za miastem' : 'Weekend away');
+  const track = (kind: string) => project.tracks.find((t) => t.kind === kind)!.id;
+  project.media = [...SCENES, 'music', 'voice', 'waves'].map((id) => sampleMedia(id, locale));
+  const id = (name: string) => `sample-${name}-${locale}`;
+  const video = (name: string, start: number, length: number, from: number, more: Partial<Clip> = {}) =>
+    newClip(track('video'), 'video', { mediaId: id(name), start, length, from, ...more });
+  project.clips = [
+    video('sea', 0, 3.6, 0.4, { keys: { scale: [{ t: 0, v: 1, ease: 'inOut' }, { t: 3.6, v: 1.12, ease: 'inOut' }] } }),
+    video('cup', 3.6, 4.2, 1, { transition: { kind: 'dissolve', length: 0.7 }, look: 'film', lookMix: 0.8 }),
+    video('peaks', 7.8, 4.2, 0.6, { transition: { kind: 'wipe', length: 0.6 }, look: 'sunlit', lookMix: 0.7 }),
+    video('rain', 12, 4, 0.5, { transition: { kind: 'zoom', length: 0.5 }, grade: { ...NEUTRAL, contrast: 0.08 } }),
+    newClip(track('overlay'), 'video', {
+      mediaId: id('boat'), start: 0.4, length: 3.2, from: 0, fit: 'contain', scale: 0.74, x: 0.32, y: 0.6, chroma: { color: '#2bb04f', range: 0.32, soft: 0.25, spill: 0.8 }, fadeIn: 0,
+      keys: { x: [{ t: 0, v: 0.2, ease: 'out' }, { t: 3.2, v: 0.62, ease: 'inOut' }] }, transition: { kind: 'dissolve', length: 0.4 },
+    }),
+    newClip(track('text'), 'text', { start: 0.5, length: 2.9, y: 0.24, text: { ...DEFAULT_TEXT, style: 'title', size: 0.15, text: pl ? 'Weekend za miastem' : 'Weekend away', motionIn: 'rise', motionOut: 'fade' } }),
+    newClip(track('text'), 'text', { start: 8.3, length: 3, x: 0.24, y: 0.2, text: { ...DEFAULT_TEXT, style: 'lower', size: 0.062, text: pl ? 'Grań, 5:40' : 'The ridge, 5:40', align: 'left', motionIn: 'slide', motionOut: 'fade' } }),
+    newClip(track('voice'), 'audio', { mediaId: id('voice'), start: 0, length: 15.4, volume: 0.9 }),
+    newClip(track('music'), 'audio', { mediaId: id('music'), start: 0, length: 16, volume: 0.7, fadeIn: 0.8, fadeOut: 2 }),
+  ];
+  project.markers = [{ id: newId(), t: 7.8, color: '#4c8dff' }];
+  project.duck = 10;
+  project.format = { ...project.format, aspect, resolution: 720 };
+  return addCaptions(project, LINES[locale], { ...DEFAULT_TEXT, style: 'outline', size: 0.075, words: 'highlight', motionIn: 'none', motionOut: 'none', accent: '#ffd166' }, 0.84);
 }

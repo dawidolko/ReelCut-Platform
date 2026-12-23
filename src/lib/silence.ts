@@ -1,6 +1,7 @@
 /* Finding the quiet parts of a recording and cutting them out of the timeline. */
-import { newId, type Piece } from './project.ts';
-import { MIN_PIECE } from './timeline.ts';
+import type { Clip, Project } from './project.ts';
+import { sourceAt } from './motion.ts';
+import { MIN_LENGTH, removeTime } from './timeline.ts';
 
 export const WINDOW = 0.02;
 
@@ -38,7 +39,7 @@ export function detectSilence(levels: Float32Array, settings: SilenceSettings, s
       if (to - from >= settings.minSilence) {
         // Nothing to protect at the very start or end of the file.
         const range = { from: start === 0 ? from : from + settings.padding, to: i >= levels.length ? to : to - settings.padding };
-        if (range.to - range.from > MIN_PIECE) ranges.push(range);
+        if (range.to - range.from > MIN_LENGTH) ranges.push(range);
       }
       start = -1;
     }
@@ -46,27 +47,17 @@ export function detectSilence(levels: Float32Array, settings: SilenceSettings, s
   return ranges;
 }
 
-/** Removes the source ranges of one file from every piece cut from it. */
-export function cutRanges(pieces: Piece[], mediaId: string, ranges: Range[]): Piece[] {
-  if (!ranges.length) return pieces;
-  return pieces.flatMap((piece) => {
-    if (piece.mediaId !== mediaId || !piece.enabled) return [piece];
-    let parts: Range[] = [{ from: piece.from, to: piece.to }];
-    for (const range of ranges) {
-      parts = parts.flatMap((part) => {
-        if (range.to <= part.from || range.from >= part.to) return [part];
-        const out: Range[] = [];
-        if (range.from - part.from >= MIN_PIECE) out.push({ from: part.from, to: range.from });
-        if (part.to - range.to >= MIN_PIECE) out.push({ from: range.to, to: part.to });
-        return out;
-      });
-    }
-    if (parts.length === 1 && parts[0].from === piece.from && parts[0].to === piece.to) return [piece];
-    return parts.map((part, index) => ({
-      ...piece,
-      ...part,
-      id: index === 0 ? piece.id : newId(),
-      transition: index === 0 ? piece.transition : ('cut' as const),
-    }));
-  });
+/** The quiet stretches of one clip, in timeline seconds. */
+export function silenceIn(clip: Clip, levels: Float32Array, settings: SilenceSettings): Range[] {
+  const first = Math.floor(clip.from / WINDOW);
+  const count = Math.max(0, Math.floor(clip.length / WINDOW));
+  // Loudness is read through the clip's own speed, so ranges are already on the timeline's clock.
+  const seen = Float32Array.from({ length: count }, (_, i) => levels[Math.min(levels.length - 1, Math.max(first, Math.floor(sourceAt(clip, i * WINDOW) / WINDOW)))] ?? 0);
+  return detectSilence(seen, settings).map((range) => ({ from: clip.start + range.from, to: clip.start + range.to }));
+}
+
+/** Cuts ranges out of the timeline, last one first so earlier times stay true. Music plays on. */
+export function cutSilence(project: Project, ranges: Range[]): Project {
+  const tracks = project.tracks.filter((t) => t.kind !== 'music' && !t.locked).map((t) => t.id);
+  return [...ranges].sort((a, b) => b.from - a.from).reduce((next, range) => removeTime(next, range.from, range.to, tracks), project);
 }

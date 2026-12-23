@@ -1,52 +1,132 @@
-/* Draws one moment of the finished video. Preview, export, GIF and saved frames all go through here. */
-import { captionsAt } from '@/lib/captions';
-import { framingAt, sourceRect } from '@/lib/crop';
-import { drawCaption } from '@/lib/draw-captions';
-import { frameAt, type Layer, type Segment } from '@/lib/timeline';
-import type { Project } from '@/lib/project';
+/* The compositor: draws one moment of the project. Preview, file, GIF and still all come from here. */
+import { drawSticker, drawText, FONT, layoutText, stickerSize, type Frame } from '@/lib/draw-text';
+import { needsShader } from '@/lib/grade';
+import { clipBox, EASES, valueAt, type Box } from '@/lib/motion';
+import { clamp, type Clip, type Project, type Track } from '@/lib/project';
+import { endOf } from '@/lib/timeline';
+import type { Grader } from './gl';
 
-export function compose(
-  ctx: CanvasRenderingContext2D,
-  project: Project,
-  segments: Segment[],
-  time: number,
-  videoFor: (layer: Layer) => HTMLVideoElement | undefined,
-): void {
-  const { width, height } = ctx.canvas;
-  const { brightness, contrast, saturation } = project.adjust;
-  const { layers, dark } = frameAt(segments, time);
+export type Picture = { image: HTMLVideoElement | HTMLImageElement | ImageBitmap; width: number; height: number };
+export type Pick = (clip: Clip) => Picture | null;
+
+export async function loadFonts(): Promise<void> {
+  await Promise.all([document.fonts.load(`900 40px ${FONT}`, 'Aąż'), document.fonts.load(`700 40px ${FONT}`, 'Aąż')]).catch(() => undefined);
+}
+
+export function shown(project: Project, track: Track): boolean {
+  if (track.kind === 'music' || track.kind === 'voice' || track.hidden) return false;
+  const solo = project.tracks.some((t) => t.solo && (t.kind === 'video' || t.kind === 'overlay' || t.kind === 'text'));
+  return !solo || track.solo;
+}
+
+export type Layer = { clip: Clip; before: Clip | null; share: number };
+
+/** Visible clips from the bottom up. During a transition the earlier clip is still there, underneath. */
+export function layersAt(project: Project, time: number): Layer[] {
+  const out: Layer[] = [];
+  for (const track of project.tracks) {
+    if (!shown(project, track)) continue;
+    const clip = project.clips.find((c) => c.trackId === track.id && c.enabled && time >= c.start - 1e-6 && time < endOf(c) - 1e-6);
+    if (!clip) continue;
+    const { kind, length } = clip.transition;
+    const share = kind === 'cut' ? 1 : clamp((time - clip.start) / Math.min(length, clip.length), 0, 1);
+    const before = share < 1 ? project.clips.find((c) => c.trackId === track.id && c.enabled && Math.abs(endOf(c) - clip.start) < 0.05) : undefined;
+    out.push({ clip, before: before ?? null, share });
+  }
+  return out;
+}
+
+export function naturalSize(clip: Clip, frame: Frame, media?: { width: number; height: number }): Frame {
+  if (clip.text) return layoutText(clip.text, frame);
+  if (clip.sticker) return stickerSize(clip.sticker, frame);
+  return media && media.width ? media : frame;
+}
+
+export function boxOf(project: Project, clip: Clip, time: number, frame: Frame): Box {
+  return clipBox(clip, time - clip.start, frame, naturalSize(clip, frame, project.media.find((m) => m.id === clip.mediaId)));
+}
+
+function drawClip(ctx: CanvasRenderingContext2D, project: Project, clip: Clip, time: number, frame: Frame, pick: Pick, grader: Grader | null) {
+  const t = time - clip.start;
+  const box = boxOf(project, clip, time, frame);
   ctx.save();
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, width, height);
-  if (brightness !== 1 || contrast !== 1 || saturation !== 1) {
-    ctx.filter = `brightness(${brightness}) contrast(${contrast}) saturate(${saturation})`;
+  ctx.globalAlpha *= clamp(valueAt(clip, 'opacity', t), 0, 1);
+  ctx.translate(box.x, box.y);
+  ctx.rotate((box.rotation * Math.PI) / 180);
+  if (clip.kind === 'text' || clip.kind === 'sticker') {
+    const scale = valueAt(clip, 'scale', t);
+    ctx.scale(scale, scale);
+    if (clip.text) drawText(ctx, clip.text, t, clip.length, frame);
+    else if (clip.sticker) drawSticker(ctx, clip.sticker, clip.chroma?.color ?? '#ff5a4f', t, clip.length, frame);
+  } else {
+    const picture = pick(clip);
+    if (picture) {
+      let { image }: { image: CanvasImageSource } = picture;
+      let { width, height } = picture;
+      if (grader && needsShader(clip)) {
+        image = grader.run(picture.image, width, height, clip);
+        if (image instanceof HTMLCanvasElement) ({ width, height } = image);
+      }
+      if (clip.flip) ctx.scale(-1, 1);
+      const { l, t: top, r, b } = clip.crop;
+      ctx.drawImage(image, l * width, top * height, width * (1 - l - r), height * (1 - top - b), -box.width / 2, -box.height / 2, box.width, box.height);
+    }
   }
-  for (const layer of layers) {
-    const video = videoFor(layer);
-    if (!video?.videoWidth) continue;
-    const rect = sourceRect(video.videoWidth, video.videoHeight, width / height, framingAt(layer.segment.piece.keys, layer.sourceTime));
-    ctx.globalAlpha = layer.alpha;
-    ctx.drawImage(video, rect.sx, rect.sy, rect.sw, rect.sh, layer.offset * width, 0, width, height);
-  }
-  ctx.filter = 'none';
-  ctx.globalAlpha = 1;
-  if (dark > 0) {
-    ctx.fillStyle = `rgba(0,0,0,${dark})`;
-    ctx.fillRect(0, 0, width, height);
-  }
-  // Captions that share a moment stack upwards instead of printing over each other.
-  const lift = (2.6 * project.look.size * Math.min(width, height)) / height;
-  captionsAt(project.captions, time).forEach((caption, i) => drawCaption(ctx, caption, { ...project.look, y: project.look.y - i * lift }, time, width, height));
   ctx.restore();
 }
 
-export function videoPicker(assets: Map<string, { videos: HTMLVideoElement[] }>, segments: Segment[]) {
-  return (layer: Layer) => assets.get(layer.segment.piece.mediaId)?.videos[segments.indexOf(layer.segment) % 2];
-}
-
-export function loadCaptionFonts(): Promise<unknown> {
-  return Promise.all([
-    document.fonts.load('800 40px Bricolage', 'Aąę'),
-    document.fonts.load('600 40px Martian', 'Aąę'),
-  ]).catch(() => undefined);
+export function compose(ctx: CanvasRenderingContext2D, project: Project, time: number, pick: Pick, grader: Grader | null): void {
+  const { width, height } = ctx.canvas;
+  const frame = { width, height };
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = project.format.background;
+  ctx.fillRect(0, 0, width, height);
+  ctx.imageSmoothingQuality = 'high';
+  for (const { clip, before, share } of layersAt(project, time)) {
+    const draw = (which: Clip) => drawClip(ctx, project, which, time, frame, pick, grader);
+    if (share >= 1) {
+      draw(clip);
+      continue;
+    }
+    const p = EASES.inOut(share);
+    const { kind } = clip.transition;
+    const under = (change: () => void) => {
+      if (!before) return;
+      ctx.save();
+      change();
+      draw(before);
+      ctx.restore();
+    };
+    ctx.save();
+    if (kind === 'dissolve') {
+      under(() => undefined);
+      ctx.globalAlpha = share;
+    } else if (kind === 'dip') {
+      if (share < 0.5) under(() => (ctx.globalAlpha = 1 - share * 2));
+      ctx.globalAlpha = Math.max(0, share * 2 - 1);
+    } else if (kind === 'slide') {
+      under(() => ctx.translate(-p * width, 0));
+      ctx.translate((1 - p) * width, 0);
+    } else if (kind === 'zoom') {
+      const grow = (s: number) => {
+        ctx.translate(width / 2, height / 2);
+        ctx.scale(s, s);
+        ctx.translate(-width / 2, -height / 2);
+      };
+      under(() => (grow(1 + p * 1.4), (ctx.globalAlpha = 1 - p)));
+      grow(0.75 + 0.25 * p);
+      ctx.globalAlpha = p;
+    } else {
+      under(() => undefined);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(p * width * 1.15, 0);
+      ctx.lineTo(p * width * 1.15 - width * 0.15, height);
+      ctx.lineTo(0, height);
+      ctx.clip();
+    }
+    draw(clip);
+    ctx.restore();
+  }
 }

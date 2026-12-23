@@ -1,6 +1,8 @@
-/* Caption layers: word timing, SRT and WebVTT in and out, and keeping captions in place through a re-edit. */
-import { newId, type Caption, type Piece } from './project.ts';
-import { frameAt, fromSource, layout } from './timeline.ts';
+/* Captions: word timing, SRT and WebVTT in and out, and turning lines into clips on a text track. */
+import { newClip, type Project, type TextProps } from './project.ts';
+import { addTrack, endOf } from './timeline.ts';
+
+export type Caption = { start: number; end: number; text: string };
 
 export type Word = { text: string; start: number; end: number };
 
@@ -16,10 +18,6 @@ export function wordTimes(caption: Caption): Word[] {
     at += length;
     return word;
   });
-}
-
-export function captionsAt(captions: Caption[], time: number): Caption[] {
-  return captions.filter((caption) => time >= caption.start && time < caption.end);
 }
 
 const STAMP = /(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;
@@ -50,7 +48,7 @@ export function parseSubtitles(source: string): Caption[] {
         .replace(/<[^>]*>/g, '')
         .trim();
       if (start === null || end === null || end <= start || !text) return [];
-      return [{ id: newId(), start, end, text }];
+      return [{ start, end, text }];
     })
     .sort((a, b) => a.start - b.start);
 }
@@ -75,21 +73,41 @@ export function toVtt(captions: Caption[]): string {
     .join('\n')}`;
 }
 
-/** After pieces are cut out, moves each caption to where its picture went and drops those with none left. */
-export function remapCaptions(before: Piece[], after: Piece[], captions: Caption[]): Caption[] {
-  const old = layout(before);
-  const next = layout(after);
-  return captions.flatMap((caption) => {
-    let start: number | null = null;
-    let end: number | null = null;
-    for (let t = caption.start; t <= caption.end + 1e-6; t += 0.02) {
-      const top = frameAt(old, t).layers.at(-1);
-      if (!top) break;
-      const moved = fromSource(next, top.segment.piece.mediaId, top.sourceTime);
-      if (moved === null) continue;
-      start ??= moved;
-      end = moved;
+/** Caption clips of a project in time order. */
+export const captionClips = (project: Project) => project.clips.filter((c) => c.caption && c.text).sort((a, b) => a.start - b.start);
+
+export const toCaptions = (project: Project): Caption[] => captionClips(project).map((c) => ({ start: c.start, end: endOf(c), text: c.text!.text }));
+
+/** Puts caption lines on their own text track, all in one style. */
+export function addCaptions(project: Project, lines: Caption[], look: TextProps, y: number): Project {
+  if (!lines.length) return project;
+  const made = addTrack(project, 'text');
+  const clips = lines.map((line, i) => {
+    const end = Math.min(line.end, lines[i + 1]?.start ?? Infinity);
+    return newClip(made.id, 'text', { start: line.start, length: Math.max(0.2, end - line.start), y, caption: true, text: { ...look, text: line.text } });
+  });
+  return { ...made.project, clips: [...made.project.clips, ...clips] };
+}
+
+/** Splits a long text into caption lines of a readable length, timed at an even reading speed. */
+export function linesFromText(text: string, start: number, perLine = 32, perSecond = 15): Caption[] {
+  const lines: string[] = [];
+  for (const sentence of text.split(/\n+|(?<=[.!?])\s+/)) {
+    let line = '';
+    for (const word of sentence.split(/\s+/).filter(Boolean)) {
+      if (line && line.length + word.length + 1 > perLine) {
+        lines.push(line);
+        line = '';
+      }
+      line = line ? `${line} ${word}` : word;
     }
-    return start !== null && end !== null && end - start > 0.15 ? [{ ...caption, start, end }] : [];
+    if (line) lines.push(line);
+  }
+  let at = start;
+  return lines.map((line) => {
+    const length = Math.max(1, line.length / perSecond);
+    const caption = { start: at, end: at + length, text: line };
+    at += length;
+    return caption;
   });
 }

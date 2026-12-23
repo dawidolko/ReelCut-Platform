@@ -1,263 +1,43 @@
-/*
- * ReelCut design system: an editor's bench under a tungsten lamp. Umber black, film-leader paper,
- * lamp amber for anything that acts, grease-pencil red for cuts, copper green for sound.
- * The light theme is the same bench in daylight; the picture itself is always judged on black.
- */
-@import 'tailwindcss';
+/* Tokens, reset and shared text rules. Component styles live in src/ui/ui.css, page styles next to their pages. */
 @import './fonts.css';
-
-/* A phone held sideways: too short to stack the preview above the timeline. */
-@custom-variant short (@media (max-height: 520px) and (orientation: landscape) and (max-width: 1023px));
-
-@theme {
-  --color-base: #16100c;
-  --color-panel: #201813;
-  --color-panel-2: #2b2019;
-  --color-edge: #3c2e23;
-  --color-edge-2: #5b4734;
-  --color-text: #f6eedf;
-  --color-text-2: #ddd0bc;
-  --color-text-3: #bcab93;
-  --color-text-4: #a9977e;
-  --color-lamp: #ffb224;
-  --color-lamp-2: #ffc75c;
-  --color-on-lamp: #1b1207;
-  --color-cut: #ff6a48;
-  --color-wave: #79cdb8;
-  --color-stage: #0b0806;
-
-  --font-display: 'Bricolage', 'Arial Narrow', system-ui, sans-serif;
-  --font-body: 'Instrument', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'Martian', ui-monospace, 'SF Mono', monospace;
-}
-
 :root {
+  --ground: #1b1d21; --panel: #24272c; --control: #2e3238; --control-2: #393e46; --line: #363b42; --line-2: #6f7782;
+  --text: #e8eaed; --muted: #a5acb6; --well: #131417;
+  --action: #ff5a4f; --action-2: #ff7369; --on-action: #1c0503; --link: #ff8a80; --focus: #ffffff;
+  --video: #2bb3a3; --sound: #58b368; --caption: #ff6b5e; --image: #e86fa6; --music: #4c8dff;
+  --danger: #ff8a80; --good: #6fcf80; --shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+  --page: #1b1d21; --page-2: #22252a; --chevron: #a5acb6;
+  --font: 'Schibsted', 'Schibsted Fallback', 'Helvetica Neue', Arial, sans-serif;
+  /* Names the shared support and accessibility styles read. */
+  --color-base: var(--ground); --color-panel: var(--panel); --color-panel-2: var(--control); --color-edge-2: var(--line-2);
+  --color-text: var(--text); --color-text-2: var(--text); --color-text-3: var(--muted); --color-lime: var(--link);
   color-scheme: dark;
 }
-
-:root[data-theme='light'] {
+[data-theme='light'] {
+  --ground: #f4f5f7; --panel: #ffffff; --control: #eceef1; --control-2: #dfe2e7; --line: #dcdfe4; --line-2: #878e99;
+  --text: #16181c; --muted: #59606b; --well: #e3e5e9; --action-2: #ff7369; --link: #c02a21; --focus: #16181c;
+  --danger: #c02a21; --good: #1d7a35; --shadow: 0 12px 32px rgba(22, 24, 28, .16), 0 2px 6px rgba(22, 24, 28, .08);
+  --page: #ffffff; --page-2: #f4f5f7; --chevron: #59606b;
   color-scheme: light;
-  --color-base: #f3ead9;
-  --color-panel: #fcf7ec;
-  --color-panel-2: #ebdfc8;
-  --color-edge: #d8c6a5;
-  --color-edge-2: #a98f68;
-  --color-text: #1d140d;
-  --color-text-2: #3b2d21;
-  --color-text-3: #5a4a39;
-  --color-text-4: #665443;
-  --color-lamp: #874c00;
-  --color-lamp-2: #6b3c00;
-  --color-on-lamp: #fff8ec;
-  --color-cut: #a92c12;
-  --color-wave: #0f5c4f;
 }
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  background: var(--color-base);
-  color: var(--color-text-2);
-  font-family: var(--font-body);
-  font-size: 1.0625rem;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  color: var(--color-text);
-  text-wrap: balance;
-}
-
-:where(a, button, input, select, textarea, summary, canvas, [tabindex]):focus-visible {
-  outline: 3px solid var(--color-lamp);
-  outline-offset: 2px;
-}
-
-@layer components {
-  .wrap {
-    width: min(100% - 2rem, 76rem);
-    margin-inline: auto;
-  }
-
-  .h-hero {
-    font-size: clamp(2.6rem, 6.4vw, 5.4rem);
-    line-height: 0.94;
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    font-stretch: 84%;
-  }
-
-  .h-section {
-    font-size: clamp(2rem, 4.4vw, 3.5rem);
-    line-height: 1;
-    font-weight: 780;
-    letter-spacing: -0.02em;
-    font-stretch: 86%;
-  }
-
-  .lead {
-    font-size: clamp(1.1rem, 1.7vw, 1.3rem);
-    color: var(--color-text-3);
-    max-width: 34rem;
-  }
-
-  .btn {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    border-radius: 0.6rem;
-    border: 1px solid var(--color-edge-2);
-    padding: 0.5rem 1.15rem;
-    font-weight: 650;
-    font-size: 0.975rem;
-    line-height: 1.2;
-    color: var(--color-text);
-    cursor: pointer;
-    transition:
-      background-color 0.15s,
-      border-color 0.15s,
-      transform 0.15s;
-  }
-
-  .btn:hover:not(:disabled) {
-    border-color: var(--color-lamp);
-  }
-
-  .btn:active:not(:disabled) {
-    transform: translateY(1px);
-  }
-
-  .btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .btn-lamp {
-    background: var(--color-lamp);
-    border-color: var(--color-lamp);
-    color: var(--color-on-lamp);
-  }
-
-  .btn-lamp:hover:not(:disabled) {
-    background: var(--color-lamp-2);
-  }
-
-  .btn[aria-pressed='true'] {
-    border-color: var(--color-lamp);
-    background: color-mix(in srgb, var(--color-lamp) 18%, transparent);
-  }
-
-  .stage {
-    display: block;
-    width: 100%;
-    background: var(--color-stage);
-    border-radius: 0.8rem;
-  }
-
-  /* The pool of light from the bench lamp. */
-  .lamp-glow {
-    background:
-      radial-gradient(60% 55% at 72% 8%, color-mix(in srgb, var(--color-lamp) 24%, transparent), transparent 70%),
-      radial-gradient(40% 40% at 8% 100%, color-mix(in srgb, var(--color-cut) 13%, transparent), transparent 70%);
-  }
-
-  /* Film perforations, used to separate the working areas. */
-  .sprockets {
-    height: 1.4rem;
-    border-block: 1px solid var(--color-edge);
-    background: repeating-linear-gradient(90deg, transparent 0 0.7rem, var(--color-edge) 0.7rem 1.4rem, transparent 1.4rem 2.1rem) center / auto
-      0.55rem repeat-x;
-  }
-
-  .kinetic > span {
-    display: inline-block;
-    animation: settle 0.9s cubic-bezier(0.2, 0.9, 0.2, 1.15) both;
-    animation-delay: calc(var(--i) * 70ms);
-  }
-
-  .range {
-    appearance: none;
-    width: 100%;
-    height: 2.75rem;
-    background: transparent;
-    cursor: pointer;
-  }
-
-  .range::-webkit-slider-runnable-track {
-    height: 4px;
-    border-radius: 9px;
-    background: var(--color-edge-2);
-  }
-
-  .range::-moz-range-track {
-    height: 4px;
-    border-radius: 9px;
-    background: var(--color-edge-2);
-  }
-
-  .range::-webkit-slider-thumb {
-    appearance: none;
-    width: 20px;
-    height: 20px;
-    margin-top: -8px;
-    border-radius: 50%;
-    background: var(--color-lamp);
-    border: 3px solid var(--color-base);
-  }
-
-  .range::-moz-range-thumb {
-    width: 15px;
-    height: 15px;
-    border-radius: 50%;
-    background: var(--color-lamp);
-    border: 3px solid var(--color-base);
-  }
-}
-
-/* Words arrive narrow and open to their full width, like a title card snapping in. */
-@keyframes settle {
-  from {
-    transform: translateY(0.35em);
-    font-stretch: 75%;
-    font-weight: 300;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* The floating accessibility and support buttons get their own strip under the footer. */
-.site-footer-clear {
-  padding-bottom: 8.5rem;
-}
-
-/* The editor uses the whole screen: the floating buttons move into its help panel. */
-body:has(.editor-root) .supb {
-  display: none;
-}
-
-body:has(.editor-root) .a11yp__toggle {
-  visibility: hidden;
-  pointer-events: none;
-}
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { background: var(--page); color: var(--text); font: 400 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+img, svg, video, canvas { display: block; max-width: 100%; }
+img, video { height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+ul, ol { list-style: none; padding: 0; }
+a { color: inherit; }
+h1, h2, h3, h4 { font-weight: 800; line-height: 1.12; letter-spacing: -.018em; text-wrap: balance; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+/* Headings and panels focused by script are places, not controls. */
+[tabindex='-1']:focus, [tabindex='-1']:focus-visible { outline: none; }
+::selection { background: var(--action); color: var(--on-action); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

@@ -1,0 +1,54 @@
+/* Watches a clip and works out where to point the frame, by movement or, where the browser has it, by faces. */
+import { followKeys, motionCentre, type Sighting } from '@/lib/follow';
+import { clipBox, sourceAt } from '@/lib/motion';
+import { frameSize, type Clip, type Key, type Media, type Project } from '@/lib/project';
+import { drop, openVideo, seekTo } from './assets';
+
+type Face = { boundingBox: DOMRectReadOnly };
+type Detector = { detect: (source: CanvasImageSource) => Promise<Face[]> };
+const FaceDetector = () => (globalThis as { FaceDetector?: new (o: object) => Detector }).FaceDetector;
+
+export async function facesSupported(): Promise<boolean> {
+  try {
+    const Finder = FaceDetector();
+    if (!Finder) return false;
+    await new Finder({ fastMode: true }).detect(document.createElement('canvas'));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function reframe(project: Project, clip: Clip, media: Media, url: string, by: 'motion' | 'face', onProgress: (share: number) => void): Promise<{ x: Key[]; y: Key[] } | null> {
+  const video = await openVideo(url);
+  const Finder = FaceDetector();
+  const detector = by === 'face' && Finder ? new Finder({ fastMode: true }) : null;
+  const width = detector ? 480 : 96;
+  const height = Math.max(8, Math.round((width * media.height) / media.width));
+  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const step = Math.max(0.2, clip.length / 150);
+  const path: Sighting[] = [];
+  let before: Uint8ClampedArray | null = null;
+  for (let t = 0; t <= clip.length; t += step) {
+    await seekTo(video, Math.min(sourceAt(clip, t), media.duration - 0.03));
+    ctx.drawImage(video, 0, 0, width, height);
+    if (detector) {
+      const faces = await detector.detect(canvas);
+      const face = faces.sort((a, b) => b.boundingBox.width - a.boundingBox.width)[0]?.boundingBox;
+      if (face) path.push({ t, x: (face.x + face.width / 2) / width, y: (face.y + face.height / 2) / height, weight: 1 });
+    } else {
+      const { data } = ctx.getImageData(0, 0, width, height);
+      const grey = new Uint8ClampedArray(width * height);
+      for (let i = 0; i < grey.length; i += 1) grey[i] = data[i * 4] * 0.3 + data[i * 4 + 1] * 0.59 + data[i * 4 + 2] * 0.11;
+      if (before) path.push({ t, ...motionCentre(before, grey, width, height) });
+      before = grey;
+    }
+    onProgress(t / clip.length);
+  }
+  drop(video);
+  if (!path.some((p) => p.weight > 0.02)) return null;
+  const frame = frameSize(project);
+  const box = clipBox({ ...clip, keys: { scale: clip.keys.scale } }, 0, frame, media);
+  return { x: followKeys(path, 'x', box.width / frame.width), y: followKeys(path, 'y', box.height / frame.height) };
+}

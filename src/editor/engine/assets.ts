@@ -1,15 +1,17 @@
-/* What a loaded file needs at run time: players, decoded sound, thumbnails and loudness. */
+/* What a loaded file needs at run time: its address, decoded sound, thumbnails and loudness. */
 import { envelope } from '@/lib/silence';
 import { newId, type Media } from '@/lib/project';
 import type { Sound } from '@/lib/audio';
 
 export type Asset = {
   url: string;
-  /* Two players per file, so a crossfade or the next cut of the same recording can be ready. */
-  videos: HTMLVideoElement[];
+  blob: Blob;
+  image: ImageBitmap | null;
   sound: Sound | null;
   levels: Float32Array | null;
-  thumbs: HTMLCanvasElement[];
+  thumbs: CanvasImageSource[];
+  /** Set when the file has sound that is too large to decode here. */
+  quiet: boolean;
 };
 
 export type Assets = Map<string, Asset>;
@@ -44,6 +46,7 @@ export async function seekTo(video: HTMLVideoElement, seconds: number): Promise<
 
 export async function openVideo(url: string): Promise<HTMLVideoElement> {
   const video = document.createElement('video');
+  video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
   const ready = event(video, 'loadeddata');
@@ -74,52 +77,57 @@ async function decode(blob: Blob): Promise<Sound | null> {
 
 async function thumbnails(url: string, duration: number): Promise<HTMLCanvasElement[]> {
   const video = await openVideo(url);
-  const count = Math.min(40, Math.max(4, Math.ceil(duration)));
+  const count = Math.min(60, Math.max(4, Math.ceil(duration * 1.5)));
   const out: HTMLCanvasElement[] = [];
   for (let i = 0; i < count; i += 1) {
     await seekTo(video, ((i + 0.5) / count) * duration);
     const canvas = document.createElement('canvas');
-    canvas.height = 72;
-    canvas.width = Math.max(1, Math.round((72 * video.videoWidth) / Math.max(1, video.videoHeight)));
+    canvas.height = 96;
+    canvas.width = Math.max(1, Math.round((96 * video.videoWidth) / Math.max(1, video.videoHeight)));
     canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
     out.push(canvas);
   }
-  video.removeAttribute('src');
-  video.load();
+  drop(video);
   return out;
 }
 
-/** Reads a file into a media entry and its runtime asset. Throws when the browser cannot play it. */
+/** A small picture of the middle of a file, for cards and lists. */
+export const cover = (asset: Asset | undefined) => asset?.thumbs[Math.floor((asset?.thumbs.length ?? 0) / 2)] ?? null;
+
+/** Reads a file into a media entry and its runtime asset. Throws when the browser cannot open it. */
 export async function loadAsset(blob: Blob, name: string, id = newId()): Promise<{ media: Media; asset: Asset }> {
   const url = URL.createObjectURL(blob);
-  const audioOnly = blob.type.startsWith('audio/');
+  const base = { id, name, size: blob.size };
   try {
+    if (blob.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(name)) {
+      const image = await createImageBitmap(blob);
+      return { media: { ...base, kind: 'image', duration: 0, width: image.width, height: image.height }, asset: { url, blob, image, sound: null, levels: null, thumbs: [image], quiet: false } };
+    }
     const sound = await decode(blob);
     const levels = sound ? envelope(sound.channels[0], sound.sampleRate) : null;
-    if (audioOnly) {
+    const asset = { url, blob, image: null, sound, levels, quiet: !sound && blob.size > DECODE_LIMIT };
+    const video = blob.type.startsWith('audio/') ? null : await openVideo(url).catch(() => null);
+    if (!video?.videoWidth) {
       if (!sound) throw new Error('media');
-      const duration = sound.channels[0].length / sound.sampleRate;
-      return { media: { id, name, kind: 'audio', size: blob.size, duration, width: 0, height: 0 }, asset: { url, videos: [], sound, levels, thumbs: [] } };
+      return { media: { ...base, kind: 'audio', duration: sound.channels[0].length / sound.sampleRate, width: 0, height: 0 }, asset: { ...asset, thumbs: [] } };
     }
-    const videos = [await openVideo(url), await openVideo(url)];
-    const { duration, videoWidth: width, videoHeight: height } = videos[0];
-    if (!width || !Number.isFinite(duration)) throw new Error('media');
-    const thumbs = await thumbnails(url, duration);
-    return { media: { id, name, kind: 'video', size: blob.size, duration, width, height }, asset: { url, videos, sound, levels, thumbs } };
+    const { duration, videoWidth: width, videoHeight: height } = video;
+    if (!Number.isFinite(duration)) throw new Error('media');
+    drop(video);
+    return { media: { ...base, kind: 'video', duration, width, height }, asset: { ...asset, thumbs: await thumbnails(url, duration) } };
   } catch (error) {
     URL.revokeObjectURL(url);
     throw error;
   }
 }
 
+export function drop(video: HTMLVideoElement): void {
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+}
+
 export function release(assets: Assets): void {
-  for (const asset of assets.values()) {
-    for (const video of asset.videos) {
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-    }
-    URL.revokeObjectURL(asset.url);
-  }
+  for (const asset of assets.values()) URL.revokeObjectURL(asset.url);
   assets.clear();
 }

@@ -1,68 +1,156 @@
-/* Keeps the file players in step with the timeline clock while previewing. */
-import { frameAt, totalLength, type Segment } from '@/lib/timeline';
-import { musicGain } from '@/lib/audio';
-import type { Project } from '@/lib/project';
+/* Preview playback: one clock, one video element per clip near the playhead, and the sound graph. */
+import { sourceAt, speedAt } from '@/lib/motion';
+import type { Clip, Project } from '@/lib/project';
+import { endOf, totalLength } from '@/lib/timeline';
 import type { Assets } from './assets';
-import { videoPicker } from './compose';
+import type { Picture } from './compose';
+import { schedule } from './sound';
+
+const AHEAD = 1.2;
 
 export class Player {
-  private music: HTMLAudioElement | null = null;
+  time = 0;
+  playing = false;
+  rate = 1;
+  meter: AnalyserNode | null = null;
+  private context: AudioContext | null = null;
+  private out: GainNode | null = null;
+  private stopSound: (() => void) | null = null;
+  private began = { clock: 0, time: 0 };
+  private videos = new Map<string, HTMLVideoElement>();
+  private waiting = new Map<HTMLVideoElement, number>();
 
-  sync(project: Project, segments: Segment[], assets: Assets, time: number, playing: boolean, silent = false): void {
-    const pick = videoPicker(assets, segments);
-    const { layers, dark } = frameAt(segments, time);
-    const active = new Set<HTMLVideoElement>();
+  constructor(private assets: Assets, private redraw: () => void) {}
 
-    for (const layer of layers) {
-      const video = pick(layer);
+  private clock() {
+    return this.context ? this.context.currentTime : performance.now() / 1000;
+  }
+
+  now(project: Project): number {
+    if (this.playing) {
+      this.time = this.began.time + (this.clock() - this.began.clock) * this.rate;
+      this.time = Math.min(Math.max(0, this.time), totalLength(project));
+    }
+    return this.time;
+  }
+
+  async play(project: Project, rate = 1): Promise<void> {
+    this.context ??= new AudioContext();
+    if (!this.out) {
+      this.out = this.context.createGain();
+      this.meter = this.context.createAnalyser();
+      this.meter.fftSize = 1024;
+      this.out.connect(this.meter).connect(this.context.destination);
+    }
+    // A context waiting for permission would hang here, and the clock with it.
+    await Promise.race([this.context.resume(), new Promise((resolve) => setTimeout(resolve, 300))]);
+    this.playing = true;
+    this.rate = rate;
+    this.restart(project);
+  }
+
+  /** Called when the project changes during playback, and to begin. */
+  restart(project: Project): void {
+    if (!this.playing) return;
+    const time = this.now(project);
+    this.stopSound?.();
+    const at = this.clock() + 0.03;
+    this.began = { clock: at, time };
+    // Shuttling faster or backwards is silent, as on a desk.
+    this.stopSound = this.rate === 1 && this.context && this.out ? schedule(this.context, this.out, project, this.assets, time, at) : null;
+  }
+
+  pause(): void {
+    this.playing = false;
+    this.stopSound?.();
+    this.stopSound = null;
+    for (const video of this.videos.values()) video.pause();
+  }
+
+  seek(time: number, project: Project): void {
+    this.time = Math.max(0, Math.min(time, totalLength(project)));
+    if (this.playing) {
+      this.began = { clock: this.clock(), time: this.time };
+      this.restart(project);
+    }
+  }
+
+  private videoFor(clip: Clip): HTMLVideoElement | null {
+    const known = this.videos.get(clip.id);
+    if (known) return known;
+    const url = clip.mediaId ? this.assets.get(clip.mediaId)?.url : undefined;
+    if (!url) return null;
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.src = url;
+    for (const name of ['seeked', 'loadeddata']) video.addEventListener(name, () => (this.waiting.delete(video), this.redraw()));
+    this.videos.set(clip.id, video);
+    return video;
+  }
+
+  /** Brings the elements near the playhead to the right frame and lets go of the rest. */
+  sync(project: Project, time: number): void {
+    const near = project.clips.filter((c) => c.kind === 'video' && c.enabled && time > c.start - AHEAD && time < endOf(c) + 0.05 + (this.next(project, c)?.transition.length ?? 0));
+    for (const [id, video] of this.videos) {
+      if (near.some((c) => c.id === id)) continue;
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      this.videos.delete(id);
+    }
+    for (const clip of near) {
+      const video = this.videoFor(clip);
       if (!video) continue;
-      active.add(video);
-      const { piece } = layer.segment;
-      video.playbackRate = piece.speed;
-      video.muted = silent || project.adjust.muted;
-      video.volume = Math.max(0, Math.min(1, project.adjust.volume * layer.alpha * (1 - dark)));
-      // While playing, only a real drift is corrected: seeking every frame would stutter.
-      const tolerance = playing ? 0.3 * Math.max(1, piece.speed) : 0.02;
-      if (!video.seeking && Math.abs(video.currentTime - layer.sourceTime) > tolerance) video.currentTime = layer.sourceTime;
-      if (playing && video.paused) void video.play().catch(() => undefined);
-      if (!playing && !video.paused) video.pause();
+      const t = time - clip.start;
+      const active = t >= 0;
+      const want = Math.min(sourceAt(clip, Math.max(0, t)), (video.duration || Infinity) - 0.03);
+      const drift = Math.abs(video.currentTime - want);
+      const speed = speedAt(clip, t) * this.rate;
+      if (this.playing && active && this.rate > 0 && !video.ended) {
+        video.playbackRate = Math.min(16, Math.max(0.0625, speed * (drift > 0.04 && drift < 0.3 ? (video.currentTime < want ? 1.08 : 0.92) : 1)));
+        if (drift > 0.3) this.place(video, want);
+        if (video.paused) void video.play().catch(() => undefined);
+      } else {
+        if (!video.paused) video.pause();
+        if (drift > 0.012) this.place(video, want);
+      }
     }
-
-    // The next piece waits on its first frame, so the cut does not hitch.
-    const next = segments.find((segment) => segment.start > time && segment.start - time < 1);
-    const waiting = next && assets.get(next.piece.mediaId)?.videos[segments.indexOf(next) % 2];
-    if (next && waiting && !active.has(waiting)) {
-      active.add(waiting);
-      waiting.pause();
-      if (!waiting.seeking && Math.abs(waiting.currentTime - next.piece.from) > 0.05) waiting.currentTime = next.piece.from;
-    }
-    for (const asset of assets.values()) for (const video of asset.videos) if (!active.has(video) && !video.paused) video.pause();
-
-    this.syncMusic(project, segments, assets, time, playing && !silent);
   }
 
-  private syncMusic(project: Project, segments: Segment[], assets: Assets, time: number, playing: boolean) {
-    const url = project.music ? assets.get(project.music.mediaId)?.url : undefined;
-    if (!project.music || !url) {
-      this.music?.pause();
-      return;
-    }
-    if (!this.music || this.music.src !== url) {
-      this.music?.pause();
-      this.music = new Audio(url);
-    }
-    const target = project.music.offset + time;
-    this.music.volume = Math.max(0, Math.min(1, musicGain(project.music, time, totalLength(segments))));
-    if (!playing || target >= (this.music.duration || Infinity)) {
-      this.music.pause();
-      return;
-    }
-    if (Math.abs(this.music.currentTime - target) > 0.3) this.music.currentTime = target;
-    if (this.music.paused) void this.music.play().catch(() => undefined);
+  /** One seek at a time: asking again before the last one ends only makes the picture stall. */
+  private place(video: HTMLVideoElement, want: number) {
+    const asked = this.waiting.get(video);
+    if (asked !== undefined && performance.now() - asked < 700) return;
+    this.waiting.set(video, performance.now());
+    video.currentTime = want;
   }
 
-  stop(assets: Assets): void {
-    this.music?.pause();
-    for (const asset of assets.values()) for (const video of asset.videos) video.pause();
+  private next(project: Project, clip: Clip) {
+    return project.clips.find((c) => c.trackId === clip.trackId && c.transition.kind !== 'cut' && Math.abs(c.start - endOf(clip)) < 0.05);
+  }
+
+  picture = (clip: Clip): Picture | null => {
+    const asset = clip.mediaId ? this.assets.get(clip.mediaId) : undefined;
+    if (asset?.image) return { image: asset.image, width: asset.image.width, height: asset.image.height };
+    const video = this.videos.get(clip.id);
+    return video && video.readyState >= 2 && video.videoWidth ? { image: video, width: video.videoWidth, height: video.videoHeight } : null;
+  };
+
+  /** True while a frame under the playhead is still loading. */
+  get loading(): boolean {
+    return [...this.videos.values()].some((video) => video.readyState < 2);
+  }
+
+  destroy(): void {
+    this.pause();
+    for (const video of this.videos.values()) {
+      video.removeAttribute('src');
+      video.load();
+    }
+    this.videos.clear();
+    void this.context?.close();
+    this.context = null;
   }
 }

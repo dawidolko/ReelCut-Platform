@@ -1,7 +1,4 @@
-/* Sound maths on raw samples: speed change that keeps pitch, the export mix, waveform peaks and beats. */
-import { clamp } from './project.ts';
-import { layout, totalLength } from './timeline.ts';
-import type { Adjust, Music, Piece } from './project.ts';
+/* Sound maths on raw samples: speed change that keeps pitch, waveform peaks and beats. */
 
 export type Sound = { channels: Float32Array[]; sampleRate: number };
 
@@ -19,16 +16,19 @@ export function peaks(samples: Float32Array, sampleRate: number, from: number, t
   });
 }
 
-/** Time stretch by overlapping 40 ms grains, so faster speech is not higher speech. */
-export function stretch(input: Float32Array, rate: number, sampleRate: number): Float32Array {
-  if (Math.abs(rate - 1) < 0.001) return input;
+/**
+ * Time stretch by overlapping 40 ms grains, so faster speech is not higher speech.
+ * With `rateEnd` the speed changes evenly from one value to the other.
+ */
+export function stretch(input: Float32Array, rate: number, sampleRate: number, rateEnd = rate): Float32Array {
+  if (Math.abs(rate - 1) < 0.001 && Math.abs(rateEnd - 1) < 0.001) return input;
   const grain = Math.max(32, Math.round(sampleRate * 0.04));
   const hop = Math.floor(grain / 2);
-  const out = new Float32Array(Math.max(0, Math.round(input.length / rate)));
+  const out = new Float32Array(Math.max(0, Math.round(input.length / ((rate + rateEnd) / 2))));
   const reach = Math.round(sampleRate * 0.008);
   let previous = -hop;
   for (let at = 0; at < out.length; at += hop) {
-    const ideal = Math.round(at * rate);
+    const ideal = Math.round(at * rate + ((rateEnd - rate) * at * at) / (2 * out.length));
     // Each grain starts where its wave best continues the last one, which avoids a warbling voice.
     let source = ideal;
     let best = -Infinity;
@@ -48,77 +48,6 @@ export function stretch(input: Float32Array, rate: number, sampleRate: number): 
     }
   }
   return out;
-}
-
-function addInto(target: Float32Array, source: Float32Array, at: number, gain: (i: number) => number, ratio: number) {
-  for (let i = Math.max(0, -at); at + i < target.length; i += 1) {
-    const position = i * ratio;
-    const index = Math.floor(position);
-    if (index >= source.length) break;
-    const next = source[Math.min(source.length - 1, index + 1)];
-    target[at + i] += (source[index] + (next - source[index]) * (position - index)) * gain(i);
-  }
-}
-
-/** The soundtrack of the finished video: every kept piece in place, then the music with its fades. */
-export function mixDown(
-  pieces: Piece[],
-  sounds: Map<string, Sound>,
-  music: Music | null,
-  adjust: Adjust,
-  sampleRate = 48000,
-): Float32Array[] {
-  const segments = layout(pieces);
-  const length = Math.round(totalLength(segments) * sampleRate);
-  const out = [new Float32Array(length), new Float32Array(length)];
-  const volume = adjust.muted ? 0 : adjust.volume;
-
-  segments.forEach((segment, index) => {
-    const sound = sounds.get(segment.piece.mediaId);
-    if (!sound || volume === 0) return;
-    const { piece } = segment;
-    const next = segments[index + 1];
-    const count = Math.round((segment.end - segment.start) * sampleRate);
-    // A few milliseconds of fade on every edge stops cuts from clicking.
-    const edge = Math.round(0.004 * sampleRate);
-    const fadeIn = Math.max(edge, Math.round(segment.blend * (segment.overlap ? 1 : 0.5) * sampleRate));
-    const fadeOut = Math.max(edge, Math.round((next ? next.blend * (next.overlap ? 1 : 0.5) : 0) * sampleRate));
-    for (let c = 0; c < 2; c += 1) {
-      const channel = sound.channels[Math.min(c, sound.channels.length - 1)];
-      const cut = channel.subarray(Math.floor(piece.from * sound.sampleRate), Math.ceil(piece.to * sound.sampleRate));
-      const paced = stretch(cut, piece.speed, sound.sampleRate).subarray(0, Math.ceil((count * sound.sampleRate) / sampleRate));
-      addInto(
-        out[c],
-        paced,
-        Math.round(segment.start * sampleRate),
-        (i) => volume * clamp(Math.min(i / fadeIn, (count - i) / fadeOut), 0, 1),
-        sound.sampleRate / sampleRate,
-      );
-    }
-  });
-
-  const track = music && sounds.get(music.mediaId);
-  if (music && track) {
-    const total = length / sampleRate;
-    for (let c = 0; c < 2; c += 1) {
-      const channel = track.channels[Math.min(c, track.channels.length - 1)];
-      addInto(
-        out[c],
-        channel.subarray(Math.floor(music.offset * track.sampleRate)),
-        0,
-        (i) => musicGain(music, i / sampleRate, total),
-        track.sampleRate / sampleRate,
-      );
-    }
-  }
-  for (const channel of out) for (let i = 0; i < channel.length; i += 1) channel[i] = clamp(channel[i], -1, 1);
-  return out;
-}
-
-export function musicGain(music: Music, time: number, total: number): number {
-  const fadeIn = music.fadeIn > 0 ? clamp(time / music.fadeIn, 0, 1) : 1;
-  const fadeOut = music.fadeOut > 0 ? clamp((total - time) / music.fadeOut, 0, 1) : 1;
-  return music.volume * fadeIn * fadeOut;
 }
 
 /** Sudden rises in loudness, at least a third of a second apart. */
