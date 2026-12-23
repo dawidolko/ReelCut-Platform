@@ -5,7 +5,7 @@ import { cutSilence, DEFAULT_SILENCE, silenceIn, type Range, type SilenceSetting
 import { emptyProject, newClip, newId, type Clip, type Locale, type Media, type Project, type TrackKind } from '@/lib/project';
 import { addClip, endOf, mapClips, paste, removeClips, rippleDelete, split, totalLength } from '@/lib/timeline';
 import { cover, loadAsset, type Assets } from './engine/assets';
-import { compose, loadFonts } from './engine/compose';
+import { compose, layersAt, loadFonts } from './engine/compose';
 import { Grader } from './engine/gl';
 import { Player } from './engine/player';
 import { sampleBlob, sampleMedia, sampleProject } from './engine/sample';
@@ -198,7 +198,9 @@ export class Session {
     const { time } = this;
     this.player.sync(this.project, time);
     const ctx = this.canvas?.getContext('2d', { alpha: false });
-    if (ctx) compose(ctx, this.project, time, this.player.picture, this.grader);
+    const seen = layersAt(this.project, time).flatMap(({ clip, before }) => (before ? [clip, before] : [clip]));
+    if (this.player.holding(seen)) setTimeout(this.draw, 1600);
+    else if (ctx) compose(ctx, this.project, time, this.player.picture, this.grader);
     for (const tick of this.clocks) tick();
   }
 

@@ -3,6 +3,28 @@
 ## Unreleased
 
 ### Added
+- A new editor with video, overlay, text, voice and music tracks, work on the picture with handles, keyframes, five transitions, speed ramps, colour wheels, looks, chroma key, stickers, noise gate, ducking, beat markers, voice, camera and screen recording, automatic reframing.
+- Export queue with H.264, HEVC, AV1 and VP9, WebM, M4A and WAV, presets and a size estimate.
+- Several projects with thumbnails and project files. Projects from the first version open on tracks.
+- Sample footage computed by shaders and sample sound made in the browser.
+- Six new job pages in both languages: green screen, rotate, music, mute, extract audio, screen recorder. `docs/seo.md`.
+- One set of controls in `src/ui`, a tools menu with pictures, a full-height menu on phones.
+
+### Changed
+- New look: neutral graphite and white, coral for actions, Schibsted Grotesk, a new mark. Tailwind was removed.
+- The eight older job pages are rewritten with tables and pictures of the real editor. No address changed.
+- The site follows the theme of the system until somebody chooses one.
+
+### Fixed
+- The preview keeps the last frame while seeking instead of flashing black.
+- Playback no longer jumps to the start after a seek.
+- An imported project file is checked and can never overwrite stored projects.
+- Colour correction works without canvas filters, which Safari lacks.
+
+## Before the redesign
+
+
+### Added
 - Full screen editor at `/editor/` and `/pl/edytor/`, with a phone layout (preview, timeline, bottom sheet, thumb bar).
 - Timeline thumbnails, waveform, trim handles, snapping and zoom.
 - Silence removal with a preview, pan keyframes, timed caption layers with SRT and VTT, music with fades and beat snapping, transitions, per-piece speed.

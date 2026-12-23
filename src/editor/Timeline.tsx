@@ -77,7 +77,7 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
   const [zoom, setZoom] = useState<number | null>(null);
   const [marquee, setMarquee] = useState<CSSProperties | null>(null);
   const [left, setLeft] = useState(0);
-  const head = phone ? 44 : 148;
+  const head = phone ? 44 : 156;
   const room = Math.max(120, wide - head - PAD * 2);
   const fitted = clamp(room / Math.max(4, total * 1.03), 2, 200);
   const scale = zoom ?? (phone ? Math.max(fitted, 34) : fitted);
@@ -280,7 +280,7 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
             {project.markers.map((m) => <button key={m.id} type="button" className="flag" aria-label={`${say('marker')} ${frameCode(m.t, fps)}`} style={{ left: head + PAD + m.t * scale, color: m.color }} onPointerDown={(e) => e.stopPropagation()} onClick={() => session.seek(m.t)} />)}
           </div>
           {list.map((track) => {
-            const height = HEIGHT[track.kind] - (phone ? 4 : 0);
+            const height = phone ? Math.max(44, HEIGHT[track.kind] - 2) : HEIGHT[track.kind];
             const clips = project.clips.filter((c) => c.trackId === track.id);
             const sounding = track.kind !== 'text';
             const seen = track.kind !== 'music' && track.kind !== 'voice';

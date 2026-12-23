@@ -105,7 +105,6 @@ for (const locale of ['en', 'pl']) {
   }
   if (!what || what === 'phone') {
     const page = await editor(locale, '', { width: 390, height: 780, scale: 2, touch: true });
-    await page.locator('.playhead').waitFor();
     const at = async (x) => { const r = await page.locator('.tl-ruler').boundingBox(); await page.touchscreen.tap(r.x + x, r.y + 8); await page.waitForTimeout(700); };
     await at(136);
     await page.screenshot({ path: join(work, 'p1.png') });

@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { CONTENT_SECURITY_POLICY } from './csp';
 import { THEME_INIT_SCRIPT } from '@/components/ThemeToggle';
+import { Extras } from '@/components/Extras';
 import type { Locale } from '@/lib/project';
 import { SITE } from '@/content/routes';
 
@@ -25,14 +26,15 @@ export function Shell({ lang, children }: { lang: Locale; children: React.ReactN
         {preload.map((font) => (
           <link key={font} rel="preload" href={`/fonts/${font}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
         ))}
-        <script src="/a11y/a11y-panel.js" data-accent="#c02a21" defer></script>
         <link rel="manifest" href={lang === 'pl' ? '/pl/site.webmanifest' : '/site.webmanifest'} />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <script src="/pwa.js" defer></script>
-        <script src="/support/support-button.js" defer></script>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Extras />
+      </body>
     </html>
   );
 }

@@ -4,6 +4,7 @@ import './globals.css';
 import '@/ui/ui.css';
 import './site.css';
 import { CONTENT_SECURITY_POLICY } from './csp';
+import { Extras } from '@/components/Extras';
 import { THEME_INIT_SCRIPT } from '@/components/ThemeToggle';
 
 export const metadata: Metadata = {
@@ -19,7 +20,6 @@ export default function GlobalNotFound() {
       <head>
         <meta httpEquiv="Content-Security-Policy" content={CONTENT_SECURITY_POLICY} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        <script src="/a11y/a11y-panel.js" data-accent="#c02a21" defer></script>
       </head>
       <body>
         <main id="main-content" className="missing">
@@ -30,6 +30,7 @@ export default function GlobalNotFound() {
             <a href="/pl/" lang="pl" hrefLang="pl" className="b b-44 b-line">Strona główna po polsku</a>
           </div>
         </main>
+        <Extras />
       </body>
     </html>
   );

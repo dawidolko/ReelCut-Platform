@@ -84,11 +84,11 @@ export function SiteHeader({ locale, altPath, current, names, t, groups }: { loc
           {GROUPS.map(([group, ids]) => (
             <div key={group} className="navsheet-g">
               <p className="mega-h">{groups[group]}</p>
-              {ids.map((id) => <a key={id} className="nav-row" href={jobPath(locale, id)} aria-current={current === id ? 'page' : undefined}>{names[id].name}<Icon name="right" size={16} /></a>)}
+              {ids.map((id) => <a key={id} className="nav-row go" href={jobPath(locale, id)} aria-current={current === id ? 'page' : undefined}>{names[id].name}<Icon name="right" size={16} /></a>)}
             </div>
           ))}
           <div className="navsheet-g">
-            {links.map((link) => <a key={link.href} className="nav-row" href={link.href}>{link.label}<Icon name="right" size={16} /></a>)}
+            {links.map((link) => <a key={link.href} className="nav-row go" href={link.href}>{link.label}<Icon name="right" size={16} /></a>)}
             <a className="nav-row" href={altPath} hrefLang={t.other.code} lang={t.other.code}><Icon name="globe" />{t.other.label}</a>
             <ThemeToggle toLight={t.toLight} toDark={t.toDark} label={t.theme} />
           </div>

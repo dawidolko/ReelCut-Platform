@@ -89,6 +89,7 @@ export class Player {
     video.src = url;
     for (const name of ['seeked', 'loadeddata']) video.addEventListener(name, () => (this.waiting.delete(video), this.redraw()));
     this.videos.set(clip.id, video);
+    this.waiting.set(video, performance.now());
     return video;
   }
 
@@ -140,9 +141,13 @@ export class Player {
     return video && video.readyState >= 2 && video.videoWidth ? { image: video, width: video.videoWidth, height: video.videoHeight } : null;
   };
 
-  /** True while a frame under the playhead is still loading. */
-  get loading(): boolean {
-    return [...this.videos.values()].some((video) => video.readyState < 2);
+  /** True for a moment while a frame that should be seen is being fetched: better to keep the last picture than to flash black. */
+  holding(clips: Clip[]): boolean {
+    const patience = this.playing ? 250 : 1500;
+    return clips.some((clip) => {
+      const video = clip.kind === 'video' ? this.videos.get(clip.id) : undefined;
+      return Boolean(video && video.readyState < 2 && performance.now() - (this.waiting.get(video) ?? 0) < patience);
+    });
   }
 
   destroy(): void {
