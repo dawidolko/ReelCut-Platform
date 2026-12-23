@@ -19,7 +19,8 @@ export function layoutText(props: TextProps, frame: Frame): Layout {
   const ctx = ruler();
   const size = px(props, frame);
   ctx.font = `${weight(props)} ${size}px ${FONT}`;
-  const space = ctx.measureText(' ').width;
+  // A thick outline eats into the gap between words, so it gets a wider one.
+  const space = ctx.measureText(' ').width * (props.style === 'outline' ? 1.7 : props.words === 'none' ? 1 : 1.3);
   const limit = frame.width * 0.86;
   const lines: Line[] = [];
   for (const row of (props.upper ? props.text.toUpperCase() : props.text).split('\n')) {

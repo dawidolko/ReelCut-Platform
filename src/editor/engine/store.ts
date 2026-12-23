@@ -47,7 +47,7 @@ export async function listProjects(): Promise<Saved[]> {
 /** Deletes a project and the files no other project uses. */
 export async function deleteProject(id: string): Promise<void> {
   await run('projects', 'readwrite', (s) => s.delete(id));
-  const used = new Set((await listProjects()).flatMap((saved) => saved.project.media.map((m) => m.id)));
+  const used = new Set((await listProjects()).flatMap((saved) => (saved.project?.media ?? []).map((m) => m.id)));
   for (const key of await run<IDBValidKey[]>('files', 'readonly', (s) => s.getAllKeys())) {
     if (!used.has(String(key))) await run('files', 'readwrite', (s) => s.delete(key));
   }

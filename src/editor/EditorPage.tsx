@@ -1,6 +1,6 @@
 /* The editor route in both languages: metadata and structured data around the client editor. */
 import { Editor } from './Editor';
-import { EDITOR_COPY } from './strings';
+import { speak } from './strings';
 import { JsonLd } from '@/components/Page';
 import { SITE, editorPath } from '@/content/routes';
 import type { Locale } from '@/lib/project';
@@ -21,7 +21,7 @@ export function EditorPage({ locale }: { locale: Locale }) {
         data={{
           '@context': 'https://schema.org',
           '@type': 'WebApplication',
-          name: `ReelCut: ${EDITOR_COPY[locale].h1}`,
+          name: `ReelCut: ${speak(locale)('h1')}`,
           url: SITE + editorPath(locale),
           description: META[locale].description,
           applicationCategory: 'MultimediaApplication',

@@ -1,11 +1,18 @@
-/* The mark: one film frame with a grease-pencil cut through it. */
-export function Logo({ className = 'size-9' }: { className?: string }) {
+/* The mark: a frame with a cut through it. */
+export function LogoMark({ size = 28 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="7" fill="#ffb224" />
-      <rect x="6" y="7" width="20" height="18" rx="2" fill="#1b1207" />
-      <rect x="11" y="11" width="10" height="10" fill="#ffb224" />
-      <path d="M23 3 9 29" stroke="#ff5a36" strokeWidth="3.4" strokeLinecap="round" />
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
+      <path d="M8 3h11.200L10.600 29H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="currentColor" />
+      <path d="M22.800 3H24a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-9.800Z" fill="#ff5a4f" />
     </svg>
+  );
+}
+
+export function Logo() {
+  return (
+    <>
+      <LogoMark size={30} />
+      <span className="wordmark">ReelCut</span>
+    </>
   );
 }
