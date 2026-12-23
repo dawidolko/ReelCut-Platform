@@ -1,131 +1,56 @@
-/* A landing page for one job: what it does, the tool at work, steps, details and answers. */
-import { Page, JsonLd } from './Page';
-import { Faq } from './Faq';
-import { CaptionDemo, CropDemo, ShapesDemo, SilenceDemo } from './bench/demos';
-import { HeroBench } from './bench/HeroBench';
-import { JOBS } from '@/content/jobs';
+/* One page per job: what to do, the settings that matter, a table, answers, and a way into the editor in the right state. */
+import { JOBS, RELATED } from '@/content/jobs';
+import { editorLink, home, JOB_ROUTES, jobPath, SITE, UPDATED, type JobId } from '@/content/routes';
 import { SITE_COPY } from '@/content/site';
-import { JOB_IDS, JOB_ROUTES, SITE, editorLink, home, jobPath, type JobId } from '@/content/routes';
 import type { Locale } from '@/lib/project';
+import { Icon } from '@/ui/Icon';
+import { Faq, faqData } from './Faq';
+import { Last, Table } from './LandingPage';
+import { JsonLd, Page } from './Page';
 
-const LABELS = {
-  en: { home: 'Home', sample: 'Try it with a sample clip', faq: 'Questions', more: 'Other jobs', crumbs: 'Breadcrumb' },
-  pl: { home: 'Strona główna', sample: 'Sprawdź na przykładzie', faq: 'Pytania', more: 'Inne zadania', crumbs: 'Okruszki' },
-};
-
-function Demo({ id, locale }: { id: JobId; locale: Locale }) {
-  const c = SITE_COPY[locale].hero;
-  if (id === 'silence') return <SilenceDemo locale={locale} />;
-  if (id === 'subtitles') return <CaptionDemo locale={locale} />;
-  if (id === 'crop') return <CropDemo locale={locale} />;
-  if (id === 'compress') return <ShapesDemo locale={locale} />;
-  return <HeroBench locale={locale} label={c.bench} pause={c.pause} play={c.play} />;
-}
+const WORDS = { en: { steps: 'Step by step', faq: 'Questions', related: 'Often done next', path: 'You are here', sample: 'Try it on the sample' }, pl: { steps: 'Krok po kroku', faq: 'Pytania', related: 'Co zwykle robi się potem', path: 'Jesteś tutaj', sample: 'Wypróbuj na przykładzie' } };
 
 export function JobPage({ locale, id }: { locale: Locale; id: JobId }) {
   const job = JOBS[locale][id];
-  const t = LABELS[locale];
-  const tool = JOB_ROUTES[id].tool;
-  const extra = id === 'gif' ? '&format=gif' : '';
+  const w = WORDS[locale];
+  const { chrome } = SITE_COPY[locale];
+  const other: Locale = locale === 'pl' ? 'en' : 'pl';
   const url = SITE + jobPath(locale, id);
+  const open = editorLink(locale, JOB_ROUTES[id].open);
   return (
-    <Page locale={locale} altPath={jobPath(locale === 'en' ? 'pl' : 'en', id)}>
-      <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@graph': [
-            {
-              '@type': 'WebApplication',
-              name: `ReelCut: ${job.name}`,
-              url,
-              description: job.description,
-              applicationCategory: 'MultimediaApplication',
-              operatingSystem: 'Any',
-              inLanguage: locale,
-              offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-            },
-            {
-              '@type': 'BreadcrumbList',
-              itemListElement: [
-                { '@type': 'ListItem', position: 1, name: t.home, item: SITE + home(locale) },
-                { '@type': 'ListItem', position: 2, name: job.name, item: url },
-              ],
-            },
-            { '@type': 'HowTo', name: job.stepsTitle, step: job.steps.map(([name, text]) => ({ '@type': 'HowToStep', name, text })) },
-            { '@type': 'FAQPage', mainEntity: job.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
-          ],
-        }}
-      />
-      <section className="lamp-glow overflow-clip pb-16 pt-6">
-        <div className="wrap">
-          <nav aria-label={t.crumbs} className="text-sm text-text-3">
-            <a href={home(locale)} className="inline-flex min-h-11 items-center underline underline-offset-4">
-              {t.home}
-            </a>
-            <span aria-hidden="true"> / </span>
-            <span aria-current="page">{job.name}</span>
-          </nav>
-          <h1 className="h-hero mt-4">{job.h1}</h1>
-          <p className="lead mt-5">{job.lead}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a href={editorLink(locale, tool, extra)} className="btn btn-lamp">
-              {job.action}
-            </a>
-            <a href={editorLink(locale, tool, `${extra}&sample=1`)} className="btn">
-              {t.sample}
-            </a>
-          </div>
-          <div className="mt-10 max-w-4xl">
-            <Demo id={id} locale={locale} />
-          </div>
-        </div>
-      </section>
-
-      <div className="sprockets" aria-hidden="true" />
-
-      <div className="wrap grid gap-12 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <section>
-          <h2 className="font-display text-3xl font-bold">{job.stepsTitle}</h2>
-          <ol className="mt-6 border-l-2 border-edge-2">
-            {job.steps.map(([name, text]) => (
-              <li key={name} className="relative pb-6 pl-6 before:absolute before:-left-[7px] before:top-2 before:h-3 before:w-3 before:rotate-45 before:bg-lamp last:pb-0">
-                <h3 className="font-display text-xl font-bold">{name}</h3>
-                <p className="text-text-3">{text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <div className="space-y-10">
-          {job.sections.map(([title, body]) => (
-            <section key={title}>
-              <h2 className="font-display text-2xl font-bold">{title}</h2>
-              <p className="mt-2 text-text-3">{body}</p>
-            </section>
-          ))}
-        </div>
+    <Page locale={locale} altPath={jobPath(other, id)} current={id}>
+      <JsonLd data={{
+        '@context': 'https://schema.org',
+        '@graph': [
+          { '@type': 'WebPage', '@id': url, url, name: job.title, description: job.description, inLanguage: locale, dateModified: UPDATED, primaryImageOfPage: `${SITE}/shots/${id}-${locale}.webp`, isPartOf: { '@id': `${SITE}/#site` } },
+          { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: chrome.home, item: SITE + home(locale) }, { '@type': 'ListItem', position: 2, name: job.name, item: url }] },
+          { '@type': 'HowTo', name: job.h1, step: job.steps.map(([name, text], i) => ({ '@type': 'HowToStep', position: i + 1, name, text })) },
+          faqData(job.faq),
+        ],
+      }} />
+      <div className="wrap job-top">
+        <nav aria-label={w.path} className="crumbs"><a href={home(locale)}>{chrome.home}</a><Icon name="right" size={14} /><span aria-current="page">{job.name}</span></nav>
+        <h1>{job.h1}</h1>
+        <p className="lead">{job.lead}</p>
+        <p className="cta"><a className="b b-52 b-main" href={open}>{job.action}</a><a className="b b-52 b-line" href={`${open}&sample=1`}>{w.sample}</a></p>
       </div>
-
-      <section className="border-t border-edge py-16">
-        <div className="wrap max-w-3xl">
-          <h2 className="mb-6 font-display text-3xl font-bold">{t.faq}</h2>
-          <Faq items={job.faq} />
-        </div>
+      <div className="wrap"><picture><source media="(max-width: 700px)" srcSet={`/shots/${id}-${locale}-m.webp`} /><img className="job-shot" src={`/shots/${id}-${locale}.webp`} alt={job.alt} width="1200" height="750" fetchPriority="high" /></picture></div>
+      <section className="wrap sect two">
+        <h2>{w.steps}</h2>
+        <ol className="steps">{job.steps.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ol>
       </section>
-
-      <nav aria-label={t.more} className="border-t border-edge bg-panel py-12">
-        <div className="wrap">
-          <h2 className="font-display text-2xl font-bold">{t.more}</h2>
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {JOB_IDS.filter((other) => other !== id).map((other) => (
-              <li key={other}>
-                <a href={jobPath(locale, other)} className="btn">
-                  {JOBS[locale][other].name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </nav>
+      <article className="wrap read">
+        {job.sections.map(([title, text]) => <section key={title}><h2>{title}</h2><p>{text}</p></section>)}
+        <section><h2>{job.table.title}</h2><Table head={job.table.head} rows={job.table.rows} /></section>
+        <section><h2>{w.faq}</h2><Faq items={job.faq} /></section>
+      </article>
+      <section className="wrap sect">
+        <h2>{w.related}</h2>
+        <ul className="rel">
+          {RELATED[id].map((next) => <li key={next}><a href={jobPath(locale, next)}><img src={`/shots/${next}-${locale}-m.webp`} alt="" width="700" height="525" loading="lazy" /><b>{JOBS[locale][next].name}</b><span>{JOBS[locale][next].summary}</span></a></li>)}
+        </ul>
+      </section>
+      <Last locale={locale} href={open} label={job.action} />
     </Page>
   );
 }

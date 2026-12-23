@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState, type PointerEvent as Press, type ReactNode } from 'react';
 import { wheelRgb } from '@/lib/grade';
 import { hasKey, removeKey, setKey, setValue, valueAt } from '@/lib/motion';
-import { clamp, NEUTRAL, newClip, type Clip, type Ease, type Prop, type Resolution, type TextProps, type Wheel } from '@/lib/project';
+import { beats } from '@/lib/audio';
+import { clamp, NEUTRAL, newClip, newId, type Clip, type Ease, type Prop, type Resolution, type TextProps, type Wheel } from '@/lib/project';
 import { addClip, mapClips, setSpeed } from '@/lib/timeline';
 import { Button, Field, IconButton, Segments, Select, Slider, Swatches, Switch } from '@/ui/ui';
 import { facesSupported, reframe } from './engine/reframe';
@@ -215,7 +216,14 @@ function Sound({ clip }: { clip: Clip }) {
   const session = useSession();
   const { say } = session;
   const change = (values: Partial<Clip>, tag: string) => session.editClips((c) => ({ ...c, ...values }), tag);
-  if (!session.assets.get(clip.mediaId!)?.sound) return <p className="note">{say('noSound')}</p>;
+  const sound = session.assets.get(clip.mediaId!)?.sound;
+  if (!sound) return <p className="note">{say('noSound')}</p>;
+  /* Markers on the beats, which clips then snap to. */
+  const markBeats = () => {
+    const found = beats(sound.channels[0], sound.sampleRate).map((t) => clip.start + (t - clip.from) / clip.speed).filter((t) => t >= clip.start && t < clip.start + clip.length);
+    if (!found.length) return session.notify({ text: say('noBeats') });
+    session.edit((p) => ({ ...p, markers: [...p.markers, ...found.map((t) => ({ id: newId(), t, color: '#4c8dff' }))] }));
+  };
   return (
     <>
       <div className="group">
@@ -229,6 +237,7 @@ function Sound({ clip }: { clip: Clip }) {
         <Switch label={say('gate')} note={say('gateNote')} on={clip.gate !== null} onChange={(on) => change({ gate: on ? -44 : null }, 'gate')} />
         {clip.gate !== null && <Slider label={say('threshold')} value={clip.gate} min={-70} max={-15} step={1} unit=" dB" onChange={(gate) => change({ gate }, 'gate')} />}
       </div>
+      {session.project.tracks.some((t) => t.id === clip.trackId && t.kind === 'music') && <Button icon="marker" onClick={markBeats}>{say('beats')}</Button>}
       <Button icon="silence" onClick={() => session.set({ panel: 'silence' })}>{say('find')}</Button>
       {clip.kind === 'video' && <Button icon="music" onClick={() => session.edit((p) => mapClips(addClip(p, { ...newClip('', 'audio'), mediaId: clip.mediaId, start: clip.start, length: clip.length, from: clip.from, speed: clip.speed, speedEnd: clip.speedEnd, volume: clip.volume }, 'voice'), [clip.id], (c) => ({ ...c, volume: 0, keys: { ...c.keys, volume: undefined } })))}>{say('detach')}</Button>}
     </>

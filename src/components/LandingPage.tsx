@@ -1,159 +1,95 @@
-/* The home page in both languages: the bench in the hero, then each tool doing its job. */
-import { Fragment } from 'react';
-import { Page, JsonLd } from './Page';
-import { Faq } from './Faq';
-import { HeroBench } from './bench/HeroBench';
-import { CaptionDemo, CropDemo, ShapesDemo, SilenceDemo } from './bench/demos';
-import { SITE_COPY } from '@/content/site';
+/* The home page: the working product first, then what it does, on what, and with which limits. */
 import { JOBS } from '@/content/jobs';
-import { JOB_IDS, SITE, editorLink, editorPath, home, jobPath } from '@/content/routes';
+import { editorLink, editorPath, home, JOB_GROUPS, JOB_ROUTES, jobPath, SITE, type GroupId, type JobId } from '@/content/routes';
+import { SITE_COPY } from '@/content/site';
 import type { Locale } from '@/lib/project';
+import { Icon } from '@/ui/Icon';
+import { Faq, faqData } from './Faq';
+import { Loop } from './Loop';
+import { JsonLd, Page } from './Page';
 
-function Words({ text }: { text: string }) {
+export function LandingPage({ locale }: { locale: Locale }) {
+  const t = SITE_COPY[locale];
+  const other: Locale = locale === 'pl' ? 'en' : 'pl';
   return (
-    <>
-      {text.split(' ').map((word, i) => (
-        <Fragment key={i}>
-          <span style={{ ['--i' as string]: i }}>{word}</span>{' '}
-        </Fragment>
+    <Page locale={locale} altPath={home(other)}>
+      <JsonLd data={{
+        '@context': 'https://schema.org',
+        '@graph': [
+          { '@type': 'WebSite', '@id': `${SITE}/#site`, name: 'ReelCut', url: SITE + home(locale), inLanguage: locale },
+          { '@type': 'SoftwareApplication', name: 'ReelCut', url: SITE + editorPath(locale), description: t.meta.description, applicationCategory: 'MultimediaApplication', operatingSystem: 'Any modern browser', image: `${SITE}/og/home-${locale}.jpg`, inLanguage: ['en', 'pl'], license: 'https://opensource.org/licenses/MIT', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, author: { '@type': 'Person', name: 'Dawid Olko', url: 'https://dawidolko.pl' } },
+          faqData(t.faq.items),
+        ],
+      }} />
+      <section className="hero wrap">
+        <h1>{t.hero.h1}</h1>
+        <div className="hero-side">
+          <p className="lead">{t.hero.lead}</p>
+          <p className="cta"><a className="b b-52 b-main" href={editorPath(locale)}>{t.hero.cta}</a><a className="b b-52 b-line" href={editorLink(locale, 'sample=1')}>{t.hero.sample}</a></p>
+        </div>
+      </section>
+      <div className="wrap hero-shot"><Loop name={`home-${locale}`} alt={t.hero.alt} pause={t.hero.pause} play={t.hero.play} /></div>
+
+      <section id="tools" className="wrap sect">
+        <div className="sect-h"><h2>{t.tools.title}</h2><p>{t.tools.body}</p></div>
+        <div className="jobs">
+          {(Object.entries(JOB_GROUPS) as [GroupId, readonly JobId[]][]).map(([group, ids]) => (
+            <div key={group}>
+              <h3>{t.groups[group]}</h3>
+              <ul>{ids.map((id) => <li key={id}><a href={jobPath(locale, id)}><b>{JOBS[locale][id].name}</b><span>{JOBS[locale][id].summary}</span><Icon name="right" size={16} /></a></li>)}</ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {t.features.map((feature, i) => (
+        <section key={feature.job} className={`wrap feat${i % 2 ? ' turn' : ''}`}>
+          <div>
+            <h2>{feature.title}</h2>
+            <p>{feature.body}</p>
+            <p className="feat-l"><a href={jobPath(locale, feature.job)}>{feature.link}</a><a href={editorLink(locale, `${JOB_ROUTES[feature.job].open}&sample=1`)}>{t.hero.cta}</a></p>
+          </div>
+          <img src={`/shots/${feature.job}-${locale}.webp`} alt={feature.alt} width="1200" height="750" loading="lazy" />
+        </section>
       ))}
-    </>
+
+      <section id="phone" className="band">
+        <div className="wrap phones">
+          <div><h2>{t.phone.title}</h2><p>{t.phone.body}</p></div>
+          {t.phone.shots.map(([name, alt]) => <img key={name} src={`/shots/phone-${name}-${locale}.webp`} alt={alt} width="390" height="780" loading="lazy" />)}
+        </div>
+      </section>
+
+      <section className="wrap sect">
+        <div className="sect-h"><h2>{t.limits.title}</h2><p>{t.limits.body}</p></div>
+        <Table head={t.limits.head} rows={t.limits.rows} />
+      </section>
+      <section id="privacy" className="wrap sect two">
+        <h2>{t.privacy.title}</h2>
+        <div className="prose">{t.privacy.body.map((text) => <p key={text}>{text}</p>)}</div>
+      </section>
+      <section id="faq" className="wrap sect two"><h2>{t.faq.title}</h2><Faq items={t.faq.items} /></section>
+      <Last locale={locale} href={editorPath(locale)} />
+    </Page>
   );
 }
 
-function Heading({ title, body, href, link }: { title: string; body: string; href?: string; link?: string }) {
+export function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
-    <div>
-      <h2 className="h-section">{title}</h2>
-      <p className="lead mt-4">{body}</p>
-      {href && (
-        <a href={href} className="mt-3 inline-flex min-h-11 items-center font-semibold text-lamp underline underline-offset-4">
-          {link}
-        </a>
-      )}
+    <div className="table" tabIndex={0} role="region" aria-label={head.join(', ')}>
+      <table>
+        <thead><tr>{head.map((cell) => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
+        <tbody>{rows.map((row) => <tr key={row[0]}>{row.map((cell, i) => (i ? <td key={cell} data-label={head[i]}>{cell}</td> : <th key={cell} scope="row">{cell}</th>))}</tr>)}</tbody>
+      </table>
     </div>
   );
 }
 
-export function LandingPage({ locale }: { locale: Locale }) {
-  const c = SITE_COPY[locale];
-  const url = SITE + home(locale);
+export function Last({ locale, href, label }: { locale: Locale; href: string; label?: string }) {
+  const t = SITE_COPY[locale];
   return (
-    <Page locale={locale} altPath={home(locale === 'en' ? 'pl' : 'en')}>
-      <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@graph': [
-            {
-              '@type': 'WebApplication',
-              name: 'ReelCut',
-              url,
-              description: c.meta.description,
-              applicationCategory: 'MultimediaApplication',
-              operatingSystem: 'Any',
-              inLanguage: locale,
-              offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-              author: { '@type': 'Person', name: 'Dawid Olko', url: 'https://dawidolko.pl' },
-            },
-            { '@type': 'FAQPage', mainEntity: c.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
-          ],
-        }}
-      />
-
-      <section className="lamp-glow overflow-clip pb-14 pt-10 sm:pt-16">
-        <div className="wrap">
-          <h1 className="h-hero kinetic max-w-[62rem]">
-            <Words text={c.hero.h1} />
-          </h1>
-          <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:items-start">
-            <div>
-              <p className="lead">{c.hero.lead}</p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <a href={editorPath(locale)} className="btn btn-lamp">
-                  {c.hero.cta}
-                </a>
-                <a href={editorLink(locale, 'silence', '&sample=1')} className="btn">
-                  {c.hero.sample}
-                </a>
-              </div>
-              <p className="mt-5 text-sm text-text-4">{c.hero.facts}</p>
-            </div>
-            <HeroBench locale={locale} label={c.hero.bench} pause={c.hero.pause} play={c.hero.play} />
-          </div>
-        </div>
-      </section>
-
-      <div className="sprockets" aria-hidden="true" />
-
-      <section id="tools" className="scroll-mt-16 py-20">
-        <div className="wrap grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
-          <Heading title={c.silence.title} body={c.silence.body} href={jobPath(locale, 'silence')} link={c.silence.link} />
-          <SilenceDemo locale={locale} />
-        </div>
-      </section>
-
-      <section className="border-y border-edge bg-panel py-20">
-        <div className="wrap grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center">
-          <div className="min-w-0 lg:order-2">
-            <Heading title={c.captions.title} body={c.captions.body} href={jobPath(locale, 'subtitles')} link={c.captions.link} />
-          </div>
-          <CaptionDemo locale={locale} />
-        </div>
-      </section>
-
-      <section className="py-20">
-        <div className="wrap">
-          <Heading title={c.crop.title} body={c.crop.body} href={jobPath(locale, 'crop')} link={c.crop.link} />
-          <div className="mt-8">
-            <CropDemo locale={locale} />
-          </div>
-        </div>
-      </section>
-
-      <section className="lamp-glow border-t border-edge py-20">
-        <div className="wrap">
-          <div className="mb-10">
-            <Heading title={c.shapes.title} body={c.shapes.body} />
-          </div>
-          <ShapesDemo locale={locale} />
-        </div>
-      </section>
-
-      <div className="sprockets" aria-hidden="true" />
-
-      <section id="privacy" className="scroll-mt-16 py-20">
-        <div className="wrap grid gap-8 lg:grid-cols-2">
-          <h2 className="h-section">{c.privacy.title}</h2>
-          <div className="space-y-4 text-lg text-text-3">
-            {c.privacy.body.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="border-y border-edge bg-panel py-16">
-        <div className="wrap">
-          <h2 className="h-section">{c.jobsTitle}</h2>
-          <ul className="mt-8 border-t border-edge">
-            {JOB_IDS.map((id) => (
-              <li key={id} className="border-b border-edge">
-                <a href={jobPath(locale, id)} className="group flex min-h-16 flex-col justify-center gap-x-8 py-3 sm:flex-row sm:items-center sm:justify-start">
-                  <span className="font-display text-2xl font-bold text-text group-hover:text-lamp sm:w-[24rem]">{JOBS[locale][id].name}</span>
-                  <span className="text-text-3">{JOBS[locale][id].summary}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section id="faq" className="scroll-mt-16 py-20">
-        <div className="wrap max-w-3xl">
-          <h2 className="h-section mb-8">{c.faqTitle}</h2>
-          <Faq items={c.faq.map((f) => [f.q, f.a])} />
-        </div>
-      </section>
-    </Page>
+    <section className="last">
+      <div className="wrap"><div><h2>{t.last.title}</h2><p>{t.last.body}</p></div><a className="b b-52 b-main" href={href}>{label ?? t.hero.cta}</a></div>
+    </section>
   );
 }
