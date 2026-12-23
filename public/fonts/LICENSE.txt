@@ -1,3 +1,4 @@
+Schibsted Grotesk (schibsted-*.woff2)
 Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk) SchibstedGrotesk-Italic[wght].ttf: Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -91,3 +92,19 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+-----------------------------------------------------------
+Caption faces. Each is a subset with a new name, under the same SIL Open Font License 1.1 printed above.
+
+caption-narrow.woff2, "ReelCut Narrow": from Sofia Sans Extra Condensed.
+Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)
+
+caption-serif.woff2, "ReelCut Serif": from Literata Bold.
+Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)
+
+caption-slant.woff2, "ReelCut Slant": from Fira Sans Black Italic.
+Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A.
+
+caption-mono.woff2, "ReelCut Mono": from Fira Code.
+Copyright 2014-2020 The Fira Code Project Authors (https://github.com/tonsky/FiraCode)
