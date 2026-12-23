@@ -4,11 +4,11 @@
   "short_name": "ReelCut",
   "description": "Montaż wideo działający w całości w przeglądarce.",
   "lang": "pl",
-  "start_url": "/pl/",
+  "start_url": "/pl/edytor/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0a0c11",
-  "theme_color": "#0a0c11",
+  "background_color": "#16100c",
+  "theme_color": "#16100c",
   "icons": [
     {
       "src": "/icon-192.png",

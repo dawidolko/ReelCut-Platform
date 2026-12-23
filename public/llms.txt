@@ -1,11 +1,35 @@
 # ReelCut
 
-> ReelCut is a video editor that runs entirely in the browser: trim, arrange, adjust, add captions and render a finished file. Footage is never uploaded, because the site has no backend.
+> A video editor that runs entirely in the browser: trim, merge, remove silence, crop to 9:16, add captions and music, export MP4, WebM or GIF. Files are never uploaded; the site has no backend. Captions are typed or imported, not generated from speech.
 
-## Pages
+## Editor
 
-- [Home and editor (English)](https://reelcut.dawidolko.pl/): the editor, how rendering works and FAQ
-- [Home and editor (Polish)](https://reelcut.dawidolko.pl/pl/): the same page in Polish
+- [Online video editor](https://reelcut.dawidolko.pl/editor/): the full editor
+- [Edytor wideo online](https://reelcut.dawidolko.pl/pl/edytor/): the editor in Polish
+
+## Guides
+
+- [Home](https://reelcut.dawidolko.pl/)
+- [Crop video to 9:16](https://reelcut.dawidolko.pl/crop-video-to-9-16/): Turn a wide recording into a vertical one without squashing it.
+- [Trim video](https://reelcut.dawidolko.pl/trim-video/): Cut off the start and end, or take out the middle.
+- [Remove silence from video](https://reelcut.dawidolko.pl/remove-silence-from-video/): Cut the pauses out of a talking recording in one pass.
+- [Add subtitles to video](https://reelcut.dawidolko.pl/add-subtitles-to-video/): Burn timed, animated captions into the picture.
+- [Video to GIF](https://reelcut.dawidolko.pl/video-to-gif/): Make a looping GIF from any part of a clip.
+- [Merge videos](https://reelcut.dawidolko.pl/merge-videos/): Join several clips into one file, with transitions.
+- [Compress video](https://reelcut.dawidolko.pl/compress-video/): Make a file smaller, or size it for Instagram and TikTok.
+- [Change video speed](https://reelcut.dawidolko.pl/change-video-speed/): Slow a moment down or speed through the dull part.
+
+## Po polsku
+
+- [Strona główna](https://reelcut.dawidolko.pl/pl/)
+- [Przytnij film do 9:16](https://reelcut.dawidolko.pl/pl/przytnij-wideo-do-9-16/): Zrób pion z szerokiego nagrania bez spłaszczania obrazu.
+- [Przytnij film](https://reelcut.dawidolko.pl/pl/przytnij-film-online/): Utnij początek i koniec albo wytnij środek.
+- [Usuń ciszę z filmu](https://reelcut.dawidolko.pl/pl/usun-cisze-z-filmu/): Wytnij pauzy z nagrania z mówieniem za jednym razem.
+- [Dodaj napisy do filmu](https://reelcut.dawidolko.pl/pl/dodaj-napisy-do-filmu/): Wtop w obraz animowane napisy z czasami.
+- [Wideo na GIF](https://reelcut.dawidolko.pl/pl/wideo-na-gif/): Zrób zapętlony GIF z dowolnego fragmentu.
+- [Połącz filmy](https://reelcut.dawidolko.pl/pl/polacz-filmy/): Złóż kilka klipów w jeden plik, z przejściami.
+- [Zmniejsz film](https://reelcut.dawidolko.pl/pl/zmniejsz-film/): Odchudź plik albo dopasuj go do Instagrama i TikToka.
+- [Zmień prędkość filmu](https://reelcut.dawidolko.pl/pl/zmien-predkosc-filmu/): Zwolnij ważną chwilę albo przeleć przez nudną.
 
 ## Author
 

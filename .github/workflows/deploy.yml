@@ -23,13 +23,19 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
 
       - run: npm ci
 
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
 
       - name: Build
         run: npm run build
@@ -38,6 +44,8 @@ jobs:
         run: |
           test -f out/index.html || { echo "missing out/index.html"; exit 1; }
           grep -q "main-content" out/index.html || { echo "missing main landmark"; exit 1; }
+          test -f out/editor/index.html || { echo "missing the editor"; exit 1; }
+          test -f out/sitemap.xml || { echo "missing sitemap.xml"; exit 1; }
           echo "Export contains $(find out -name '*.html' | wc -l) pages."
 
       # The site is published in two ways, because the Pages source is decided by a

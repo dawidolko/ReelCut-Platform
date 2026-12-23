@@ -1,108 +1,89 @@
 'use client';
 
+/* The one-row header of the content pages, with a sheet menu on narrow screens. */
 import { useEffect, useState } from 'react';
-import type { Content } from './content';
 import NavSupport, { NavSupportMenu } from './support/NavSupport';
 import { ThemeToggle } from './ThemeToggle';
+import { Logo } from './Logo';
+import { SITE_COPY } from '@/content/site';
+import { editorPath, home } from '@/content/routes';
+import type { Locale } from '@/lib/project';
 
-export function SiteHeader({ content }: { content: Content }) {
+export function SiteHeader({ locale, altPath }: { locale: Locale; altPath: string }) {
   const [open, setOpen] = useState(false);
+  const t = SITE_COPY[locale].chrome;
 
-  /* Escape closes the mobile menu — otherwise the only way out is the button. */
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
   const links = [
-    { href: '#editor', label: content.nav.editor },
-    { href: '#features', label: content.nav.features },
-    { href: '#how', label: content.nav.how },
-    { href: '#faq', label: content.nav.faq },
+    { href: `${home(locale)}#tools`, label: t.tools },
+    { href: `${home(locale)}#privacy`, label: t.how },
+    { href: `${home(locale)}#faq`, label: t.faq },
   ];
+  const link = 'inline-flex min-h-11 items-center rounded-md px-3 font-semibold text-text-2 hover:bg-panel-2 hover:text-text';
 
   return (
-    <header className="sticky top-0 z-50 border-b border-edge bg-base/90 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <a href={content.path} className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="grid size-9 place-items-center rounded-md bg-lime font-display text-lg font-bold text-base"
-          >
-            RC
+    <header className="sticky top-0 z-50 border-b border-edge bg-base/95">
+      <div className="wrap flex h-16 items-center gap-2">
+        <a href={home(locale)} className="mr-auto flex min-h-11 items-center gap-2">
+          <Logo />
+          <span className="font-display text-xl font-extrabold text-text" style={{ fontStretch: '86%' }}>
+            ReelCut
           </span>
-          <span className="font-display text-xl font-extrabold tracking-tight text-text">ReelCut</span>
         </a>
-
-        <nav className="hidden items-center gap-1 md:flex" aria-label={content.nav.editor}>
-          {links.map((link, index) => (
-            <a
-              key={`${link.href}-${index}`}
-              href={link.href}
-              className="rounded-md px-3 py-2 text-sm font-medium text-text-3 transition-colors hover:bg-panel hover:text-text"
-            >
-              {link.label}
+        <nav aria-label={t.nav} className="hidden items-center text-[0.95rem] lg:flex">
+          {links.map((item) => (
+            <a key={item.href} href={item.href} className={link}>
+              {item.label}
             </a>
           ))}
-          <div className="ml-2">
-            <NavSupport text={content.support} />
+          <div className="mx-2">
+            <NavSupport text={t.support} />
           </div>
-          <a
-            href={content.otherLocale.path}
-            hrefLang={content.otherLocale.code}
-            className="ml-2 rounded-md border border-edge px-3 py-1.5 text-sm font-medium text-text-3 transition-colors hover:border-lime hover:text-lime"
-          >
-            {content.otherLocale.label}
+          <a href={altPath} hrefLang={t.other.code} lang={t.other.code} className={link}>
+            {t.other.label}
           </a>
-          <ThemeToggle content={content} />
         </nav>
-
-        <div className="flex items-center gap-2 md:hidden">
-          <ThemeToggle content={content} />
-          <button
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            className="rounded-md p-2 text-text-3 transition-colors hover:bg-panel hover:text-text"
-          >
-            <span className="sr-only">{content.common.openMenu}</span>
-            <svg viewBox="0 0 20 20" fill="none" className="size-5" aria-hidden="true">
-              <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
+        <ThemeToggle toLight={t.toLight} toDark={t.toDark} />
+        <a href={editorPath(locale)} className="btn btn-lamp whitespace-nowrap max-[379px]:hidden max-[430px]:!px-3 max-[430px]:!text-sm">
+          {t.open}
+        </a>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="site-menu" className="btn w-11 !px-0 lg:hidden">
+          <span className="sr-only">{t.menu}</span>
+          <svg viewBox="0 0 20 20" className="size-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" fill="none" aria-hidden="true">
+            <path d={open ? 'M5 5l10 10M15 5 5 15' : 'M3 5h14M3 10h14M3 15h14'} />
+          </svg>
+        </button>
       </div>
-
       {open && (
-        <nav id="mobile-menu" className="border-t border-edge px-4 py-3 md:hidden" aria-label={content.nav.editor}>
-          <ul className="space-y-1">
-            {links.map((link, index) => (
-              <li key={`${link.href}-${index}`}>
-                <a
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-md px-3 py-2 text-sm font-medium text-text hover:bg-panel"
-                >
-                  {link.label}
+        <nav id="site-menu" aria-label={t.nav} className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-edge bg-base lg:hidden">
+          <ul className="wrap py-2">
+            <li>
+              <a href={editorPath(locale)} className={`${link} w-full`}>
+                {t.open}
+              </a>
+            </li>
+            {links.map((item) => (
+              <li key={item.href}>
+                <a href={item.href} onClick={() => setOpen(false)} className={`${link} w-full`}>
+                  {item.label}
                 </a>
               </li>
             ))}
             <li>
-              <a
-                href={content.otherLocale.path}
-                hrefLang={content.otherLocale.code}
-                className="block rounded-md px-3 py-2 text-sm font-medium text-lime hover:bg-panel"
-              >
-                {content.otherLocale.label}
+              <a href={altPath} hrefLang={t.other.code} lang={t.other.code} className={`${link} w-full`}>
+                {t.other.label}
               </a>
             </li>
           </ul>
-          <NavSupportMenu text={content.support} />
+          <div className="wrap pb-3">
+            <NavSupportMenu text={t.support} />
+          </div>
         </nav>
       )}
     </header>

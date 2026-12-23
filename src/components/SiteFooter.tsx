@@ -1,44 +1,60 @@
-import type { Content } from './content';
+/* Footer: every job page, the author, the source and the support links. */
 import SupportLinks from './support/SupportLinks';
+import { SITE_COPY } from '@/content/site';
+import { JOBS } from '@/content/jobs';
+import { JOB_IDS, editorPath, jobPath } from '@/content/routes';
+import type { Locale } from '@/lib/project';
 
-export function SiteFooter({ content }: { content: Content }) {
+export function SiteFooter({ locale, altPath }: { locale: Locale; altPath: string }) {
+  const t = SITE_COPY[locale].chrome;
+  const link = 'inline-flex min-h-11 items-center underline-offset-4 hover:text-lamp hover:underline';
   return (
-    <footer className="site-footer-clear border-t border-edge bg-panel py-10 text-text-2">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-6 md:flex-row md:items-center md:justify-between">
+    <footer className="site-footer-clear border-t border-edge bg-panel pt-12 text-text-2">
+      <div className="wrap grid gap-10 lg:grid-cols-[1fr_2fr]">
         <div>
-          <p className="font-display text-lg font-extrabold tracking-tight text-text">ReelCut</p>
-          <p className="mt-1 max-w-md text-sm text-text-3">{content.footer.body}</p>
+          <p className="font-display text-2xl font-extrabold text-text">ReelCut</p>
+          <p className="mt-1 max-w-xs text-text-3">{t.footerLine}</p>
+          <ul className="mt-3 flex flex-wrap gap-x-5">
+            <li>
+              <a href="https://dawidolko.pl" className={link}>
+                {t.author}: Dawid Olko
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/dawidolko/ReelCut-Platform" className={link}>
+                {t.code}
+              </a>
+            </li>
+            <li>
+              <a href={altPath} hrefLang={t.other.code} lang={t.other.code} className={link}>
+                {t.other.label}
+              </a>
+            </li>
+          </ul>
         </div>
-        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <li>
-            <a href="https://dawidolko.pl" className="underline-offset-4 hover:text-lime hover:underline">
-              {content.footer.author}: Dawid Olko
-            </a>
-          </li>
-          <li>
-            <a
-              href="https://github.com/dawidolko/ReelCut-Platform"
-              className="underline-offset-4 hover:text-lime hover:underline"
-            >
-              {content.footer.code}
-            </a>
-          </li>
-          <li>
-            <a
-              href={content.otherLocale.path}
-              hrefLang={content.otherLocale.code}
-              className="underline-offset-4 hover:text-lime hover:underline"
-            >
-              {content.otherLocale.label}
-            </a>
-          </li>
-        </ul>
+        <nav aria-label={t.jobs}>
+          <h2 className="font-display text-lg font-bold">{t.jobs}</h2>
+          <ul className="mt-2 grid grid-cols-2 gap-x-4 leading-snug md:grid-cols-3">
+            <li>
+              <a href={editorPath(locale)} className={link}>
+                {t.open}
+              </a>
+            </li>
+            {JOB_IDS.map((id) => (
+              <li key={id}>
+                <a href={jobPath(locale, id)} className={link}>
+                  {JOBS[locale][id].name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
-      <div className="site-support mx-auto max-w-7xl px-4 sm:px-6">
-        <SupportLinks text={content.support} />
+      <div className="site-support wrap mt-8">
+        <SupportLinks text={t.support} />
       </div>
-      <p className="mx-auto mt-6 max-w-7xl px-4 text-xs text-text-4 sm:px-6">
-        &copy; {new Date().getFullYear()} Dawid Olko. {content.footer.rights}
+      <p className="wrap mt-6 text-sm text-text-4">
+        &copy; {new Date().getFullYear()} Dawid Olko. {t.rights}
       </p>
     </footer>
   );
