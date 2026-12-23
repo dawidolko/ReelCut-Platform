@@ -64,6 +64,14 @@ export function sourceAt(clip: Clip, t: number): number {
   return clip.from + clip.speed * inside + ramp + (t - inside) * (t < 0 ? clip.speed : clip.speedEnd);
 }
 
+/** The moment of the clip that shows a given source second: `sourceAt` the other way round. */
+export function clipTimeOf(clip: Clip, source: number): number {
+  const way = source - clip.from;
+  const bend = (clip.speedEnd - clip.speed) / (2 * clip.length);
+  if (Math.abs(bend) < 1e-9) return way / clip.speed;
+  return (-clip.speed + Math.sqrt(Math.max(0, clip.speed * clip.speed + 4 * bend * way))) / (2 * bend);
+}
+
 export const sourceSpan = (clip: Clip) => ((clip.speed + clip.speedEnd) / 2) * clip.length;
 
 export type Box = { x: number; y: number; width: number; height: number; rotation: number };

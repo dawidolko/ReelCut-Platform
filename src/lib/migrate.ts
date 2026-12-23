@@ -1,5 +1,5 @@
 /* Opens projects saved by the earlier, single-track editor. */
-import { DEFAULT_TEXT, emptyProject, newClip, type Format, type Media, type Project, type TransitionKind } from './project.ts';
+import { complete, DEFAULT_TEXT, emptyProject, newClip, type Format, type Media, type Project, type TransitionKind } from './project.ts';
 
 type OldPiece = { mediaId: string; from: number; to: number; enabled: boolean; speed: number; transition: string; keys: { x: number; y: number; zoom: number }[] };
 type Old = {
@@ -16,7 +16,7 @@ type Old = {
 const TRANSITIONS: Record<string, TransitionKind> = { crossfade: 'dissolve', dip: 'dip', slide: 'slide' };
 
 export function openSaved(saved: Project | Old): Project {
-  if (saved.version === 3) return saved;
+  if (saved.version === 3) return complete(saved);
   const project = emptyProject('ReelCut 1');
   const track = (kind: string) => project.tracks.find((t) => t.kind === kind)!.id;
   let at = 0;

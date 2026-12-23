@@ -1,5 +1,5 @@
 /* A project as one file: a short header, the project as JSON and then every source file, byte for byte. */
-import { ASPECTS, newClip, newId, type Clip, type Media, type Project, type Track } from './project.ts';
+import { ASPECTS, complete, newId, type Clip, type Cue, type Media, type Project, type Track, type Transcript, type Word } from './project.ts';
 
 const MAGIC = 'REELCUT3';
 type Entry = { id: string; type: string; size: number };
@@ -27,6 +27,14 @@ function sound(project: Project | undefined): project is Project {
   );
 }
 
+/** The transcripts that are whole, under the new ids of their files. Anything odd is left out rather than refused. */
+function transcriptsOf(project: Project, ids: Map<string, string>): Project['transcripts'] {
+  return Object.fromEntries(Object.entries(project.transcripts ?? {}).flatMap(([id, t]: [string, Transcript]) => {
+    const good = ids.has(id) && t && (t.language === 'pl' || t.language === 'en') && all<Word>(t.words, (w) => text(w.id) && text(w.text) && number(w.start) && number(w.end) && w.end >= w.start);
+    return good ? [[ids.get(id)!, { ...t, speakers: Array.isArray(t.speakers) ? t.speakers.filter(text) : [], timing: t.timing === 'heard' ? 'heard' as const : 'estimated' as const }]] : [];
+  }));
+}
+
 /** Opens a project file. Everything in it gets a new id, so it can never overwrite what is already stored. */
 export async function unpackProject(file: Blob): Promise<{ project: Project; files: Map<string, Blob> }> {
   const start = await file.slice(0, 12).arrayBuffer();
@@ -43,6 +51,12 @@ export async function unpackProject(file: Blob): Promise<{ project: Project; fil
     if (id) files.set(id, file.slice(at, at + entry.size, entry.type));
     at += entry.size;
   }
-  const clips = project.clips.map((clip) => ({ ...newClip(clip.trackId, clip.kind), ...clip, id: newId(), mediaId: clip.mediaId ? (ids.get(clip.mediaId) ?? null) : null }));
-  return { project: { ...project, id: newId(), media: project.media.map((m) => ({ ...m, id: ids.get(m.id)! })), clips }, files };
+  const clipIds = new Map(project.clips.map((clip) => [clip.id, newId()]));
+  const whole = complete(project);
+  const clips = whole.clips.map((clip) => ({
+    ...clip, id: clipIds.get(clip.id)!, mediaId: clip.mediaId ? (ids.get(clip.mediaId) ?? null) : null,
+    layout: clip.layout === 'main' ? 'main' : clip.layout ? (clipIds.get(clip.layout) ?? null) : null,
+    cues: all<Cue>(clip.cues, (c) => text(c.id) && text(c.text) && number(c.t) && number(c.d)) ? clip.cues : null,
+  }));
+  return { project: { ...whole, id: newId(), media: project.media.map((m) => ({ ...m, id: ids.get(m.id)! })), clips, transcripts: transcriptsOf(project, ids), loudness: number(whole.loudness) ? whole.loudness : null }, files };
 }

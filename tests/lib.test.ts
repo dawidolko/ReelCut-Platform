@@ -11,7 +11,7 @@ import { push, redo, start, undo } from '../src/lib/history.ts';
 import { openSaved } from '../src/lib/migrate.ts';
 import { alignBox, clipBox, insideBox, removeKey, setKey, setValue, sourceAt, sourceSpan, valueAt } from '../src/lib/motion.ts';
 import { DEFAULT_TEXT, emptyProject, frameCode, NEUTRAL, newClip, outputSize, timecode, type Clip, type Project } from '../src/lib/project.ts';
-import { cutSilence, detectSilence, envelope, silenceIn } from '../src/lib/silence.ts';
+import { cutRanges, detectSilence, envelope, silenceIn } from '../src/lib/silence.ts';
 import { duckCurve, gainCurve, speechCurve } from '../src/lib/sound.ts';
 import { musicBed, spokenLines } from '../src/lib/synth.ts';
 import { addClip, closeGaps, endOf, freeStart, moveClips, paste, removeTime, rippleDelete, setSpeed, snap, split, stepClip, totalLength, trim } from '../src/lib/timeline.ts';
@@ -145,7 +145,7 @@ test('silence: found with a margin, cut from the timeline, music ends with the p
   project.clips[0].from = 0;
   project.clips.push(newClip('music', 'audio', { mediaId: 'm', start: 0, length: 6 }));
   const ranges = silenceIn(project.clips[0], levels, settings);
-  const next = cutSilence(project, ranges);
+  const next = cutRanges(project, ranges);
   near(totalLength(next), 4.2, 0.05);
   assert.equal(next.clips.filter((c) => c.trackId === 'music').length, 1);
 });

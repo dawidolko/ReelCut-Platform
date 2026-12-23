@@ -4,6 +4,7 @@ import { sourceAt } from '@/lib/motion';
 import { frameSize, type Clip, type Project } from '@/lib/project';
 import { totalLength } from '@/lib/timeline';
 import { wavBytes } from '@/lib/wav';
+import { cleanAll } from './clean';
 import { drop, openVideo, seekTo, type Assets } from './assets';
 import { compose, layersAt, loadFonts, type Picture } from './compose';
 import { Grader } from './gl';
@@ -62,7 +63,7 @@ class Reel {
     const image = clip.mediaId ? this.assets.get(clip.mediaId)?.image : null;
     if (image) return { image, width: image.width, height: image.height };
     const video = this.open.get(clip.id);
-    return video ? { image: video, width: video.videoWidth, height: video.videoHeight } : null;
+    return video ? { image: video, width: video.videoWidth, height: video.videoHeight, masks: this.assets.get(clip.mediaId!)?.masks } : null;
   };
 
   close() {
@@ -85,6 +86,7 @@ export async function runExport(project: Project, assets: Assets, order: Order, 
   const seconds = to - from;
   if (order.kind !== 'png' && seconds <= 0) throw new Error('empty');
   await loadFonts();
+  if (order.kind !== 'png' && order.kind !== 'gif') await cleanAll(project, assets);
   if (order.kind === 'sound') {
     const sound = await renderSound(project, assets, from, to);
     onProgress(0.6);

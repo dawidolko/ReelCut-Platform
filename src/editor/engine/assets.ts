@@ -2,6 +2,7 @@
 import { envelope } from '@/lib/silence';
 import { newId, type Media } from '@/lib/project';
 import type { Sound } from '@/lib/audio';
+import type { Masks } from './matte';
 
 export type Asset = {
   url: string;
@@ -12,6 +13,10 @@ export type Asset = {
   thumbs: CanvasImageSource[];
   /** Set when the file has sound that is too large to decode here. */
   quiet: boolean;
+  /** The sound with the noise taken down, by strength. */
+  cleaned: Map<1 | 2 | 3, Sound>;
+  /** Where a person is, once that has been worked out. */
+  masks: Masks | null;
 };
 
 export type Assets = Map<string, Asset>;
@@ -101,11 +106,11 @@ export async function loadAsset(blob: Blob, name: string, id = newId()): Promise
   try {
     if (blob.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(name)) {
       const image = await createImageBitmap(blob);
-      return { media: { ...base, kind: 'image', duration: 0, width: image.width, height: image.height }, asset: { url, blob, image, sound: null, levels: null, thumbs: [image], quiet: false } };
+      return { media: { ...base, kind: 'image', duration: 0, width: image.width, height: image.height }, asset: { url, blob, image, sound: null, levels: null, thumbs: [image], quiet: false, cleaned: new Map(), masks: null } };
     }
     const sound = await decode(blob);
     const levels = sound ? envelope(sound.channels[0], sound.sampleRate) : null;
-    const asset = { url, blob, image: null, sound, levels, quiet: !sound && blob.size > DECODE_LIMIT };
+    const asset = { url, blob, image: null, sound, levels, quiet: !sound && blob.size > DECODE_LIMIT, cleaned: new Map(), masks: null };
     const video = blob.type.startsWith('audio/') ? null : await openVideo(url).catch(() => null);
     if (!video?.videoWidth) {
       if (!sound) throw new Error('media');

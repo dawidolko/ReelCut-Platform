@@ -4,10 +4,12 @@
  * are served cache-first. Cross-origin requests are never cached. Bump
  * VERSION to drop every old cache on the next activation.
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const PREFIX = 'reelcut';
 const STATIC_CACHE = `${PREFIX}-static-${VERSION}`;
 const PAGES_CACHE = `${PREFIX}-pages-${VERSION}`;
+// Filled by the editor when somebody installs a model. It survives updates, because the files are large.
+const MODELS_CACHE = `${PREFIX}-models`;
 const START_URL = '/';
 const HASHED = [/^\/_next\/static\//];
 const PAGES_LIMIT = 60;
@@ -26,7 +28,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((key) => key.startsWith(`${PREFIX}-`) && key !== STATIC_CACHE && key !== PAGES_CACHE)
+          .filter((key) => key.startsWith(`${PREFIX}-`) && key !== STATIC_CACHE && key !== PAGES_CACHE && key !== MODELS_CACHE)
           .map((key) => caches.delete(key)),
       ))
       .then(() => self.clients.claim()),
@@ -71,6 +73,11 @@ async function cacheFirst(request) {
   return response;
 }
 
+async function modelFile(request) {
+  const cache = await caches.open(MODELS_CACHE);
+  return (await cache.match(request, { ignoreSearch: true })) || fetch(request);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || request.headers.has('range')) return;
@@ -78,6 +85,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (HASHED.some((pattern) => pattern.test(url.pathname))) {
     event.respondWith(cacheFirst(request));
+    return;
+  }
+  if (url.pathname.startsWith('/models/') && url.pathname !== '/models/manifest.json') {
+    event.respondWith(modelFile(request));
     return;
   }
   event.respondWith(networkFirst(request));

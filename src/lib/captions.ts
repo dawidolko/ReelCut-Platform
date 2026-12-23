@@ -1,6 +1,7 @@
 /* Captions: word timing, SRT and WebVTT in and out, and turning lines into clips on a text track. */
-import { newClip, type Project, type TextProps } from './project.ts';
+import { newClip, newId, type Clip, type Cue, type Project, type TextProps } from './project.ts';
 import { addTrack, endOf } from './timeline.ts';
+import { sticksToNext } from './typography.ts';
 
 export type Caption = { start: number; end: number; text: string };
 
@@ -18,6 +19,69 @@ export function wordTimes(caption: Caption): Word[] {
     at += length;
     return word;
   });
+}
+
+/** Cues for a caption that has none yet, from the length of its words. */
+export const cuesFor = (text: string, length: number): Cue[] => wordTimes({ start: 0, end: length, text }).map((w) => ({ id: newId(), text: w.text, t: w.start, d: w.end - w.start }));
+
+/** New text in a caption. Words that stay in place keep their time; when the count changes the time is shared again. */
+export function retext(clip: Clip, text: string): Clip {
+  if (!clip.text) return clip;
+  const words = text.split(/\s+/).filter(Boolean);
+  const cues = clip.cues && (words.length === clip.cues.length ? clip.cues.map((cue, i) => ({ ...cue, text: words[i] })) : cuesFor(text, clip.length));
+  return { ...clip, cues, text: { ...clip.text, text } };
+}
+
+/** Turns the accent of one word on or off. */
+export function toggleAccent(clip: Clip, index: number): Clip {
+  if (!clip.text) return clip;
+  const cues = clip.cues ?? cuesFor(clip.text.text, clip.length);
+  return { ...clip, cues: cues.map((cue, i) => (i === index ? { ...cue, accent: !cue.accent } : cue)) };
+}
+
+/** How much a caption holds at once: words, letters, and the pause that starts a new one. */
+export type CueRules = { words: number; chars: number; gap: number };
+export function captionRules(look: TextProps): CueRules {
+  if (look.words === 'single') return { words: 4, chars: 24, gap: 0.5 };
+  if (look.size >= 0.1) return { words: 4, chars: 22, gap: 0.6 };
+  if (look.size >= 0.07) return { words: 7, chars: 38, gap: 0.7 };
+  return { words: 14, chars: 76, gap: 0.9 };
+}
+
+/** Captions cut from words with known times. `model` gives the track, the place and the look. */
+export function cueClips(words: { id: string; text: string; at: number; until: number }[], model: Clip, rules: CueRules): Clip[] {
+  const groups: (typeof words)[] = [];
+  for (const word of words) {
+    const group = groups.at(-1);
+    const last = group?.at(-1);
+    const size = group?.reduce((sum, w) => sum + w.text.length + 1, 0) ?? 0;
+    if (!group || !last || word.at - last.until > rules.gap || /[.!?…]$/.test(last.text) || group.length >= rules.words || size + word.text.length > rules.chars) {
+      const next = [word];
+      // "w" or "the" left at the end moves on with the word it belongs to.
+      while (group && group.length > 1 && last && word.at - last.until <= rules.gap && sticksToNext(group.at(-1)!.text)) next.unshift(group.pop()!);
+      groups.push(next);
+    } else group.push(word);
+  }
+  return groups.map((group, i) => {
+    const start = group[0].at;
+    const next = groups[i + 1]?.[0].at ?? Infinity;
+    const end = Math.min(next, group.at(-1)!.until + (next - group.at(-1)!.until < 0.5 ? 0.5 : 0.2));
+    return {
+      ...newClip(model.trackId, 'text'), start, length: Math.max(0.12, end - start), x: model.x, y: model.y, scale: model.scale, rotation: model.rotation, opacity: model.opacity, caption: true,
+      text: { ...model.text!, text: group.map((w) => w.text).join(' ') },
+      cues: group.map((w) => ({ id: w.id, text: w.text, t: w.at - start, d: Math.max(0.04, w.until - w.at) })),
+    };
+  });
+}
+
+/** Replaces the captions of a project with ones made from its spoken words. */
+export function captionsFromWords(project: Project, words: { id: string; text: string; at: number; until: number }[], look: TextProps, y: number): Project {
+  if (!words.length) return project;
+  const old = captionClips(project);
+  const home = project.tracks.find((t) => t.id === old[0]?.trackId && !t.locked);
+  const made = home ? { project, id: home.id } : addTrack(project, 'text');
+  const clips = cueClips(words, newClip(made.id, 'text', { y, text: look }), captionRules(look));
+  return { ...made.project, clips: [...made.project.clips.filter((c) => !old.includes(c)), ...clips] };
 }
 
 const STAMP = /(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;
@@ -84,7 +148,7 @@ export function addCaptions(project: Project, lines: Caption[], look: TextProps,
   const made = addTrack(project, 'text');
   const clips = lines.map((line, i) => {
     const end = Math.min(line.end, lines[i + 1]?.start ?? Infinity);
-    return newClip(made.id, 'text', { start: line.start, length: Math.max(0.2, end - line.start), y, caption: true, text: { ...look, text: line.text } });
+    return newClip(made.id, 'text', { start: line.start, length: Math.max(0.2, end - line.start), y, caption: true, text: { ...look, text: line.text }, cues: cuesFor(line.text, Math.max(0.2, end - line.start)) });
   });
   return { ...made.project, clips: [...made.project.clips, ...clips] };
 }

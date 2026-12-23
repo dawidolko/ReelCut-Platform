@@ -39,9 +39,11 @@ export type Chroma = { color: string; range: number; soft: number; spill: number
 
 export type TransitionKind = 'cut' | 'dissolve' | 'dip' | 'slide' | 'zoom' | 'wipe';
 
-export type TextStyle = 'plain' | 'title' | 'outline' | 'box' | 'lower' | 'shadow' | 'marker' | 'neon';
+export type TextStyle = 'plain' | 'title' | 'outline' | 'box' | 'lower' | 'shadow' | 'marker' | 'neon' | 'soft' | 'clean';
 export type TextMotion = 'none' | 'fade' | 'rise' | 'pop' | 'slide' | 'blur';
-export type WordMotion = 'none' | 'appear' | 'highlight' | 'type';
+/** How the words of a line behave as they are spoken. `single` shows one word at a time, `bar` moves a plate behind the spoken word, `fill` pours the second colour through it. */
+export type WordMotion = 'none' | 'appear' | 'highlight' | 'type' | 'single' | 'bar' | 'fill' | 'pop' | 'underline' | 'dim';
+export type TextFont = 'grotesk' | 'narrow' | 'serif' | 'slant' | 'mono';
 export type TextProps = {
   text: string;
   style: TextStyle;
@@ -54,7 +56,27 @@ export type TextProps = {
   motionIn: TextMotion;
   motionOut: TextMotion;
   words: WordMotion;
+  font: TextFont;
+  /** The widest a line may get, as a share of the frame. */
+  wide: number;
 };
+
+/** One spoken word of a caption: when it starts and how long it lasts, from the start of the clip. */
+export type Cue = { id: string; text: string; t: number; d: number; accent?: boolean };
+
+/** A word of a recording, in seconds of the recording itself, so cuts on the timeline never change it. */
+export type Word = { id: string; text: string; start: number; end: number; speaker?: number };
+export type Transcript = {
+  language: Locale;
+  words: Word[];
+  /** Names given by hand, by number. */
+  speakers: string[];
+  /** `heard` times come from speech recognition, `estimated` ones from the loudness of the sound. */
+  timing: 'heard' | 'estimated';
+};
+
+/** Cutting a person out of the background. The masks are worked out on the device and kept outside the project. */
+export type Matte = { mode: 'remove' | 'blur'; amount: number };
 
 export type StickerId = 'arrow' | 'ring' | 'underline' | 'star' | 'heart' | 'bubble' | 'check' | 'cross' | 'burst' | 'progress';
 export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'sticker';
@@ -86,6 +108,9 @@ export type Clip = {
   fadeOut: number;
   /** Noise gate threshold in dBFS, or null when off. */
   gate: number | null;
+  /** Noise reduction: 0 is off, then light, medium and strong. */
+  clean: 0 | 1 | 2 | 3;
+  matte: Matte | null;
   grade: Grade;
   look: string;
   lookMix: number;
@@ -94,6 +119,10 @@ export type Clip = {
   text: TextProps | null;
   sticker: StickerId | null;
   caption: boolean;
+  /** Word times of a caption. Null means the time is shared by the length of the words. */
+  cues: Cue[] | null;
+  /** `main` for a clip shown in a split layout, and its id on the copy that shows the other part. */
+  layout: string | null;
 };
 
 export type Marker = { id: string; t: number; color: string };
@@ -118,6 +147,10 @@ export type Project = {
   /** How far music drops under speech, in dB. 0 turns ducking off. */
   duck: number;
   master: number;
+  /** Loudness the finished sound is brought to, in LUFS, or null to leave it alone. */
+  loudness: number | null;
+  /** What is said in each file, by media id. */
+  transcripts: Record<string, Transcript>;
 };
 
 const FLAT: Wheel = { x: 0, y: 0, level: 0 };
@@ -128,7 +161,7 @@ export const NEUTRAL: Grade = {
 
 export const DEFAULT_TEXT: TextProps = {
   text: '', style: 'plain', size: 0.09, color: '#ffffff', accent: '#ff5a4f', align: 'center', upper: false,
-  motionIn: 'fade', motionOut: 'fade', words: 'none',
+  motionIn: 'fade', motionOut: 'fade', words: 'none', font: 'grotesk', wide: 0.86,
 };
 
 export function newId(): string {
@@ -153,6 +186,8 @@ export function emptyProject(name = ''): Project {
     range: null,
     duck: 0,
     master: 1,
+    loudness: null,
+    transcripts: {},
   };
 }
 
@@ -160,8 +195,16 @@ export function newClip(trackId: string, kind: ClipKind, values: Partial<Clip> =
   return {
     id: newId(), trackId, kind, mediaId: null, start: 0, length: 4, from: 0, speed: 1, speedEnd: 1, keepPitch: true, enabled: true,
     x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1, volume: 1, fit: 'cover', crop: { l: 0, t: 0, r: 0, b: 0 }, flip: false,
-    keys: {}, fadeIn: 0, fadeOut: 0, gate: null, grade: NEUTRAL, look: 'none', lookMix: 1, chroma: null,
-    transition: { kind: 'cut', length: 0.6 }, text: null, sticker: null, caption: false, ...values,
+    keys: {}, fadeIn: 0, fadeOut: 0, gate: null, clean: 0, matte: null, grade: NEUTRAL, look: 'none', lookMix: 1, chroma: null,
+    transition: { kind: 'cut', length: 0.6 }, text: null, sticker: null, caption: false, cues: null, layout: null, ...values,
+  };
+}
+
+/** Fills in whatever a project saved by an earlier version does not have yet. */
+export function complete(saved: Project): Project {
+  return {
+    ...emptyProject(), ...saved,
+    clips: saved.clips.map((clip) => ({ ...newClip(clip.trackId, clip.kind), ...clip, text: clip.text ? { ...DEFAULT_TEXT, ...clip.text } : null })),
   };
 }
 

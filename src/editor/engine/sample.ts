@@ -1,6 +1,8 @@
 /* The sample project: five rendered scenes, synthesised sound and an edit that shows most of what the editor does. */
-import { DEFAULT_TEXT, emptyProject, NEUTRAL, newClip, newId, type Clip, type Locale, type Media, type Project } from '@/lib/project';
-import { addCaptions } from '@/lib/captions';
+import { DEFAULT_TEXT, emptyProject, NEUTRAL, newClip, newId, type Clip, type Locale, type Media, type Project, type Transcript } from '@/lib/project';
+import { CAPTION_STYLES } from '@/lib/caption-styles';
+import { captionsFromWords, wordTimes } from '@/lib/captions';
+import { captionWords } from '@/lib/transcript';
 import { wavBytes } from '@/lib/wav';
 import { musicBed, seaNoise, spokenLines } from '@/lib/synth';
 
@@ -12,20 +14,28 @@ const NAMES: Record<Locale, Record<string, string>> = {
   pl: { sea: 'Otwarte morze', peaks: 'Grań o świcie', cup: 'Poranna kawa', rain: 'Deszcz na szybie', boat: 'Łódka, zielone tło', music: 'Spokojny przypływ', voice: 'Lektor zastępczy', waves: 'Fale' },
 };
 
+/** What the stand-in voice says, with a hesitation and a stumble in it, so there is something to tidy. */
 export const LINES: Record<Locale, { start: number; end: number; text: string }[]> = {
   en: [
-    { start: 0.6, end: 2.9, text: 'Every trip starts small' },
-    { start: 4.3, end: 6.6, text: 'A cup, a map, no plan' },
-    { start: 8.4, end: 10.9, text: 'Then the ridge at first light' },
-    { start: 12.3, end: 14.6, text: 'And rain all the way home' },
+    { start: 0.6, end: 3.2, text: 'Every trip, um, starts small.' },
+    { start: 4.3, end: 6.6, text: 'A cup, a map, no plan.' },
+    { start: 8.3, end: 11.2, text: 'And then then the ridge at first light.' },
+    { start: 12.3, end: 14.6, text: 'And rain all the way home.' },
   ],
   pl: [
-    { start: 0.6, end: 2.9, text: 'Każda podróż zaczyna się skromnie' },
-    { start: 4.3, end: 6.6, text: 'Kubek, mapa i żadnego planu' },
-    { start: 8.4, end: 10.9, text: 'Potem grań o pierwszym świetle' },
-    { start: 12.3, end: 14.6, text: 'I deszcz przez całą drogę powrotną' },
+    { start: 0.6, end: 3.2, text: 'Każda podróż, yyy, zaczyna się skromnie.' },
+    { start: 4.3, end: 6.6, text: 'Kubek, mapa i żadnego planu.' },
+    { start: 8.3, end: 11.2, text: 'A potem potem grań o świcie.' },
+    { start: 12.3, end: 14.6, text: 'I deszcz przez całą drogę powrotną.' },
   ],
 };
+
+/** The words of the sample with a little air between them. Their ids are fixed, because the page is made ahead of time. */
+export function sampleTranscript(locale: Locale): Transcript {
+  let i = 0;
+  const words = LINES[locale].flatMap((line) => wordTimes(line).map((w) => ({ id: `sample-word-${i++}`, text: w.text, start: w.start, end: w.start + (w.end - w.start) * 0.82 })));
+  return { language: locale, speakers: [], timing: 'heard', words };
+}
 
 /** Safari and most phones take H.264; browsers built without it get VP9. */
 export function sceneUrl(scene: string): string {
@@ -37,7 +47,7 @@ export async function sampleBlob(id: string, locale: Locale): Promise<Blob> {
   const rate = 32000;
   const wav = (samples: Float32Array) => new Blob([wavBytes([samples], rate)], { type: 'audio/wav' });
   if (id === 'music') return wav(musicBed(24, rate));
-  if (id === 'voice') return wav(spokenLines(LINES[locale], 16, rate));
+  if (id === 'voice') return wav(spokenLines(sampleTranscript(locale).words, 16, rate));
   if (id === 'waves') return wav(seaNoise(8, rate));
   const response = await fetch(sceneUrl(id));
   if (!response.ok) throw new Error('media');
@@ -76,5 +86,6 @@ export function sampleProject(locale: Locale, aspect: Project['format']['aspect'
   project.markers = [{ id: newId(), t: 7.8, color: '#4c8dff' }];
   project.duck = 10;
   project.format = { ...project.format, aspect, resolution: 720 };
-  return addCaptions(project, LINES[locale], { ...DEFAULT_TEXT, style: 'outline', size: 0.075, words: 'highlight', motionIn: 'none', motionOut: 'none', accent: '#ffd166' }, 0.84);
+  project.transcripts = { [id('voice')]: sampleTranscript(locale) };
+  return captionsFromWords(project, captionWords(project), { ...CAPTION_STYLES.spotlight, text: '' }, aspect === 'vertical' ? 0.7 : 0.84);
 }

@@ -46,7 +46,7 @@ export function seaNoise(seconds: number, rate: number): Float32Array {
   });
 }
 
-/** One hummed syllable per few letters, silence between the lines, and a faint room hiss for the noise gate. */
+/** One hummed syllable per few letters of each word or line, silence between them, and a faint room hiss for the noise gate. */
 export function spokenLines(lines: { start: number; end: number; text: string }[], seconds: number, rate: number): Float32Array {
   const random = noise(5);
   const out = Float32Array.from({ length: Math.round(seconds * rate) }, () => random() * 0.0022);

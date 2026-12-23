@@ -1,16 +1,19 @@
 /* The compositor: draws one moment of the project. Preview, file, GIF and still all come from here. */
-import { drawSticker, drawText, FONT, layoutText, stickerSize, type Frame } from '@/lib/draw-text';
+import { drawSticker, drawText, FONTS, layoutText, stickerSize, type Frame } from '@/lib/draw-text';
 import { needsShader } from '@/lib/grade';
-import { clipBox, EASES, valueAt, type Box } from '@/lib/motion';
-import { clamp, type Clip, type Project, type Track } from '@/lib/project';
+import { clipBox, EASES, sourceAt, valueAt, type Box } from '@/lib/motion';
+import { clamp, type Clip, type Matte, type Project, type Track } from '@/lib/project';
 import { endOf } from '@/lib/timeline';
 import type { Grader } from './gl';
+import { maskAt, type Masks } from './matte';
 
-export type Picture = { image: HTMLVideoElement | HTMLImageElement | ImageBitmap; width: number; height: number };
+export type Picture = { image: HTMLVideoElement | HTMLImageElement | ImageBitmap; width: number; height: number; masks?: Masks | null };
 export type Pick = (clip: Clip) => Picture | null;
 
+const FACES = Object.values(FONTS).map(({ family, weight }) => `${weight} 40px ${family.split(',')[0]}`);
+/** Loads the faces text can be drawn with: a canvas does not wait for them the way a page does. */
 export async function loadFonts(): Promise<void> {
-  await Promise.all([document.fonts.load(`900 40px ${FONT}`, 'Aąż'), document.fonts.load(`700 40px ${FONT}`, 'Aąż')]).catch(() => undefined);
+  await Promise.all([...FACES, `700 40px ${FONTS.grotesk.family}`].map((face) => document.fonts.load(face, 'Aąż').catch(() => undefined)));
 }
 
 export function shown(project: Project, track: Track): boolean {
@@ -46,6 +49,34 @@ export function boxOf(project: Project, clip: Clip, time: number, frame: Frame):
   return clipBox(clip, time - clip.start, frame, naturalSize(clip, frame, project.media.find((m) => m.id === clip.mediaId)));
 }
 
+let cut: CanvasRenderingContext2D | null = null;
+/** The person alone, or the person sharp in front of a blurred room. Returns a canvas valid until the next call. */
+function cutPerson(image: CanvasImageSource, width: number, height: number, masks: Masks, matte: Matte, source: number): HTMLCanvasElement {
+  cut ??= document.createElement('canvas').getContext('2d')!;
+  const { canvas } = cut;
+  const shrink = Math.min(1, 1280 / Math.max(width, height));
+  const [w, h] = [Math.round(width * shrink), Math.round(height * shrink)];
+  if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
+  cut.globalCompositeOperation = 'copy';
+  cut.drawImage(maskAt(masks, source), 0, 0, w, h);
+  cut.globalCompositeOperation = 'source-in';
+  cut.drawImage(image, 0, 0, w, h);
+  if (matte.mode === 'blur') {
+    // Drawn small and large again: a blur that also works where canvas filters are missing.
+    const small = 1 / (2 + matte.amount * 26);
+    room ??= document.createElement('canvas').getContext('2d')!;
+    room.canvas.width = Math.max(2, Math.round(w * small));
+    room.canvas.height = Math.max(2, Math.round(h * small));
+    room.drawImage(image, 0, 0, room.canvas.width, room.canvas.height);
+    cut.globalCompositeOperation = 'destination-over';
+    cut.imageSmoothingQuality = 'high';
+    cut.drawImage(room.canvas, 0, 0, w, h);
+  }
+  cut.globalCompositeOperation = 'source-over';
+  return canvas;
+}
+let room: CanvasRenderingContext2D | null = null;
+
 function drawClip(ctx: CanvasRenderingContext2D, project: Project, clip: Clip, time: number, frame: Frame, pick: Pick, grader: Grader | null) {
   const t = time - clip.start;
   const box = boxOf(project, clip, time, frame);
@@ -56,7 +87,7 @@ function drawClip(ctx: CanvasRenderingContext2D, project: Project, clip: Clip, t
   if (clip.kind === 'text' || clip.kind === 'sticker') {
     const scale = valueAt(clip, 'scale', t);
     ctx.scale(scale, scale);
-    if (clip.text) drawText(ctx, clip.text, t, clip.length, frame);
+    if (clip.text) drawText(ctx, clip.text, t, clip.length, frame, clip.cues);
     else if (clip.sticker) drawSticker(ctx, clip.sticker, clip.chroma?.color ?? '#ff5a4f', t, clip.length, frame);
   } else {
     const picture = pick(clip);
@@ -66,6 +97,10 @@ function drawClip(ctx: CanvasRenderingContext2D, project: Project, clip: Clip, t
       if (grader && needsShader(clip)) {
         image = grader.run(picture.image, width, height, clip);
         if (image instanceof HTMLCanvasElement) ({ width, height } = image);
+      }
+      if (clip.matte && picture.masks) {
+        image = cutPerson(image, width, height, picture.masks, clip.matte, sourceAt(clip, t));
+        ({ width, height } = image as HTMLCanvasElement);
       }
       if (clip.flip) ctx.scale(-1, 1);
       const { l, t: top, r, b } = clip.crop;

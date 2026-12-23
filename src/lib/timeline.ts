@@ -82,8 +82,33 @@ const shiftKeys = (clip: Clip, by: number): Clip['keys'] =>
 function tail(clip: Clip, at: number): Clip {
   return {
     ...clip, start: clip.start + at, length: clip.length - at, from: Math.max(0, sourceAt(clip, at)),
-    speed: speedAt(clip, at), keys: shiftKeys(clip, at),
+    speed: speedAt(clip, at), keys: shiftKeys(clip, at), ...cueSpan(clip, at, clip.length),
   };
+}
+
+/** The words of a caption between two of its moments, with the text to match. */
+function cueSpan(clip: Clip, from: number, to: number): Partial<Clip> {
+  if (!clip.cues || !clip.text) return {};
+  const inside = clip.cues.filter((cue) => cue.t + cue.d / 2 >= from && cue.t + cue.d / 2 < to);
+  if (!inside.length || (inside.length === clip.cues.length && from === 0)) return {};
+  return { cues: inside.map((cue) => ({ ...cue, t: Math.max(0, cue.t - from) })), text: { ...clip.text, text: inside.map((c) => c.text).join(' ') } };
+}
+
+/** A title or caption when time is taken out from under it: it gets shorter and loses the words that fell away. */
+function shortenText(clip: Clip, from: number, to: number): Clip[] {
+  const [a, b] = [Math.max(0, from - clip.start), Math.min(clip.length, to - clip.start)];
+  const length = clip.length - (b - a);
+  if (length < MIN_LENGTH) return [];
+  const start = Math.min(clip.start, Math.max(from, clip.start - (to - from)));
+  const base = { ...clip, start: clip.start < from ? clip.start : start, length, keys: Object.fromEntries(Object.entries(clip.keys).map(([prop, keys]) => [prop, keys.filter((k) => k.t <= a || k.t >= b).map((k) => (k.t >= b ? { ...k, t: k.t - (b - a) } : k))])) };
+  if (!clip.cues || !clip.text) return [base];
+  const cues = clip.cues.flatMap((cue) => {
+    const middle = cue.t + cue.d / 2;
+    if (middle > a && middle < b) return [];
+    const t = middle >= b ? Math.max(a, cue.t - (b - a)) : cue.t;
+    return [{ ...cue, t, d: Math.min(cue.d, length - t) }];
+  });
+  return cues.length ? [{ ...base, cues, text: { ...clip.text, text: cues.length === clip.cues.length ? clip.text.text : cues.map((c) => c.text).join(' ') } }] : [];
 }
 
 export function split(project: Project, time: number, ids?: string[]): Project {
@@ -91,7 +116,7 @@ export function split(project: Project, time: number, ids?: string[]): Project {
     const at = time - clip.start;
     const wanted = !ids?.length || ids.includes(clip.id);
     if (!wanted || isLocked(project, clip) || at < MIN_LENGTH || clip.length - at < MIN_LENGTH) return [clip];
-    const left = { ...clip, length: at, speedEnd: speedAt(clip, at), fadeOut: 0 };
+    const left = { ...clip, ...cueSpan(clip, 0, at), length: at, speedEnd: speedAt(clip, at), fadeOut: 0 };
     const right = { ...tail(clip, at), id: newId(), fadeIn: 0, transition: { ...clip.transition, kind: 'cut' as const } };
     return [left, right];
   });
@@ -164,6 +189,7 @@ export function removeTime(project: Project, from: number, to: number, trackIds:
   const clips = project.clips.flatMap((clip): Clip[] => {
     if (!inside(clip) || endOf(clip) <= from + EPS) return [clip];
     if (clip.start >= to - EPS) return [{ ...clip, start: clip.start - gap }];
+    if (clip.kind === 'text' || clip.kind === 'sticker') return shortenText(clip, from, to);
     const parts: Clip[] = [];
     const before = from - clip.start;
     if (before >= MIN_LENGTH) parts.push({ ...clip, length: before, speedEnd: speedAt(clip, before) });

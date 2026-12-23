@@ -1,21 +1,46 @@
 /* The open project and everything around it: history, selection, clock, files and autosave, outside of React's render cycle. */
 import { createContext, useContext, useSyncExternalStore } from 'react';
+import { captionClips, captionsFromWords, type Caption } from '@/lib/captions';
+import { CAPTION_STYLES, captionY } from '@/lib/caption-styles';
 import { push, redo, start, undo, type History } from '@/lib/history';
-import { cutSilence, DEFAULT_SILENCE, silenceIn, type Range, type SilenceSettings } from '@/lib/silence';
-import { emptyProject, newClip, newId, type Clip, type Locale, type Media, type Project, type TrackKind } from '@/lib/project';
+import { cutRanges, DEFAULT_SILENCE, silenceIn, type Range, type SilenceSettings } from '@/lib/silence';
+import { emptyProject, frameSize, newClip, newId, type Clip, type Locale, type Media, type Project, type TrackKind } from '@/lib/project';
 import { addClip, endOf, mapClips, paste, removeClips, rippleDelete, split, totalLength } from '@/lib/timeline';
-import { cover, loadAsset, type Assets } from './engine/assets';
+import { alignText, captionWords, cutsIn, cutWords, findMarks, longPauses, spokenWords, transcriptFrom, type MarkKind, type Spoken } from '@/lib/transcript';
+import { sourceSpan } from '@/lib/motion';
+import { loudnessOf } from '@/lib/loudness';
+import { cover, loadAsset, type Asset, type Assets } from './engine/assets';
+import { cleanAll, cleanSound } from './engine/clean';
+import { findPerson, packMasks, unpackMasks } from './engine/matte';
+import { installModel, modelState } from './engine/models';
+import { openModel, transcribe } from './engine/recogniser';
+import { RATE, renderSound } from './engine/sound';
 import { compose, layersAt, loadFonts } from './engine/compose';
 import { Grader } from './engine/gl';
+import { facesSupported, reframe, type Spot } from './engine/reframe';
 import { Player } from './engine/player';
 import { sampleBlob, sampleMedia, sampleProject } from './engine/sample';
 import { listProjects, readFile, saveFile, saveProject } from './engine/store';
 import type { Note } from '@/ui/ui';
 import { speak, type Key } from './strings';
 
-export type PanelId = 'media' | 'text' | 'captions' | 'stickers' | 'sound' | 'transitions' | 'looks' | 'templates' | 'record' | 'silence';
+export type PanelId = 'transcript' | 'clips' | 'media' | 'text' | 'captions' | 'stickers' | 'sound' | 'transitions' | 'looks' | 'templates' | 'record' | 'silence';
+
+/** A long job, shown wherever it was started from. `left` is seconds, measured, or null while unknown. */
+export type Work = { name: Key; share: number | null; left: number | null; stop: (() => void) | null };
+export type Aim = { name: Key; pick: (x: number, y: number) => void };
+
+/** What "Make a clip" may do with a recording. */
+export type Chores = { words: boolean; fillers: boolean; pauses: boolean; noise: boolean; level: boolean; vertical: boolean; captions: boolean };
 
 export class Session {
+  work: Work | null = null;
+  /** When set, the next press on the picture chooses a spot instead of a clip. */
+  aim: Aim | null = null;
+  /** True when the last long job was stopped or failed. */
+  private halted = false;
+  /** Integrated loudness of the film when it was last measured, in LUFS. */
+  heard: number | null = null;
   assets: Assets = new Map();
   history: History<Project> = start(emptyProject());
   selected: string[] = [];
@@ -28,6 +53,8 @@ export class Session {
   safe: 'none' | 'tiktok' | 'reels' | 'shorts' = 'none';
   silence: { settings: SilenceSettings; ranges: Range[]; ids: string[] } | null = null;
   notify: (note: Note) => void = () => undefined;
+  /** Puts whole projects into the export queue. Set by the suite, which owns the queue. */
+  send: (projects: Project[]) => void = () => undefined;
   say: (key: Key) => string;
   player: Player;
   grader: Grader | null = null;
@@ -62,7 +89,7 @@ export class Session {
     this.version += 1;
     for (const watch of this.watchers) watch();
   }
-  set(values: Partial<Pick<Session, 'panel' | 'snapping' | 'guide' | 'safe' | 'silence' | 'selected'>>) {
+  set(values: Partial<Pick<Session, 'panel' | 'snapping' | 'guide' | 'safe' | 'silence' | 'selected' | 'aim'>>) {
     Object.assign(this, values);
     this.changed();
     this.draw();
@@ -143,6 +170,220 @@ export class Session {
     this.edit((p) => (p.markers.some((m) => Math.abs(m.t - time) < 0.05) ? { ...p, markers: p.markers.filter((m) => Math.abs(m.t - time) >= 0.05) } : { ...p, markers: [...p.markers, { id: newId(), t: time, color: '#4c8dff' }] }));
   }
 
+  /* Long jobs: one at a time, with progress and a way out. */
+  async run<T>(name: Key, job: (report: (share: number | null, left?: number | null) => void, signal: AbortSignal) => Promise<T>): Promise<T | null> {
+    if (this.work) return null;
+    const stop = new AbortController();
+    this.halted = false;
+    const work: Work = { name, share: null, left: null, stop: () => stop.abort() };
+    this.work = work;
+    this.changed();
+    try {
+      return await job((share, left = null) => {
+        work.share = share;
+        work.left = left;
+        this.changed();
+      }, stop.signal);
+    } catch (error) {
+      this.halted = true;
+      if (!stop.signal.aborted) {
+        console.warn(error);
+        this.notify({ text: this.say('workFailed') });
+      }
+      return null;
+    } finally {
+      this.work = null;
+      this.changed();
+    }
+  }
+
+  /* What is said */
+  private words: { of: Project; list: Spoken[]; marks: Map<number, MarkKind> } | null = null;
+  /** Words on the timeline and which of them could go. Worked out once per state of the project. */
+  spoken() {
+    if (this.words?.of !== this.project) {
+      const list = spokenWords(this.project);
+      const language = this.project.transcripts[list[0]?.mediaId]?.language ?? this.locale;
+      this.words = { of: this.project, list, marks: findMarks(list, language) };
+    }
+    return this.words;
+  }
+  /** The recording that is being talked in: the selected one, then the voice track, then the first video with sound. */
+  talking(): { media: Media; asset: Asset } | null {
+    const heard = (clip: Clip) => Boolean(clip.mediaId && this.assets.get(clip.mediaId)?.levels);
+    const on = (kind: TrackKind) => this.project.clips.filter((c) => heard(c) && this.project.tracks.some((t) => t.id === c.trackId && t.kind === kind)).sort((a, b) => a.start - b.start);
+    const clip = this.clips.find(heard) ?? on('voice')[0] ?? on('video')[0] ?? on('overlay')[0];
+    const media = this.media(clip);
+    return media ? { media, asset: this.assets.get(media.id)! } : null;
+  }
+  setTranscript(mediaId: string, transcript: Project['transcripts'][string]) {
+    this.edit((p) => ({ ...p, transcripts: { ...p.transcripts, [mediaId]: transcript } }));
+  }
+  /** Writes down the recording with the speech model. False when there is no model or nothing to listen to. */
+  async listen(language: Locale): Promise<boolean> {
+    const found = this.talking();
+    const state = await modelState('speech');
+    if (!found?.asset.sound || state.state !== 'ready') return false;
+    const { media, asset } = found;
+    const made = await this.run('listening', async (report, signal) => {
+      const recogniser = await openModel(state.manifest, state.model);
+      try {
+        return await transcribe(recogniser, asset.sound!, asset.levels!, language, signal, report);
+      } finally {
+        recogniser.close();
+      }
+    });
+    if (made?.words.length) this.setTranscript(media.id, made);
+    else if (made) this.notify({ text: this.say('nothingHeard') });
+    return Boolean(made?.words.length);
+  }
+  /** Text written elsewhere, laid over the loud parts of the recording. */
+  layText(text: string, language: Locale) {
+    const found = this.talking();
+    if (found && text.trim()) this.setTranscript(found.media.id, alignText(text, found.asset.levels!, language));
+  }
+  /** Subtitles written elsewhere, whose times are those of the file. */
+  layLines(lines: Caption[], language: Locale) {
+    const found = this.talking();
+    if (found && lines.length) this.setTranscript(found.media.id, transcriptFrom(lines, language));
+  }
+  cutPicked(picked: Iterable<number>) {
+    const { list } = this.spoken();
+    const [first] = [...picked].sort((a, b) => a - b);
+    this.pause();
+    this.edit((p) => cutWords(p, list, picked));
+    if (list[first]) this.seek(Math.max(0, list[first].at - 0.05));
+  }
+  cutMarked(kinds: MarkKind[]) {
+    const picked = [...this.spoken().marks].filter(([, kind]) => kinds.includes(kind)).map(([i]) => i);
+    if (picked.length) this.cutPicked(picked);
+    return picked.length;
+  }
+  cutPauses(least = 0.7, keep = 0.25) {
+    const ranges = longPauses(this.spoken().list, least, keep);
+    if (ranges.length) this.edit((p) => cutRanges(p, ranges));
+    return ranges.length;
+  }
+  /** Loads the speech model when this device does not have it yet. */
+  async getModel(): Promise<boolean> {
+    const state = await modelState('speech');
+    if (state.state !== 'offered') return state.state === 'ready';
+    return Boolean(await this.run('downloading', async (report, signal) => (await installModel(state.manifest, state.model, signal, report), true)));
+  }
+
+  /** Points the frame at the action, a face or a chosen spot, with keyframes that can be changed afterwards. */
+  async follow(clip: Clip, by: 'motion' | 'face' | Spot): Promise<'done' | 'still' | 'tight' | 'stopped'> {
+    const media = this.media(clip);
+    const asset = media && this.assets.get(media.id);
+    if (!asset) return 'still';
+    const keys = await this.run('following', (report, signal) => reframe(this.project, clip, media, asset.url, by, report, signal));
+    if (!keys) return this.halted ? 'stopped' : 'still';
+    if ([...keys.x, ...keys.y].every((k) => Math.abs(k.v - 0.5) < 0.002)) return 'tight';
+    this.edit((p) => mapClips(p, [clip.id], (c) => ({ ...c, keys: { ...c.keys, x: keys.x, y: keys.y } })));
+    return 'done';
+  }
+
+  /** Finds the person in every clip of a recording and keeps the masks on the device. */
+  async findPerson(clip: Clip): Promise<boolean> {
+    const media = this.media(clip);
+    const asset = media && this.assets.get(media.id);
+    const state = await modelState('person');
+    if (!asset || state.state === 'absent') return false;
+    const uses = this.project.clips.filter((c) => c.mediaId === media.id && c.kind === 'video');
+    const from = Math.min(...uses.map((c) => c.from));
+    const to = Math.min(media.duration, Math.max(...uses.map((c) => c.from + sourceSpan(c))));
+    const masks = await this.run('findingPerson', async (report, signal) => {
+      if (state.state === 'offered') await installModel(state.manifest, state.model, signal, report);
+      const finder = await openModel(state.manifest, state.model);
+      try {
+        return await findPerson(finder, asset.url, media, from, to, signal, report);
+      } finally {
+        finder.close();
+      }
+    });
+    if (!masks) return false;
+    asset.masks = masks;
+    await saveFile(`${media.id}#masks`, packMasks(masks)).catch(() => undefined);
+    return true;
+  }
+
+  /** The whole way from a raw recording to a clip. Stops where the user stops it; what is done stays and can be undone. */
+  async tidy(chores: Chores, language: Locale): Promise<boolean> {
+    const found = this.talking();
+    if (!found) return false;
+    this.pause();
+    this.selected = [];
+    if (chores.words && !((await this.getModel()) && (await this.listen(language)))) return false;
+    const own = () => this.project.clips.filter((c) => c.mediaId === found.media.id);
+    if (chores.noise) {
+      await this.setClean(2, own().map((c) => c.id));
+      if (this.halted) return false;
+    }
+    if (chores.vertical) {
+      this.edit((p) => ({ ...p, format: { ...p.format, aspect: 'vertical' } }));
+      const faces = await facesSupported();
+      // A separate voice recording has no picture, so the frame follows whatever is on the picture tracks.
+      const main = new Set(this.project.tracks.filter((t) => t.kind === 'video').map((t) => t.id));
+      const seen = own().some((c) => c.kind === 'video') ? own() : this.project.clips.filter((c) => main.has(c.trackId));
+      for (const clip of seen.filter((c) => c.kind === 'video' && !Object.keys(c.keys).length)) {
+        if ((faces && (await this.follow(clip, 'face')) === 'done') || this.halted) continue;
+        await this.follow(clip, 'motion');
+      }
+      if (this.halted) return false;
+    }
+    const heard = this.spoken().list.length > 0;
+    if (chores.pauses && heard) this.cutPauses();
+    else if (chores.pauses) {
+      this.findSilence();
+      const ranges = this.silence?.ranges ?? [];
+      this.silence = null;
+      this.edit((p) => cutRanges(p, ranges));
+    }
+    if (chores.fillers) this.cutMarked(['filler', 'repeat']);
+    if (chores.captions) this.caption();
+    if (chores.level) {
+      await this.measure(-14);
+      if (this.halted) return false;
+    }
+    this.seek(0);
+    return true;
+  }
+  cuts = () => cutsIn(this.project);
+  /** Captions out of the words, in the look of the present ones or the given one. */
+  caption(look?: Clip['text']) {
+    this.edit((p) => this.captioned(p, look));
+  }
+  captioned(project: Project, look?: Clip['text']): Project {
+    const old = captionClips(project)[0];
+    return captionsFromWords(project, captionWords(project), look ?? old?.text ?? { ...CAPTION_STYLES.spotlight, text: '' }, old?.y ?? captionY(frameSize(project)));
+  }
+
+  /* Sound */
+  async setClean(clean: Clip['clean'], chosen?: string[]) {
+    const ids = chosen ?? (this.selected.length ? this.selected : this.project.clips.filter((c) => c.mediaId === this.talking()?.media.id).map((c) => c.id));
+    const assets = this.project.clips.filter((c) => ids.includes(c.id) && c.mediaId).flatMap((c) => this.assets.get(c.mediaId!) ?? []);
+    if (clean) {
+      const done = await this.run('cleaning', async (report) => {
+        for (const asset of new Set(assets)) await cleanSound(asset, clean, report);
+        return true;
+      });
+      if (!done) return;
+    }
+    this.edit((p) => mapClips(p, ids, (c) => (c.mediaId ? { ...c, clean } : c)));
+  }
+  /** Measures the whole film and makes the preview as loud as the file will be. */
+  async measure(target: number | null = this.project.loudness) {
+    const lufs = await this.run('measuring', async () => {
+      await cleanAll(this.project, this.assets);
+      const total = totalLength(this.project);
+      return total ? loudnessOf(await renderSound({ ...this.project, loudness: null }, this.assets, 0, total), RATE) : null;
+    });
+    this.heard = lufs;
+    this.player.extra = target !== null && lufs !== null ? Math.min(16, 10 ** ((target - lufs) / 20)) : 1;
+    if (target !== this.project.loudness) this.edit((p) => ({ ...p, loudness: target }));
+    this.changed();
+  }
+
   findSilence(settings = DEFAULT_SILENCE) {
     const picked = this.clips.filter((c) => c.mediaId && this.assets.get(c.mediaId)?.levels);
     const loud = (kind: TrackKind) => this.project.clips.filter((c) => c.mediaId && this.assets.get(c.mediaId)?.levels && this.project.tracks.some((t) => t.id === c.trackId && t.kind === kind));
@@ -153,7 +394,7 @@ export class Session {
     const ranges = this.silence?.ranges ?? [];
     this.silence = null;
     this.panel = null;
-    this.edit((p) => cutSilence(p, ranges));
+    this.edit((p) => cutRanges(p, ranges));
   }
 
   /* Clock and picture */
@@ -166,7 +407,16 @@ export class Session {
     }
     this.changed();
   }
+  private until: number | null = null;
+  /** Plays one stretch and stops at its end. */
+  playRange(from: number, to: number) {
+    this.pause();
+    this.seek(from);
+    this.until = to;
+    void this.toggle();
+  }
   pause() {
+    this.until = null;
     if (!this.player.playing) return;
     this.player.pause();
     this.changed();
@@ -179,7 +429,7 @@ export class Session {
     const time = this.time;
     this.paint();
     const total = totalLength(this.project);
-    if ((this.player.rate > 0 && time >= total) || (this.player.rate < 0 && time <= 0)) this.pause();
+    if ((this.player.rate > 0 && (time >= total || (this.until !== null && time >= this.until))) || (this.player.rate < 0 && time <= 0)) this.pause();
     if (this.player.playing) requestAnimationFrame(this.loop);
   };
   show(canvas: HTMLCanvasElement | null) {
@@ -240,6 +490,8 @@ export class Session {
         if (!blob) throw new Error('missing');
         const { asset } = await loadAsset(blob, media.name, media.id);
         this.assets.set(media.id, asset);
+        const masks = this.project.clips.some((c) => c.mediaId === media.id && c.matte) ? await readFile(`${media.id}#masks`).catch(() => undefined) : undefined;
+        if (masks) asset.masks = await unpackMasks(masks).catch(() => null);
       } catch {
         this.notify({ text: `${media.name}: ${this.say('missingFile')}` });
       }
@@ -255,9 +507,11 @@ export class Session {
     this.silence = null;
     this.saved = 'yes';
     this.player.seek(0, project);
+    this.player.extra = 1;
+    this.heard = null;
     this.changed();
     this.draw();
-    return this.fill(project.media);
+    return this.fill(project.media).then(() => void cleanAll(project, this.assets).catch(() => undefined));
   }
   async begin(sample: boolean, aspect?: Project['format']['aspect']) {
     void loadFonts().then(this.draw);

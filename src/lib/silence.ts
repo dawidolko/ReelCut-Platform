@@ -57,7 +57,7 @@ export function silenceIn(clip: Clip, levels: Float32Array, settings: SilenceSet
 }
 
 /** Cuts ranges out of the timeline, last one first so earlier times stay true. Music plays on. */
-export function cutSilence(project: Project, ranges: Range[]): Project {
+export function cutRanges(project: Project, ranges: Range[]): Project {
   const tracks = project.tracks.filter((t) => t.kind !== 'music' && !t.locked).map((t) => t.id);
   const isMusic = (clip: Clip) => project.tracks.some((t) => t.id === clip.trackId && t.kind === 'music');
   const lastOf = (clips: Clip[]) => clips.filter((c) => !isMusic(c)).reduce((max, c) => Math.max(max, endOf(c)), 0);

@@ -13,6 +13,8 @@ export class Player {
   playing = false;
   rate = 1;
   meter: AnalyserNode | null = null;
+  /** Extra gain of the preview, so it is as loud as the file will be. */
+  extra = 1;
   private context: AudioContext | null = null;
   private out: GainNode | null = null;
   private stopSound: (() => void) | null = null;
@@ -59,7 +61,7 @@ export class Player {
     const at = this.clock() + 0.03;
     this.began = { clock: at, time };
     // Shuttling faster or backwards is silent, as on a desk.
-    this.stopSound = this.rate === 1 && this.context && this.out ? schedule(this.context, this.out, project, this.assets, time, at) : null;
+    this.stopSound = this.rate === 1 && this.context && this.out ? schedule(this.context, this.out, project, this.assets, time, at, Infinity, this.extra) : null;
   }
 
   pause(): void {
@@ -138,7 +140,7 @@ export class Player {
     const asset = clip.mediaId ? this.assets.get(clip.mediaId) : undefined;
     if (asset?.image) return { image: asset.image, width: asset.image.width, height: asset.image.height };
     const video = this.videos.get(clip.id);
-    return video && video.readyState >= 2 && video.videoWidth ? { image: video, width: video.videoWidth, height: video.videoHeight } : null;
+    return video && video.readyState >= 2 && video.videoWidth ? { image: video, width: video.videoWidth, height: video.videoHeight, masks: asset?.masks } : null;
   };
 
   /** True for a moment while a frame that should be seen is being fetched: better to keep the last picture than to flash black. */

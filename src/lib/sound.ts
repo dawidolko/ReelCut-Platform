@@ -48,8 +48,28 @@ export function duckCurve(speech: Float32Array, db: number): Float32Array {
   return follow(speech.map((v) => (v > 0 ? low : 1)), 0.12, 0.6);
 }
 
-/** The gain of a clip from its first to its last moment. */
-export function gainCurve(clip: Clip, levels: Float32Array | null | undefined, duck: Float32Array | null): Float32Array {
+/** Seconds both sides of a cut are heard together. */
+export const CROSS = 0.03;
+/** What happens to the sound at an edge: `end` closes it, `join` runs straight on, `cross` overlaps with the neighbour. */
+export type Edge = 'end' | 'join' | 'cross';
+
+/** How a clip meets its neighbours on the same track. */
+export function edgesOf(project: Project, clip: Clip): { in: Edge; out: Edge } {
+  const own = project.clips.filter((c) => c.trackId === clip.trackId && c.enabled && c.mediaId);
+  const meet = (a: Clip | undefined, b: Clip | undefined): Edge => {
+    if (!a || !b || a.fadeOut > 0 || b.fadeIn > 0) return 'end';
+    if (a.mediaId === b.mediaId && Math.abs(sourceAt(a, a.length) - b.from) < 0.002 && Math.abs(a.speedEnd - b.speed) < 0.001 && a.clean === b.clean) return 'join';
+    // The tail comes from beyond the cut, which only works at an even speed.
+    return a.speed === a.speedEnd ? 'cross' : 'end';
+  };
+  return {
+    in: meet(own.find((c) => c !== clip && Math.abs(endOf(c) - clip.start) < 0.005), clip),
+    out: meet(clip, own.find((c) => c !== clip && Math.abs(c.start - endOf(clip)) < 0.005)),
+  };
+}
+
+/** The gain of a clip from its first to its last moment, and over the tail when it overlaps the next one. */
+export function gainCurve(clip: Clip, levels: Float32Array | null | undefined, duck: Float32Array | null, edges: { in: Edge; out: Edge } = { in: 'end', out: 'end' }): Float32Array {
   const count = Math.max(2, Math.ceil(clip.length * CURVE_RATE) + 1);
   const at = (i: number) => (i / (count - 1)) * clip.length;
   let gate: Float32Array | null = null;
@@ -63,11 +83,11 @@ export function gainCurve(clip: Clip, levels: Float32Array | null | undefined, d
     gate = follow(open, 0.12, 0.03);
   }
   // A few milliseconds of fade on every edge stops cuts from clicking.
-  const fadeIn = Math.max(0.005, clip.fadeIn);
-  const fadeOut = Math.max(0.005, clip.fadeOut);
+  const fadeIn = edges.in === 'join' ? 0 : Math.max(edges.in === 'cross' ? CROSS : 0.005, clip.fadeIn);
+  const fadeOut = edges.out === 'end' ? Math.max(0.005, clip.fadeOut) : 0;
   return Float32Array.from({ length: count }, (_, i) => {
     const t = at(i);
-    const fade = clamp(Math.min(t / fadeIn, (clip.length - t) / fadeOut), 0, 1);
+    const fade = clamp(Math.min(fadeIn ? t / fadeIn : 1, fadeOut ? (clip.length - t) / fadeOut : 1), 0, 1);
     const under = duck ? (duck[Math.min(duck.length - 1, Math.round((clip.start + t) * CURVE_RATE))] ?? 1) : 1;
     return Math.max(0, valueAt(clip, 'volume', t)) * fade * under * (gate ? gate[i] : 1);
   });
