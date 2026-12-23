@@ -3,7 +3,7 @@
 /* Export: purpose, file type, codec, quality and size, with a queue that keeps working while editing goes on. */
 import { useEffect, useRef, useState } from 'react';
 import { estimate, type Quality, type VideoFormat } from '@/lib/codecs';
-import { fileSize, frameSize, timecode, type AspectId, type Resolution } from '@/lib/project';
+import { fileSize, frameSize, timecode, type AspectId, type Project, type Resolution } from '@/lib/project';
 import { totalLength } from '@/lib/timeline';
 import { Button, Dialog, Field, IconButton, Segments, Select } from '@/ui/ui';
 import { download, GIF_LIMIT, rangeOf, runExport, videoBitrate, type Exported, type Order } from './engine/export';
@@ -30,8 +30,7 @@ export class Queue {
   private next = 1;
   private busy = false;
   constructor(private changed: () => void) {}
-  add(session: Session, order: Order, label: string) {
-    const project = session.project;
+  add(session: Session, order: Order, label: string, project = session.project) {
     this.jobs = [...this.jobs, { id: this.next++, name: project.name || 'reelcut', label, state: 'waiting', share: 0, stop: new AbortController(), run: (job) => runExport(project, session.assets, order, { signal: job.stop.signal, onProgress: (share) => ((job.share = share), this.changed()) }) }];
     this.changed();
     void this.work();
@@ -183,6 +182,21 @@ export function ExportDialog({ open, onClose, queue, first }: { open: boolean; o
       </div>
     </Dialog>
   );
+}
+
+/** Sends whole projects to the queue as MP4, in the most widely played codec this browser can write. */
+export async function sendAll(queue: Queue, session: Session, projects: Project[]) {
+  for (const project of projects) {
+    const { width, height } = frameSize(project);
+    let codec: VideoFormat = 'h264';
+    for (const wanted of ['h264', 'vp9', 'hevc', 'av1'] as const) {
+      if (await supportFor(wanted, 'mp4', width, height, project.format.fps)) {
+        codec = wanted;
+        break;
+      }
+    }
+    queue.add(session, { kind: 'mp4', codec, quality: 'balanced', maxMegabytes: 0 }, `${project.name}, ${width} × ${height}`, project);
+  }
 }
 
 /** The queue, and a render whenever it moves. */

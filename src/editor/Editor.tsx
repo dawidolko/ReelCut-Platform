@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '@/ui/ui.css';
 import './editor.css';
+import { takeInbox } from '@/lib/inbox';
 import { unpackProject, packProject } from '@/lib/archive';
 import { emptyProject, frameCode, timecode, type Locale } from '@/lib/project';
 
@@ -14,15 +15,16 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { Button, Dialog, IconButton, Menu, Toast, useToast, type MenuItem } from '@/ui/ui';
 import { deleteProject, listProjects, saveFile, type Saved } from './engine/store';
 import { download } from './engine/export';
-import { ExportDialog, useQueue } from './ExportDialog';
+import { ExportDialog, sendAll, useQueue } from './ExportDialog';
 import { Inspector } from './Inspector';
 import { Panel, PANELS } from './Panels';
 import { Session, SessionContext, useSession, useTime, type PanelId } from './session';
 import { Stage } from './Stage';
+import { Tidy } from './Tidy';
 import { Timeline } from './Timeline';
 
 /** Where a `?tool=` address leads. The older names keep working. */
-const TOOLS: Record<string, PanelId | 'export' | 'speed'> = { media: 'media', cut: 'media', silence: 'silence', crop: 'templates', captions: 'captions', music: 'sound', sound: 'sound', adjust: 'looks', looks: 'looks', text: 'text', stickers: 'stickers', transitions: 'transitions', record: 'record', templates: 'templates', export: 'export', speed: 'speed' };
+const TOOLS: Record<string, PanelId | 'export' | 'speed'> = { media: 'media', cut: 'media', silence: 'silence', crop: 'templates', captions: 'captions', music: 'sound', sound: 'sound', adjust: 'looks', looks: 'looks', text: 'text', stickers: 'stickers', transitions: 'transitions', record: 'record', templates: 'templates', export: 'export', speed: 'speed', transcript: 'transcript', words: 'transcript', clips: 'clips', highlights: 'clips', noise: 'sound' };
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(false);
@@ -44,7 +46,17 @@ export function Editor({ locale }: { locale: Locale }) {
     if (tool && tool !== 'export' && tool !== 'speed') session.panel = tool;
     else if (matchMedia('(max-width: 859px), (max-height: 520px)').matches) session.panel = null;
     const aspect = wanted.get('format');
-    void session.begin(wanted.has('sample'), aspect === 'vertical' || aspect === 'square' || aspect === 'portrait' ? aspect : undefined);
+    void (async () => {
+      // A recording dropped on another page starts a project of its own.
+      const waiting = wanted.has('tidy') ? await takeInbox() : [];
+      await session.begin(wanted.has('sample'), aspect === 'vertical' || aspect === 'square' || aspect === 'portrait' ? aspect : undefined);
+      if (waiting.length) {
+        await session.open(emptyProject(waiting[0].name.replace(/\.[^.]+$/, '')));
+        await session.addFiles(waiting);
+      }
+      // Reloading the page must not open the dialog again.
+      if (wanted.has('tidy')) history.replaceState(null, '', location.pathname);
+    })();
     return () => session.player.destroy();
   }, [session, locale]);
   return (
@@ -64,13 +76,14 @@ function Suite() {
   const projectFile = useRef<HTMLInputElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const [note, setNote] = useToast();
-  const [dialog, setDialog] = useState<'export' | 'projects' | 'keys' | null>(null);
+  const [dialog, setDialog] = useState<'export' | 'projects' | 'keys' | 'tidy' | null>(null);
   const [firstKind, setFirstKind] = useState<'mp4' | 'gif' | 'sound'>('mp4');
   const [edit, setEdit] = useState(false);
   const [over, setOver] = useState(false);
   const [light, setLight] = useState(false);
   const queue = useQueue();
   session.notify = setNote;
+  session.send = (projects) => (setDialog('export'), void sendAll(queue, session, projects));
 
   useEffect(() => {
     setLight(document.documentElement.dataset.theme === 'light');
@@ -80,7 +93,12 @@ function Suite() {
       if (as === 'gif' || as === 'sound') setFirstKind(as);
       setDialog('export');
     }
+    if (wanted.has('tidy')) setDialog('tidy');
   }, []);
+  // Choosing a spot happens on the picture, so the sheet in front of it goes away.
+  useEffect(() => {
+    if (session.aim) setEdit(false);
+  }, [session.aim]);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => (session.saved === 'busy' || queue.running) && event.preventDefault();
     addEventListener('beforeunload', warn);
@@ -170,7 +188,7 @@ function Suite() {
         return { ...p, range: range.from <= 0 && range.to >= total ? null : { from: Math.max(0, range.from), to: range.to } };
       }));
     }
-    if (key === 'escape') return session.select([]);
+    if (key === 'escape') return session.aim ? session.set({ aim: null }) : session.select([]);
     if (key === '?') return run(() => setDialog('keys'));
     if (key === 'f') return run(() => void full());
   }, [session]);
@@ -198,6 +216,7 @@ function Suite() {
 
   const other: Locale = locale === 'pl' ? 'en' : 'pl';
   const menu: MenuItem[] = [
+    ...(narrow ? [{ label: say('tidy'), icon: 'wand' as const, onPick: () => setDialog('tidy') }] : []),
     { label: say('projects'), icon: 'folder', onPick: () => setDialog('projects') },
     { label: say('newProject'), icon: 'plus', onPick: () => void fresh(false) },
     { label: say('openSample'), icon: 'media', onPick: () => void fresh(true) },
@@ -217,13 +236,15 @@ function Suite() {
   const running = queue.running;
   const stage = (
     <div ref={view} className={`viewer${big ? ' big' : ''}`}>
-      <Stage onFiles={files} />
+      <Stage onFiles={files} onTidy={() => setDialog('tidy')} />
       <Transport narrow={narrow} onFull={() => (big ? setBig(false) : void full())} />
     </div>
   );
   const panelName = session.panel && say(session.panel);
+  const words = narrow && session.panel === 'transcript';
+  const [tall, setTall] = useState<number | null>(null);
   return (
-    <main className={`suite${narrow ? ' narrow' : ''}`} onDragOver={(event) => event.dataTransfer.types.includes('Files') && (event.preventDefault(), setOver(true))} onDragLeave={(event) => event.currentTarget === event.target && setOver(false)} onDrop={(event) => {
+    <main className={`suite${narrow ? ' narrow' : ''}`} data-panel={session.panel ?? undefined} style={tall && !narrow ? { '--tl': `${tall}px` } as React.CSSProperties : undefined} onDragOver={(event) => event.dataTransfer.types.includes('Files') && (event.preventDefault(), setOver(true))} onDragLeave={(event) => event.currentTarget === event.target && setOver(false)} onDrop={(event) => {
       event.preventDefault();
       setOver(false);
       if (event.dataTransfer.files.length) void session.addFiles(event.dataTransfer.files);
@@ -239,6 +260,7 @@ function Suite() {
         <span className="top-saved" role="status">{say(session.saved === 'yes' ? 'saved' : session.saved === 'busy' ? 'saving' : 'notSaved')}</span>
         <IconButton size={36} icon="undo" label={say('undo')} keys="Ctrl Z" disabled={!session.history.past.length} onClick={() => session.undo()} />
         <IconButton size={36} icon="redo" label={say('redo')} keys="Ctrl Shift Z" disabled={!session.history.future.length} onClick={() => session.redo()} />
+        {!narrow && <Button size={36} icon="wand" onClick={() => setDialog('tidy')}>{say('tidy')}</Button>}
         <Button look="main" size={36} onClick={() => setDialog('export')}>{running ? <span className="num">{Math.round(running.share * 100)}%</span> : say('export')}</Button>
       </header>
 
@@ -257,18 +279,27 @@ function Suite() {
       )}
       {stage}
       {!narrow && <aside className="side right" aria-label={say('edit')}><div className="side-b"><Inspector /></div></aside>}
-      <Timeline phone={narrow} onEdit={() => narrow && setEdit(true)} />
+      {words ? (
+        <section className="words-dock" aria-label={say('transcript')}>
+          <div className="side-h"><h2>{say('transcript')}</h2><IconButton size={44} icon="close" label={say('close')} onClick={() => openPanel(null)} /></div>
+          <div className="side-b stack"><Panel id="transcript" onFiles={files} /></div>
+        </section>
+      ) : <Timeline phone={narrow} onEdit={() => narrow && setEdit(true)} />}
+      {!narrow && <Resizer label={say('timelineSize')} onSize={setTall} />}
       {narrow && <PhoneBar onPanel={openPanel} onEdit={() => setEdit(true)} />}
 
       {narrow && (
         <>
-          <Dialog sheet title={panelName ?? ''} close={say('close')} open={Boolean(session.panel)} onClose={() => openPanel(null)}>
-            {session.panel && <div className="stack"><Panel id={session.panel} onFiles={files} /></div>}
+          <Dialog sheet title={panelName ?? ''} close={say('close')} open={Boolean(session.panel) && !words} onClose={() => openPanel(null)}>
+            {session.panel && !words && <div className="stack"><Panel id={session.panel} onFiles={files} /></div>}
           </Dialog>
           <Dialog sheet title={say('edit')} close={say('close')} open={edit} onClose={() => setEdit(false)}><Inspector /></Dialog>
         </>
       )}
       <ExportDialog key={firstKind} open={dialog === 'export'} onClose={() => setDialog(null)} queue={queue} first={firstKind} />
+      <Dialog title={say('tidy')} close={say('close')} open={dialog === 'tidy'} onClose={() => (session.work?.stop?.(), setDialog(null))} width={520}>
+        <Tidy onFiles={files} onClose={() => setDialog(null)} onExport={() => setDialog('export')} />
+      </Dialog>
       <Dialog title={say('projects')} close={say('close')} open={dialog === 'projects'} onClose={() => setDialog(null)} width={680}>
         <Projects onOpen={async (saved) => { setDialog(null); await session.save(); await session.open(saved.project); }} onNew={() => (setDialog(null), void fresh(false))} />
       </Dialog>
@@ -276,6 +307,28 @@ function Suite() {
       <Toast note={note} close={say('close')} onClose={() => setNote(null)} />
       {over && <div className="drop"><p>{say('dropHere')}</p></div>}
     </main>
+  );
+}
+
+/** The edge between the picture and the timeline: drag it, or use the arrow keys. */
+function Resizer({ label, onSize }: { label: string; onSize: (height: number) => void }) {
+  const [height, setHeight] = useState(0);
+  const put = (next: number) => {
+    const clamped = Math.round(Math.max(190, Math.min(innerHeight * 0.7, next)));
+    setHeight(clamped);
+    onSize(clamped);
+  };
+  const now = () => document.querySelector('.tl')!.getBoundingClientRect().height;
+  return (
+    <div className="resizer" role="separator" aria-orientation="horizontal" aria-label={label} tabIndex={0} aria-valuemin={190} aria-valuenow={height || undefined} title={label}
+      onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+      onPointerMove={(event) => event.buttons && put(innerHeight - event.clientY)}
+      onKeyDown={(event) => {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        event.stopPropagation();
+        put(now() + (event.key === 'ArrowUp' ? 24 : -24));
+      }} />
   );
 }
 

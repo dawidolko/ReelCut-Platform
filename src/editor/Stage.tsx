@@ -3,6 +3,7 @@
 /* The picture: the live canvas and, on top of it, the frame of the selected clip with its handles and guide lines. */
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { alignBox, insideBox, setValue, valueAt, type Box } from '@/lib/motion';
+import { SAFE } from '@/lib/caption-styles';
 import { frameSize, clamp, type Clip } from '@/lib/project';
 import { isLocked, totalLength } from '@/lib/timeline';
 import { Button } from '@/ui/ui';
@@ -10,10 +11,7 @@ import { Icon } from '@/ui/Icon';
 import { boxOf, layersAt } from './engine/compose';
 import { useSession, useTime } from './session';
 
-/** Shares of the frame that each app covers with its own buttons and text: top, right, bottom, left. */
-const SAFE = { tiktok: [0.07, 0.13, 0.2, 0.03], reels: [0.12, 0.08, 0.2, 0.05], shorts: [0.1, 0.12, 0.18, 0.05] };
-
-export function Stage({ onFiles }: { onFiles: () => void }) {
+export function Stage({ onFiles, onTidy }: { onFiles: () => void; onTidy?: () => void }) {
   const session = useSession();
   const { project, say } = session;
   const room = useRef<HTMLDivElement>(null);
@@ -93,6 +91,20 @@ export function Stage({ onFiles }: { onFiles: () => void }) {
     if (session.player.playing) return session.pause();
     const area = canvas.current!.getBoundingClientRect();
     const [x, y] = [event.clientX - area.left, event.clientY - area.top];
+    if (session.aim) {
+      // The press is turned into a place in the footage itself, so it means the same after the frame moves.
+      const clip = session.clips.find((c) => c.kind === 'video');
+      const { aim } = session;
+      session.set({ aim: null });
+      if (!clip) return;
+      const spot = boxOf(project, clip, session.time, size);
+      const turn = (-spot.rotation * Math.PI) / 180;
+      const [dx, dy] = [x - spot.x, y - spot.y];
+      const across = 0.5 + (dx * Math.cos(turn) - dy * Math.sin(turn)) / spot.width;
+      const down = 0.5 + (dx * Math.sin(turn) + dy * Math.cos(turn)) / spot.height;
+      const { crop } = clip;
+      return aim.pick(clamp(crop.l + (clip.flip ? 1 - across : across) * (1 - crop.l - crop.r), 0, 1), clamp(crop.t + down * (1 - crop.t - crop.b), 0, 1));
+    }
     const hit = layersAt(project, session.time).reverse().find(({ clip: c }) => !isLocked(project, c) && insideBox(boxOf(project, c, session.time, size), x, y))?.clip;
     session.select(hit ? [hit.id] : []);
     if (hit) drag(event, hit, 'move');
@@ -113,12 +125,13 @@ export function Stage({ onFiles }: { onFiles: () => void }) {
   return (
     <div className="stage">
       <div className="stage-room" ref={room}>
-        <div className="stage-frame" style={size} onPointerDown={press}>
+        <div className="stage-frame" data-aim={session.aim ? true : undefined} style={size} onPointerDown={press}>
           <canvas ref={canvas} width={Math.max(2, Math.round(frame.width * shrink))} height={Math.max(2, Math.round(frame.height * shrink))} role="img" aria-label={say('preview')} />
           {safe && <div className="safe" style={{ top: `${safe[0] * 100}%`, right: `${safe[1] * 100}%`, bottom: `${safe[2] * 100}%`, left: `${safe[3] * 100}%` }} />}
           {lines.x !== null && <i className="guide" style={{ left: lines.x, top: 0, bottom: 0, width: 1 }} />}
           {lines.y !== null && <i className="guide" style={{ top: lines.y, left: 0, right: 0, height: 1 }} />}
-          {box && clip && (
+          {session.aim && <p className="aim" role="status">{say(session.aim.name)}</p>}
+          {box && clip && !session.aim && (
             <div className="hold" role="group" tabIndex={0} aria-label={`${say('selectedOn')}: ${clip.text?.text || session.media(clip)?.name || (clip.sticker ? say(`x_${clip.sticker}`) : '')}`} style={{ width: box.width, height: box.height, transform: `translate(${box.x - box.width / 2}px, ${box.y - box.height / 2}px) rotate(${box.rotation}deg)` }} onPointerDown={(e) => drag(e, clip, 'move')} onKeyDown={nudge}>
               {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => <i key={corner} className={`grab at-${corner}`} title={say('resize')} onPointerDown={(e) => drag(e, clip, 'scale')} />)}
               <i className={`grab spin-h${box.y - box.height / 2 < 34 ? ' under' : ''}`} title={say('turn')} onPointerDown={(e) => drag(e, clip, 'rotate')}><Icon name="rotate" size={14} /></i>
@@ -130,7 +143,8 @@ export function Stage({ onFiles }: { onFiles: () => void }) {
             <h2>{say('emptyTitle')}</h2>
             <p>{say('dropHere')}. {say('dropNote')}</p>
             <div>
-              <Button look="main" size={44} icon="plus" onClick={onFiles}>{say('import')}</Button>
+              {onTidy && <Button look="main" size={44} icon="wand" onClick={onTidy}>{say('tidy')}</Button>}
+              <Button size={44} icon="plus" onClick={onFiles}>{say('import')}</Button>
               <Button size={44} onClick={() => void session.begin(true)}>{say('openSample')}</Button>
             </div>
           </div>

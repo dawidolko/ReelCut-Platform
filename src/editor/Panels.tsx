@@ -2,28 +2,34 @@
 
 /* The left side: material, text, captions, stickers, sound, transitions, looks, formats, recording and silence. */
 import { useEffect, useRef, useState } from 'react';
-import { addCaptions, captionClips, linesFromText, parseSubtitles, toCaptions, toSrt, toVtt } from '@/lib/captions';
+import { beats } from '@/lib/audio';
+import { cutToBeats } from '@/lib/beatcut';
 import { STICKERS } from '@/lib/draw-text';
 import { LOOKS } from '@/lib/grade';
-import { DEFAULT_TEXT, newClip, timecode, type AspectId, type Clip, type Project, type StickerId, type TextProps, type TextStyle, type TransitionKind, type WordMotion } from '@/lib/project';
+import { DEFAULT_TEXT, newClip, timecode, type AspectId, type Clip, type Project, type StickerId, type TextProps, type TextStyle, type TransitionKind } from '@/lib/project';
 import { addClip, endOf, mapClips } from '@/lib/timeline';
 import { Icon, type IconName } from '@/ui/Icon';
-import { Button, Field, IconButton, Menu, Segments, Slider, Swatches, Switch } from '@/ui/ui';
-import { download } from './engine/export';
+import { Button, Menu, Segments, Slider, Swatches, Switch } from '@/ui/ui';
 import { SCENES, sampleName } from './engine/sample';
+import { CaptionPanel } from './Captions';
+import { HighlightPanel } from './Highlights';
 import { LookPreview, MediaPreview, StickerPreview, TextPreview } from './Previews';
-import { useSession, useTime, type PanelId } from './session';
+import { useSession, type PanelId } from './session';
+import { TalkPanel } from './Talk';
+import { WorkBar } from './WorkBar';
 import type { Key } from './strings';
 
 export const PANELS: { id: PanelId; icon: IconName }[] = [
-  { id: 'media', icon: 'media' }, { id: 'templates', icon: 'template' }, { id: 'text', icon: 'text' }, { id: 'captions', icon: 'captions' }, { id: 'stickers', icon: 'sticker' },
-  { id: 'sound', icon: 'music' }, { id: 'silence', icon: 'silence' }, { id: 'transitions', icon: 'transition' }, { id: 'looks', icon: 'looks' }, { id: 'record', icon: 'record' },
+  { id: 'media', icon: 'media' }, { id: 'transcript', icon: 'transcript' }, { id: 'captions', icon: 'captions' }, { id: 'clips', icon: 'clips' }, { id: 'silence', icon: 'silence' }, { id: 'templates', icon: 'template' },
+  { id: 'text', icon: 'text' }, { id: 'stickers', icon: 'sticker' }, { id: 'sound', icon: 'music' }, { id: 'transitions', icon: 'transition' }, { id: 'looks', icon: 'looks' }, { id: 'record', icon: 'record' },
 ];
 export const COLORS = ['#ffffff', '#16181c', '#ff5a4f', '#ffd166', '#58b368', '#2bb3a3', '#4c8dff', '#e86fa6'];
-const STYLES: TextStyle[] = ['plain', 'title', 'outline', 'shadow', 'box', 'marker', 'lower', 'neon'];
+export const STYLES: TextStyle[] = ['plain', 'title', 'outline', 'shadow', 'box', 'soft', 'marker', 'lower', 'clean', 'neon'];
 
 export function Panel({ id, onFiles }: { id: PanelId; onFiles: () => void }) {
   switch (id) {
+    case 'transcript': return <TalkPanel />;
+    case 'clips': return <HighlightPanel />;
     case 'media': return <MediaPanel onFiles={onFiles} />;
     case 'templates': return <FormatPanel />;
     case 'text': return <TextPanel />;
@@ -102,78 +108,6 @@ function TextPanel() {
   );
 }
 
-const CAPTION_LOOK: TextProps = { ...DEFAULT_TEXT, style: 'outline', size: 0.075, words: 'highlight', motionIn: 'none', motionOut: 'none', accent: '#ffd166' };
-
-function CaptionPanel() {
-  const session = useSession();
-  const { project, say } = session;
-  const file = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState<string | null>(null);
-  const time = useTime(0.1);
-  const lines = captionClips(project);
-  const base = lines[0]?.text ?? CAPTION_LOOK;
-  const y = lines[0]?.y ?? 0.82;
-  const write = (id: string, text: string) => session.edit((p) => mapClips(p, [id], (c) => ({ ...c, text: { ...c.text!, text } })), `caption-${id}`);
-  const addLine = () => {
-    const at = session.time;
-    const next = lines.find((c) => c.start > at);
-    const clip = newClip('', 'text', { start: at, length: Math.max(0.3, Math.min(2, (next?.start ?? Infinity) - at)), y, caption: true, text: { ...base, text: say('yourText') } });
-    if (lines[0]) session.edit((p) => ({ ...p, clips: [...p.clips, { ...clip, trackId: lines[0].trackId }] }));
-    else session.edit((p) => addCaptions(p, [{ start: clip.start, end: endOf(clip), text: say('yourText') }], CAPTION_LOOK, y));
-  };
-  const save = (kind: 'srt' | 'vtt') => download(new Blob([(kind === 'srt' ? toSrt : toVtt)(toCaptions(project))], { type: 'text/plain' }), `${project.name || 'captions'}.${kind}`);
-  const looks: [WordMotion, TextStyle][] = [['highlight', 'outline'], ['appear', 'title'], ['none', 'box'], ['highlight', 'marker'], ['type', 'plain'], ['none', 'shadow']];
-  return (
-    <>
-      <div className="row2 first">
-        <Button icon="upload" onClick={() => file.current?.click()}>{say('importSubs')}</Button>
-        <Menu label={`SRT, WebVTT: ${say('downloadIt')}`} align="end" className="b b-36" trigger={<><Icon name="download" />SRT</>} items={[{ label: 'SRT', icon: 'file', disabled: !lines.length, onPick: () => save('srt') }, { label: 'WebVTT', icon: 'file', disabled: !lines.length, onPick: () => save('vtt') }]} />
-      </div>
-      <input ref={file} type="file" accept=".srt,.vtt,text/vtt" hidden onChange={async (event) => {
-        const chosen = event.target.files?.[0];
-        event.target.value = '';
-        if (!chosen) return;
-        const found = parseSubtitles(await chosen.text());
-        if (!found.length) return session.notify({ text: say('noLines') });
-        session.edit((p) => addCaptions(p, found, base, y));
-      }} />
-      {draft === null ? <Button wide icon="text" onClick={() => setDraft('')}>{say('fromText')}</Button> : (
-        <div className="group">
-          <Field label={say('fromText')} note={say('pasteText')}><textarea className="inp" rows={5} value={draft} onChange={(event) => setDraft(event.target.value)} /></Field>
-          <div className="row2">
-            <Button look="main" disabled={!draft.trim()} onClick={() => (session.edit((p) => addCaptions(p, linesFromText(draft, session.time), base, y)), setDraft(null))}>{say('make')}</Button>
-            <Button onClick={() => setDraft(null)}>{say('cancel')}</Button>
-          </div>
-        </div>
-      )}
-      <p className="note">{say('noAuto')}</p>
-      {lines.length > 0 && (
-        <>
-          <h3>{say('style')}</h3>
-          <div className="grid3">
-            {looks.map(([words, style]) => (
-              <button key={words + style} type="button" className="shot" aria-label={`${say(`s_${style}`)}, ${say(`w_${words}`)}`} aria-pressed={base.style === style && base.words === words} onClick={() => session.edit((p) => mapClips(p, lines.map((c) => c.id), (c) => ({ ...c, text: { ...c.text!, style, words } })))}>
-                <span className="shot-t"><TextPreview props={{ ...base, text: 'Tak yes', words, style }} /></span>
-              </button>
-            ))}
-          </div>
-          <h3>{say('lines')}</h3>
-          <ol className="lines">
-            {lines.map((clip, i) => (
-              <li key={clip.id} className={time >= clip.start && time < endOf(clip) ? 'now' : ''}>
-                <button type="button" className="num" onClick={() => (session.seek(clip.start), session.select([clip.id]))}>{timecode(clip.start)}</button>
-                <textarea className="inp" rows={1} aria-label={`${say('line')} ${i + 1}`} value={clip.text!.text} onFocus={() => (session.seek(clip.start + 0.05), session.select([clip.id]))} onChange={(event) => write(clip.id, event.target.value)} />
-                <IconButton icon="trash" label={`${say('delete')} ${i + 1}`} onClick={() => session.edit((p) => ({ ...p, clips: p.clips.filter((c) => c.id !== clip.id) }))} />
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
-      <Button wide icon="plus" onClick={addLine}>{say('addLine')}</Button>
-    </>
-  );
-}
-
 function StickerPanel() {
   const session = useSession();
   const [color, setColor] = useState('#ff5a4f');
@@ -204,7 +138,46 @@ function SoundPanel({ onFiles }: { onFiles: () => void }) {
         <Slider label={say('master')} value={project.master} min={0} max={2} scale={100} unit="%" reset={1} onChange={(master) => session.edit((p) => ({ ...p, master }), 'master')} />
         <Meter />
       </div>
+      <Loudness />
+      <BeatCuts />
     </>
+  );
+}
+
+/** Levelling to the loudness video sites play at, with the present reading. */
+function Loudness() {
+  const session = useSession();
+  const { project, say, heard } = session;
+  return (
+    <div className="group">
+      <Switch label={say('levelTo')} note={say('levelNote')} on={project.loudness !== null} disabled={Boolean(session.work) || !project.clips.length} onChange={(on) => void session.measure(on ? -14 : null)} />
+      {session.work?.name === 'measuring' || session.work?.name === 'cleaning' ? <WorkBar /> : (
+        <p className="read"><span>{say('measured')}</span><b className="num">{heard === null ? '--' : `${heard.toFixed(1)} LUFS`}</b><Button size={32} disabled={!project.clips.length} onClick={() => void session.measure()}>{say('measureAgain')}</Button></p>
+      )}
+    </div>
+  );
+}
+
+/** Pictures that change on the beat of the music track. */
+function BeatCuts() {
+  const session = useSession();
+  const { project, say } = session;
+  const [every, setEvery] = useState<1 | 2 | 4>(2);
+  const music = project.clips.find((c) => c.mediaId && session.assets.get(c.mediaId)?.sound && project.tracks.some((t) => t.id === c.trackId && t.kind === 'music'));
+  const row = project.tracks.find((t) => t.kind === 'video' && project.clips.filter((c) => c.trackId === t.id).length > 1);
+  if (!music || !row) return null;
+  const cut = () => {
+    const sound = session.assets.get(music.mediaId!)!.sound!;
+    const found = beats(sound.channels[0], sound.sampleRate).map((t) => music.start + (t - music.from) / music.speed).filter((t) => t >= music.start && t <= endOf(music));
+    if (found.length < 2) return session.notify({ text: say('noBeats') });
+    session.edit((p) => cutToBeats(p, row.id, found.filter((_, i) => i % every === 0)));
+  };
+  return (
+    <div className="group">
+      <h3>{say('cutToBeat')}</h3>
+      <Segments label={say('cutToBeat')} value={every} onChange={setEvery} options={([1, 2, 4] as const).map((value) => ({ value, label: value === 1 ? say('everyBeat') : `${say('every')} ${value}.` }))} />
+      <Button icon="split" onClick={cut}>{say('doTidy')}</Button>
+    </div>
   );
 }
 

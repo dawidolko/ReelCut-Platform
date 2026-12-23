@@ -239,10 +239,10 @@ export function Switch({ label, note, on, onChange, disabled }: { label: string;
   );
 }
 
-export function Checkbox({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+export function Checkbox({ label, on, disabled, onChange }: { label: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className="chk">
-      <input type="checkbox" checked={on} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" checked={on} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
       {label}
     </label>
   );

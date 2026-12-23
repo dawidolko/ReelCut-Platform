@@ -5,15 +5,21 @@ import { useEffect, useRef, useState, type PointerEvent as Press, type ReactNode
 import { wheelRgb } from '@/lib/grade';
 import { hasKey, removeKey, setKey, setValue, valueAt } from '@/lib/motion';
 import { beats } from '@/lib/audio';
-import { clamp, NEUTRAL, newClip, newId, type Clip, type Ease, type Prop, type Resolution, type TextProps, type Wheel } from '@/lib/project';
+import { retext } from '@/lib/captions';
+import { applyLayout, type LayoutId } from '@/lib/layouts';
+import { clamp, fileSize, frameSize, NEUTRAL, newClip, newId, type Clip, type Ease, type Project, type Prop, type Resolution, type TextProps, type Wheel, type WordMotion } from '@/lib/project';
 import { addClip, mapClips, setSpeed } from '@/lib/timeline';
 import { Button, Field, IconButton, Segments, Select, Slider, Swatches, Switch } from '@/ui/ui';
-import { facesSupported, reframe } from './engine/reframe';
-import { COLORS, Meter, Shapes } from './Panels';
+import { facesSupported, type Spot } from './engine/reframe';
+import { FONT_IDS } from './Captions';
+import { COLORS, Meter, Shapes, STYLES } from './Panels';
+import { useModel } from './Talk';
+import { WorkBar } from './WorkBar';
 import { useSession, useTime } from './session';
 import { clipName } from './Timeline';
 
 type Tab = 'picture' | 'colour' | 'speed' | 'sound' | 'text' | 'motion';
+const WORD_MOTIONS: WordMotion[] = ['none', 'appear', 'highlight', 'bar', 'fill', 'pop', 'underline', 'dim', 'single', 'type'];
 const EASE: Ease[] = ['linear', 'in', 'out', 'inOut', 'hold'];
 
 export function Inspector() {
@@ -89,21 +95,14 @@ function Transform({ clip }: { clip: Clip }) {
 function Frame({ clip }: { clip: Clip }) {
   const session = useSession();
   const { say } = session;
-  const [busy, setBusy] = useState<number | null>(null);
   const [faces, setFaces] = useState(false);
   useEffect(() => void facesSupported().then(setFaces), []);
-  const media = session.media(clip);
   const change = (values: Partial<Clip>, tag = '') => session.editClips((c) => ({ ...c, ...values }), tag);
-  const follow = async (by: 'motion' | 'face') => {
-    const asset = media && session.assets.get(media.id);
-    if (!asset) return;
-    setBusy(0);
-    const keys = await reframe(session.project, clip, media, asset.url, by, setBusy).catch(() => null);
-    setBusy(null);
-    if (!keys) return session.notify({ text: say('noMotion') });
-    if (keys.x.every((k) => Math.abs(k.v - 0.5) < 0.002) && keys.y.every((k) => Math.abs(k.v - 0.5) < 0.002)) return session.notify({ text: say('needsRoom') });
-    session.edit((p) => mapClips(p, [clip.id], (c) => ({ ...c, keys: { ...c.keys, x: keys.x, y: keys.y } })));
+  const follow = async (by: 'motion' | 'face' | Spot) => {
+    const result = await session.follow(clip, by);
+    if (result === 'still' || result === 'tight') session.notify({ text: say(result === 'still' ? 'noMotion' : 'needsRoom') });
   };
+  const pick = () => session.set({ aim: { name: 'pickSpot', pick: (x, y) => void follow({ x, y, t: clamp(session.time - clip.start, 0, clip.length) }) } });
   const crop = (side: 'l' | 'r' | 't' | 'b', label: string) => <Slider label={label} value={clip.crop[side]} min={0} max={0.45} scale={100} unit="%" reset={0} onChange={(v) => session.editClips((c) => ({ ...c, crop: { ...c.crop, [side]: v } }), `crop-${side}`)} />;
   return (
     <>
@@ -119,17 +118,73 @@ function Frame({ clip }: { clip: Clip }) {
         <div className="group">
           <h3>{say('follow')}</h3>
           <p className="note">{say('followNote')}</p>
-          {busy !== null ? <div className="bar"><i style={{ width: `${busy * 100}%` }} /></div> : (
+          {session.work?.name === 'following' ? <WorkBar /> : session.aim ? <p className="note warn">{say('pickSpot')} <Button size={32} onClick={() => session.set({ aim: null })}>{say('cancel')}</Button></p> : (
             <div className="row2">
               <Button size={32} icon="motion" onClick={() => void follow('motion')}>{say('byMotion')}</Button>
-              <Button size={32} icon="people" disabled={!faces} onClick={() => void follow('face')}>{say('byFace')}</Button>
+              <Button size={32} icon="safe" onClick={pick}>{say('bySpot')}</Button>
+              {faces && <Button size={32} icon="people" onClick={() => void follow('face')}>{say('byFace')}</Button>}
             </div>
           )}
           {!faces && <p className="note">{say('noFaces')}</p>}
         </div>
       )}
+      {clip.kind === 'video' && <Layouts clip={clip} />}
+      {clip.kind === 'video' && <Person clip={clip} />}
       <div className="group"><h3>{say('crop')}</h3>{crop('l', say('left'))}{crop('r', say('right'))}{crop('t', say('top'))}{crop('b', say('bottom'))}</div>
     </>
+  );
+}
+
+/** Two parts of one recording above each other, for a vertical frame. */
+function Layouts({ clip }: { clip: Clip }) {
+  const session = useSession();
+  const { project, say } = session;
+  const now: LayoutId = clip.layout !== 'main' ? 'fill' : Math.abs(clip.y - 0.25) < 0.001 && clip.crop.l + clip.crop.r > 0 ? 'two' : 'screen';
+  const [spots, setSpots] = useState({ two: { a: 0.28, b: 0.72 }, screen: { a: 0.86, b: 0.82 } });
+  const put = (layout: LayoutId, at = spots, tag = '') => session.edit((p) => {
+    const tall = p.format.aspect === 'vertical' || p.format.aspect === 'portrait' || layout === 'fill';
+    const next: Project = tall ? p : { ...p, format: { ...p.format, aspect: 'vertical' } };
+    return applyLayout(next, [clip.id], layout, frameSize(next), layout === 'screen' ? at.screen : at.two);
+  }, tag);
+  const spot = (which: 'two' | 'screen', side: 'a' | 'b', label: string) => (
+    <Slider label={label} value={spots[which][side]} min={0} max={1} scale={100} unit="%" onChange={(v) => {
+      const next = { ...spots, [which]: { ...spots[which], [side]: v } };
+      setSpots(next);
+      put(which, next, `layout-${side}`);
+    }} />
+  );
+  // The second picture belongs to the first one and is changed there.
+  if (clip.layout && clip.layout !== 'main') return null;
+  return (
+    <div className="group">
+      <h3>{say('layoutOf')}</h3>
+      <Segments label={say('layoutOf')} value={now} onChange={(layout) => put(layout)} options={(['fill', 'two', 'screen'] as const).map((value) => ({ value, label: say(`y_${value}`) }))} />
+      {now === 'two' && <>{spot('two', 'a', say('personA'))}{spot('two', 'b', say('personB'))}</>}
+      {now === 'screen' && <>{spot('screen', 'a', say('faceX'))}{spot('screen', 'b', say('faceY'))}</>}
+      {now === 'fill' ? <p className="note">{say('layoutNote')}</p> : project.format.aspect === 'wide' && <p className="note">{say('needsRoom')}</p>}
+    </div>
+  );
+}
+
+/** Background of a person: blurred or gone, where the model is there. */
+function Person({ clip }: { clip: Clip }) {
+  const session = useSession();
+  const { say } = session;
+  const [model] = useModel('person');
+  const mode = clip.matte?.mode ?? 'none';
+  const put = async (next: 'none' | 'blur' | 'remove') => {
+    if (next !== 'none' && !session.assets.get(clip.mediaId!)?.masks && !(await session.findPerson(clip))) return;
+    session.edit((p) => mapClips(p, [clip.id], (c) => ({ ...c, matte: next === 'none' ? null : { mode: next, amount: c.matte?.amount ?? 0.5 } })));
+  };
+  const there = model && model.state !== 'absent';
+  return (
+    <div className="group">
+      <h3>{say('person')}</h3>
+      {session.work?.name === 'findingPerson' ? <WorkBar /> : <Segments label={say('person')} value={mode} onChange={(v) => void put(v)} options={(['none', 'blur', 'remove'] as const).map((value) => ({ value, label: say(`b_${value}`), disabled: !there && value !== 'none' }))} />}
+      {clip.matte?.mode === 'blur' && <Slider label={say('blurBy')} value={clip.matte.amount} min={0} max={1} scale={100} unit="%" onChange={(amount) => session.editClips((c) => (c.matte ? { ...c, matte: { ...c.matte, amount } } : c), 'matte')} />}
+      {model?.state === 'absent' && <p className="note">{say('noPerson')}</p>}
+      {model?.state === 'offered' && <p className="note">{say('modelNote')} {fileSize(model.bytes)}.</p>}
+    </div>
   );
 }
 
@@ -234,6 +289,9 @@ function Sound({ clip }: { clip: Clip }) {
         <Easing clip={clip} />
       </div>
       <div className="group">
+        <span className="fld-l">{say('denoise')}</span>
+        {session.work?.name === 'cleaning' ? <WorkBar /> : <Segments label={say('denoise')} value={clip.clean} onChange={(clean) => void session.setClean(clean)} options={([0, 1, 2, 3] as const).map((value) => ({ value, label: say(`n_${value}`) }))} />}
+        <p className="note">{say('denoiseNote')}</p>
         <Switch label={say('gate')} note={say('gateNote')} on={clip.gate !== null} onChange={(on) => change({ gate: on ? -44 : null }, 'gate')} />
         {clip.gate !== null && <Slider label={say('threshold')} value={clip.gate} min={-70} max={-15} step={1} unit=" dB" onChange={(gate) => change({ gate }, 'gate')} />}
       </div>
@@ -253,9 +311,11 @@ function TextForm({ clip, text }: { clip: Clip; text: TextProps }) {
   return (
     <>
       <div className="group">
-        <Field label={say('content')}><textarea className="inp" rows={3} value={text.text} onChange={(e) => change({ text: e.target.value }, 'text')} /></Field>
-        <Select label={say('style')} value={text.style} options={choice(['plain', 'title', 'outline', 'shadow', 'box', 'marker', 'lower', 'neon'] as const, (v) => say(`s_${v}`))} onChange={(style) => change({ style })} />
+        <Field label={say('content')}><textarea className="inp" rows={3} value={text.text} onChange={(e) => session.editClips((c) => retext(c, e.target.value), 'text')} /></Field>
+        <Select label={say('style')} value={text.style} options={choice(STYLES, (v) => say(`s_${v}`))} onChange={(style) => change({ style })} />
+        <Select label={say('font')} value={text.font} options={choice(FONT_IDS, (v) => say(`f_${v}`))} onChange={(font) => change({ font })} />
         <Slider label={say('scale')} value={text.size} min={0.03} max={0.35} step={0.005} scale={1000} onChange={(size) => change({ size }, 'size')} />
+        <Slider label={say('widest')} value={text.wide} min={0.3} max={1} scale={100} unit="%" reset={0.86} onChange={(wide) => change({ wide }, 'wide')} />
         <Swatches label={say('color')} value={text.color} colors={COLORS} custom={say('custom')} onChange={(color) => change({ color }, 'color')} />
         <Swatches label={say('accent')} value={text.accent} colors={COLORS} custom={say('custom')} onChange={(accent) => change({ accent }, 'accent')} />
         <Segments label={say('align')} value={text.align} onChange={(align) => change({ align })} options={[{ value: 'left', label: say('left'), icon: 'alignl' }, { value: 'center', label: say('center'), icon: 'align' }, { value: 'right', label: say('right'), icon: 'alignr' }]} />
@@ -264,7 +324,7 @@ function TextForm({ clip, text }: { clip: Clip; text: TextProps }) {
       <div className="group">
         <Select label={say('motionIn')} value={text.motionIn} options={choice(motions, (v) => say(`m_${v}`))} onChange={(motionIn) => change({ motionIn })} />
         <Select label={say('motionOut')} value={text.motionOut} options={choice(motions, (v) => say(`m_${v}`))} onChange={(motionOut) => change({ motionOut })} />
-        <Select label={say('words')} value={text.words} options={choice(['none', 'appear', 'highlight', 'type'] as const, (v) => say(`w_${v}`))} onChange={(words) => change({ words })} />
+        <Select label={say('words')} value={text.words} options={choice(WORD_MOTIONS, (v) => say(`w_${v}`))} onChange={(words) => change({ words })} />
         {clip.caption && <Button onClick={() => session.edit((p) => mapClips(p, p.clips.filter((c) => c.caption).map((c) => c.id), (c) => ({ ...c, x: clip.x, y: clip.y, scale: clip.scale, text: { ...text, text: c.text!.text } })))}>{say('applyAll')}</Button>}
       </div>
     </>

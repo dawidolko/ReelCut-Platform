@@ -2,7 +2,7 @@
 
 /* Small live pictures for the panels: text styles, stickers, looks and files, all drawn by the real engine. */
 import { useEffect, useRef } from 'react';
-import { drawSticker, drawText } from '@/lib/draw-text';
+import { drawSticker, drawText, layoutText } from '@/lib/draw-text';
 import type { Clip, StickerId, TextProps } from '@/lib/project';
 import { cover, type Asset } from './engine/assets';
 import { loadFonts } from './engine/compose';
@@ -29,11 +29,18 @@ function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) =
   return <canvas ref={node} width={width * 2} height={height * 2} aria-hidden="true" />;
 }
 
-export function TextPreview({ props }: { props: TextProps }) {
+/** A style as it will look. Captions keep their sizes relative to each other and stop on the second word. */
+export function TextPreview({ props, caption }: { props: TextProps; caption?: boolean }) {
   return useCanvas((ctx, w, h) => {
+    const frame = { width: w, height: h };
     ctx.translate(w / 2, h / 2);
-    drawText(ctx, { ...props, size: 0.36, motionIn: 'none', motionOut: 'none' }, props.words === 'none' ? 1 : 1.2, 3, { width: w, height: h });
-  }, JSON.stringify(props), 128, 64);
+    const size = caption ? 0.16 + Math.min(0.2, props.size) * 1.3 : 0.36;
+    const shown: TextProps = { ...props, size, wide: 0.94, motionIn: 'none', motionOut: 'none' };
+    const box = layoutText(shown, frame);
+    const fit = Math.min(1, (w * 0.94) / box.width, (h * 0.92) / box.height);
+    ctx.scale(fit, fit);
+    drawText(ctx, shown, props.words === 'none' ? 1 : 1.5, 3, frame);
+  }, JSON.stringify(props) + caption, 128, 72);
 }
 
 export function StickerPreview({ id, color }: { id: StickerId; color: string }) {
