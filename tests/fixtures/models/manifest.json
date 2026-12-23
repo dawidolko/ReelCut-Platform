@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "runtime": { "entry": "runtime.js", "files": [{ "path": "runtime.js", "bytes": 2600 }] },
+  "models": [
+    { "id": "stand-in-speech", "job": "speech", "folder": "speech", "name": "Stand-in", "licence": "MIT", "files": [{ "path": "weights.bin", "bytes": 4096 }] },
+    { "id": "stand-in-person", "job": "person", "folder": "person", "name": "Stand-in", "licence": "MIT", "files": [{ "path": "weights.bin", "bytes": 4096 }] }
+  ]
+}
