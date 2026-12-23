@@ -120,7 +120,7 @@ export function Stage({ onFiles }: { onFiles: () => void }) {
           {lines.y !== null && <i className="guide" style={{ top: lines.y, left: 0, right: 0, height: 1 }} />}
           {box && clip && (
             <div className="hold" role="group" tabIndex={0} aria-label={`${say('selectedOn')}: ${clip.text?.text || session.media(clip)?.name || (clip.sticker ? say(`x_${clip.sticker}`) : '')}`} style={{ width: box.width, height: box.height, transform: `translate(${box.x - box.width / 2}px, ${box.y - box.height / 2}px) rotate(${box.rotation}deg)` }} onPointerDown={(e) => drag(e, clip, 'move')} onKeyDown={nudge}>
-              {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => <i key={corner} className={`grab ${corner}`} title={say('resize')} onPointerDown={(e) => drag(e, clip, 'scale')} />)}
+              {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => <i key={corner} className={`grab at-${corner}`} title={say('resize')} onPointerDown={(e) => drag(e, clip, 'scale')} />)}
               <i className={`grab spin-h${box.y - box.height / 2 < 34 ? ' under' : ''}`} title={say('turn')} onPointerDown={(e) => drag(e, clip, 'rotate')}><Icon name="rotate" size={14} /></i>
             </div>
           )}

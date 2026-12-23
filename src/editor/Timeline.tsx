@@ -12,7 +12,7 @@ import type { Asset } from './engine/assets';
 import { useSession, useTime, type Session } from './session';
 import type { Key } from './strings';
 
-const HEIGHT: Record<Track['kind'], number> = { video: 64, overlay: 48, text: 34, voice: 44, music: 44 };
+const HEIGHT: Record<Track['kind'], number> = { video: 62, overlay: 46, text: 33, voice: 42, music: 42 };
 const TRACK_ICON: Record<Track['kind'], IconName> = { video: 'media', overlay: 'image', text: 'text', voice: 'mic', music: 'music' };
 const ORDER: Record<Track['kind'], number> = { text: 0, overlay: 1, video: 2, voice: 3, music: 4 };
 const STEPS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];

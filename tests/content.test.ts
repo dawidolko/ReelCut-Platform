@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { SITE_COPY } from '../src/content/site.ts';
-import { JOBS } from '../src/content/jobs.ts';
+import { JOBS, RELATED } from '../src/content/jobs.ts';
 import { JOB_IDS, JOB_ROUTES } from '../src/content/routes.ts';
 
 test('titles and descriptions fit a search result and are unique', () => {
@@ -19,8 +19,21 @@ test('titles and descriptions fit a search result and are unique', () => {
 test('every job has its own address and a share picture in both languages', () => {
   const slugs = JOB_IDS.flatMap((id) => Object.values(JOB_ROUTES[id].slug));
   assert.equal(new Set(slugs).size, slugs.length);
-  for (const card of ['home', 'editor', ...JOB_IDS]) {
-    for (const locale of ['en', 'pl']) assert.ok(existsSync(`public/og/${card}-${locale}.jpg`), `${card}-${locale}`);
+  for (const locale of ['en', 'pl']) {
+    for (const card of ['home', 'editor', ...JOB_IDS]) assert.ok(existsSync(`public/og/${card}-${locale}.jpg`), `${card}-${locale}`);
+    for (const shot of ['home', ...JOB_IDS]) assert.ok(existsSync(`public/shots/${shot}-${locale}.webp`), `${shot}-${locale}`);
+  }
+});
+
+test('both languages say the same amount, and related pages exist', () => {
+  for (const id of JOB_IDS) {
+    const [en, pl] = [JOBS.en[id], JOBS.pl[id]];
+    for (const part of ['steps', 'sections', 'faq'] as const) assert.equal(en[part].length, pl[part].length, `${id} ${part}`);
+    assert.equal(en.table.rows.length, pl.table.rows.length, id);
+    assert.ok(en.table.rows.every((row) => row.length === en.table.head.length), id);
+    assert.ok(RELATED[id].length >= 3 && !RELATED[id].includes(id), id);
+    // Every page is linked from at least one other page besides the menu.
+    assert.ok(Object.values(RELATED).some((list) => list.includes(id)), `${id} is an orphan`);
   }
 });
 

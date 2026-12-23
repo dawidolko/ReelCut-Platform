@@ -44,6 +44,8 @@ export class Player {
     }
     // A context waiting for permission would hang here, and the clock with it.
     await Promise.race([this.context.resume(), new Promise((resolve) => setTimeout(resolve, 300))]);
+    const time = this.now(project);
+    this.began = { clock: this.clock(), time };
     this.playing = true;
     this.rate = rate;
     this.restart(project);

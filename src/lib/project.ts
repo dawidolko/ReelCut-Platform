@@ -145,7 +145,8 @@ export function emptyProject(name = ''): Project {
     id: newId(),
     name,
     media: [],
-    tracks: [newTrack('video'), newTrack('overlay'), newTrack('text'), newTrack('voice'), newTrack('music')],
+    // Fixed ids: the page made ahead of time and the live one must agree.
+    tracks: (['video', 'overlay', 'text', 'voice', 'music'] as const).map((kind) => ({ ...newTrack(kind), id: kind })),
     clips: [],
     markers: [],
     format: { aspect: 'source', resolution: 1080, fps: 30, background: '#000000' },

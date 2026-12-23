@@ -125,9 +125,9 @@ function CaptionPanel() {
   const looks: [WordMotion, TextStyle][] = [['highlight', 'outline'], ['appear', 'title'], ['none', 'box'], ['highlight', 'marker'], ['type', 'plain'], ['none', 'shadow']];
   return (
     <>
-      <div className="row2">
+      <div className="row2 first">
         <Button icon="upload" onClick={() => file.current?.click()}>{say('importSubs')}</Button>
-        <Menu label={say('downloadIt')} align="end" className="b b-36" trigger={<><Icon name="download" />SRT, VTT</>} items={[{ label: 'SRT', icon: 'file', disabled: !lines.length, onPick: () => save('srt') }, { label: 'WebVTT', icon: 'file', disabled: !lines.length, onPick: () => save('vtt') }]} />
+        <Menu label={say('downloadIt')} align="end" className="b b-36" trigger={<><Icon name="download" />SRT</>} items={[{ label: 'SRT', icon: 'file', disabled: !lines.length, onPick: () => save('srt') }, { label: 'WebVTT', icon: 'file', disabled: !lines.length, onPick: () => save('vtt') }]} />
       </div>
       <input ref={file} type="file" accept=".srt,.vtt,text/vtt" hidden onChange={async (event) => {
         const chosen = event.target.files?.[0];

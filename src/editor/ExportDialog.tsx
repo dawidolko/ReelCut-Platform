@@ -92,7 +92,7 @@ export function ExportDialog({ open, onClose, queue, first }: { open: boolean; o
       if (!alive) return;
       const next = Object.fromEntries(list.map((f, i) => [f, found[i]])) as Record<VideoFormat, boolean>;
       setCan(next);
-      setCodec((now) => (next[now] ? now : (list.find((f) => next[f]) ?? now)));
+      setCodec((now) => (next[now] ? now : ((['h264', 'vp9', 'hevc', 'av1'] as const).find((f) => next[f]) ?? now)));
       const hasAac = await aacSupported();
       if (!alive) return;
       setAac(hasAac);
@@ -173,7 +173,7 @@ export function ExportDialog({ open, onClose, queue, first }: { open: boolean; o
                     </small>
                     {job.state === 'running' && <div className="bar" role="progressbar" aria-label={job.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(job.share * 100)}><i style={{ width: `${job.share * 100}%` }} /></div>}
                   </div>
-                  {job.result && <Button look="main" size={32} icon="download" onClick={() => download(job.result!.blob, `${job.name}.${job.result!.extension}`)}>{say('downloadIt')}</Button>}
+                  {job.result && <Button size={32} icon="download" onClick={() => download(job.result!.blob, `${job.name}.${job.result!.extension}`)}>{say('downloadIt')}</Button>}
                   {job.state === 'running' || job.state === 'waiting' ? <Button size={32} onClick={() => queue.cancel(job)}>{say('cancel')}</Button> : <IconButton icon="close" label={`${say('remove')}: ${job.label}`} onClick={() => queue.drop(job)} />}
                 </li>
               ))}

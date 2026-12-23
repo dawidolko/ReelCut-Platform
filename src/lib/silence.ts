@@ -1,7 +1,7 @@
 /* Finding the quiet parts of a recording and cutting them out of the timeline. */
 import type { Clip, Project } from './project.ts';
 import { sourceAt } from './motion.ts';
-import { MIN_LENGTH, removeTime } from './timeline.ts';
+import { endOf, MIN_LENGTH, removeTime } from './timeline.ts';
 
 export const WINDOW = 0.02;
 
@@ -59,5 +59,10 @@ export function silenceIn(clip: Clip, levels: Float32Array, settings: SilenceSet
 /** Cuts ranges out of the timeline, last one first so earlier times stay true. Music plays on. */
 export function cutSilence(project: Project, ranges: Range[]): Project {
   const tracks = project.tracks.filter((t) => t.kind !== 'music' && !t.locked).map((t) => t.id);
-  return [...ranges].sort((a, b) => b.from - a.from).reduce((next, range) => removeTime(next, range.from, range.to, tracks), project);
+  const isMusic = (clip: Clip) => project.tracks.some((t) => t.id === clip.trackId && t.kind === 'music');
+  const lastOf = (clips: Clip[]) => clips.filter((c) => !isMusic(c)).reduce((max, c) => Math.max(max, endOf(c)), 0);
+  const next = [...ranges].sort((a, b) => b.from - a.from).reduce((now, range) => removeTime(now, range.from, range.to, tracks), project);
+  // Music that stopped with the picture still does.
+  const [before, after] = [lastOf(project.clips), lastOf(next.clips)];
+  return { ...next, clips: next.clips.map((c) => (isMusic(c) && endOf(c) <= before + 1 && endOf(c) > after && after - c.start > 1 ? { ...c, length: after - c.start } : c)) };
 }
