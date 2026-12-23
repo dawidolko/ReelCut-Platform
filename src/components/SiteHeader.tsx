@@ -50,7 +50,7 @@ export function SiteHeader({ locale, altPath }: { locale: Locale; altPath: strin
           </a>
         </nav>
         <ThemeToggle toLight={t.toLight} toDark={t.toDark} />
-        <a href={editorPath(locale)} className="btn btn-lamp max-[379px]:hidden">
+        <a href={editorPath(locale)} className="btn btn-lamp whitespace-nowrap max-[379px]:hidden max-[430px]:!px-3 max-[430px]:!text-sm">
           {t.open}
         </a>
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="site-menu" className="btn w-11 !px-0 lg:hidden">
