@@ -143,9 +143,11 @@ function Suite() {
 
   /* Keyboard: the usual keys of an editing suite. */
   const onKey = useCallback((event: KeyboardEvent) => {
-    if (typing(event.target) || document.querySelector('dialog[open]')) return;
+    // React listens on the document too, so a key that a control has used arrives here as well, marked as handled.
+    if (event.defaultPrevented || typing(event.target) || document.querySelector('dialog[open]')) return;
     const command = event.ctrlKey || event.metaKey;
     const key = event.key.toLowerCase();
+    if (event.target instanceof HTMLElement && event.target.matches('input[type=range]') && /^(arrow|home|end|page)/.test(key)) return;
     const { fps } = session.project.format;
     const step = (by: number) => (session.pause(), session.seek(session.time + by));
     const run = (work: () => void) => (event.preventDefault(), work());
@@ -216,7 +218,6 @@ function Suite() {
 
   const other: Locale = locale === 'pl' ? 'en' : 'pl';
   const menu: MenuItem[] = [
-    ...(narrow ? [{ label: say('tidy'), icon: 'wand' as const, onPick: () => setDialog('tidy') }] : []),
     { label: say('projects'), icon: 'folder', onPick: () => setDialog('projects') },
     { label: say('newProject'), icon: 'plus', onPick: () => void fresh(false) },
     { label: say('openSample'), icon: 'media', onPick: () => void fresh(true) },
@@ -286,7 +287,7 @@ function Suite() {
         </section>
       ) : <Timeline phone={narrow} onEdit={() => narrow && setEdit(true)} />}
       {!narrow && <Resizer label={say('timelineSize')} onSize={setTall} />}
-      {narrow && <PhoneBar onPanel={openPanel} onEdit={() => setEdit(true)} />}
+      {narrow && <PhoneBar onPanel={openPanel} onEdit={() => setEdit(true)} onTidy={() => setDialog('tidy')} />}
 
       {narrow && (
         <>
@@ -360,7 +361,7 @@ function Transport({ narrow, onFull }: { narrow: boolean; onFull: () => void }) 
 }
 
 /** The bottom bar of the phone: tools, or what can be done with the selected clip. */
-function PhoneBar({ onPanel, onEdit }: { onPanel: (id: PanelId) => void; onEdit: () => void }) {
+function PhoneBar({ onPanel, onEdit, onTidy }: { onPanel: (id: PanelId) => void; onEdit: () => void; onTidy: () => void }) {
   const session = useSession();
   const { say, clips } = session;
   const one = clips.length === 1 ? clips[0] : null;
@@ -380,7 +381,7 @@ function PhoneBar({ onPanel, onEdit }: { onPanel: (id: PanelId) => void; onEdit:
           {item('eye', say('hide'), () => session.edit((p) => mapClips(p, session.selected, (c) => ({ ...c, enabled: !c.enabled }))))}
           {item('ripple', say('delete'), () => session.remove(true))}
         </>
-      ) : PANELS.map(({ id, icon }) => item(icon, say(id), () => onPanel(id)))}
+      ) : <>{item('wand', say('tidy'), onTidy)}{PANELS.map(({ id, icon }) => item(icon, say(id), () => onPanel(id)))}</>}
     </nav>
   );
 }

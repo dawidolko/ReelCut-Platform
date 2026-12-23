@@ -465,6 +465,8 @@ export class Session {
         this.assets.set(media.id, asset);
         await saveFile(media.id, file).catch(() => this.notify({ text: this.say('storageFull') }));
         this.edit((p) => ({ ...p, media: [...p.media, media] }));
+        // The first recording names a project that has no name of its own yet.
+        if (!this.project.clips.length && this.project.name === this.say('untitled') && file instanceof File) this.edit((p) => ({ ...p, name: name.replace(/\.[^.]+$/, '') }));
         if (place) this.addMedia(media, where);
         if (asset.quiet) this.notify({ text: this.say('tooLargeForSound') });
       } catch {

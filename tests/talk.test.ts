@@ -12,6 +12,7 @@ import { level, loudnessOf } from '../src/lib/loudness.ts';
 import { filesOf, modelFor, readManifest, sizeOf, stretchesOf, tidyHeard } from '../src/lib/models.ts';
 import { clipTimeOf, sourceAt } from '../src/lib/motion.ts';
 import { DEFAULT_TEXT, emptyProject, newClip, type Project, type Word } from '../src/lib/project.ts';
+import { cutRanges } from '../src/lib/silence.ts';
 import { edgesOf, gainCurve } from '../src/lib/sound.ts';
 import { split, totalLength } from '../src/lib/timeline.ts';
 import { Tracker, type Grey } from '../src/lib/track.ts';
@@ -270,4 +271,15 @@ test('a project file keeps the transcript and drops a damaged one', async () => 
   assert.equal(captionClips(next)[0].cues![0].text, 'Dzisiaj');
   const broken = { ...project, transcripts: { m: { ...project.transcripts.m, words: [{ id: 1 }] } } } as unknown as Project;
   assert.deepEqual((await open(broken)).transcripts, {});
+});
+
+test('cuts leave no holes: scraps too short to be a clip go with the cut', () => {
+  const next = cutRanges(talk(), [{ from: 0.04, to: 1 }, { from: 4, to: 5 }, { from: 5.05, to: 6 }, { from: 9, to: 9.95 }]);
+  const row = next.clips.filter((c) => c.trackId === 'video').sort((a, b) => a.start - b.start);
+  let at = 0;
+  for (const clip of row) {
+    near(clip.start, at);
+    at += clip.length;
+  }
+  near(at, 6);
 });

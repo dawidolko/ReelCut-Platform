@@ -56,12 +56,30 @@ export function silenceIn(clip: Clip, levels: Float32Array, settings: SilenceSet
   return detectSilence(seen, settings).map((range) => ({ from: clip.start + range.from, to: clip.start + range.to }));
 }
 
+/** Stretches widened over scraps too short to be a clip of their own, which would otherwise leave a hole in the film. */
+function wholePieces(project: Project, ranges: Range[]): Range[] {
+  const held = new Set(project.tracks.filter((t) => (t.kind === 'video' || t.kind === 'voice') && !t.locked).map((t) => t.id));
+  const clips = project.clips.filter((c) => held.has(c.trackId));
+  const out: Range[] = [];
+  for (const range of [...ranges].sort((a, b) => a.from - b.from)) {
+    let { from, to } = range;
+    for (const clip of clips) {
+      if (from > clip.start && from - clip.start < MIN_LENGTH) from = clip.start;
+      if (to < endOf(clip) && endOf(clip) - to < MIN_LENGTH) to = endOf(clip);
+    }
+    const last = out.at(-1);
+    if (last && from - last.to < MIN_LENGTH) last.to = Math.max(last.to, to);
+    else out.push({ from, to });
+  }
+  return out;
+}
+
 /** Cuts ranges out of the timeline, last one first so earlier times stay true. Music plays on. */
 export function cutRanges(project: Project, ranges: Range[]): Project {
   const tracks = project.tracks.filter((t) => t.kind !== 'music' && !t.locked).map((t) => t.id);
   const isMusic = (clip: Clip) => project.tracks.some((t) => t.id === clip.trackId && t.kind === 'music');
   const lastOf = (clips: Clip[]) => clips.filter((c) => !isMusic(c)).reduce((max, c) => Math.max(max, endOf(c)), 0);
-  const next = [...ranges].sort((a, b) => b.from - a.from).reduce((now, range) => removeTime(now, range.from, range.to, tracks), project);
+  const next = wholePieces(project, ranges).sort((a, b) => b.from - a.from).reduce((now, range) => removeTime(now, range.from, range.to, tracks), project);
   // Music that stopped with the picture still does.
   const [before, after] = [lastOf(project.clips), lastOf(next.clips)];
   return { ...next, clips: next.clips.map((c) => (isMusic(c) && endOf(c) <= before + 1 && endOf(c) > after && after - c.start > 1 ? { ...c, length: after - c.start } : c)) };
