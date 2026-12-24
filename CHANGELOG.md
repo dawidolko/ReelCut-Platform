@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 - 2026-12-24
 
 ### Added
 - Transcript panel: cut, correct, search and bring back words, marks for hesitations, repeats, empty phrases and pauses, speakers, SRT and VTT.
