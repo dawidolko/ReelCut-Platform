@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://reelcut.dawidolko.pl/"><img src="public/og/home-en.jpg" alt="ReelCut, an online video editor that keeps your files at home" width="100%"></a>
+  <a href="https://reelcut.dawidolko.pl/"><img src="docs/screenshots/banner.webp" alt="ReelCut: the editor with the transcript, the picture and the timeline of the sample project" width="100%"></a>
 </p>
 
 # ReelCut
