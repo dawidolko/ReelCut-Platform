@@ -11,7 +11,7 @@ import { addClip, endOf, mapClips } from '@/lib/timeline';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Button, Menu, Segments, Slider, Swatches, Switch } from '@/ui/ui';
 import { creditsPath } from '@/content/routes';
-import { SCENES, sampleMedia, sampleName } from './engine/sample';
+import { FILM, SCENES, sampleMedia, sampleName } from './engine/sample';
 import { CaptionPanel } from './Captions';
 import { HighlightPanel } from './Highlights';
 import { LookPreview, MediaPreview, StickerPreview, TextPreview } from './Previews';
@@ -88,6 +88,8 @@ function MediaPanel({ onFiles }: { onFiles: () => void }) {
         </ul>
       )}
       <h3>{say('tryScene')}</h3>
+      <SampleCards ids={FILM} />
+      <h3>{say('tryTalk')}</h3>
       <SampleCards ids={SCENES} />
       <p className="note">{say('sampleNote')} <a href={creditsPath(session.locale)}>{say('sampleFrom')}</a></p>
     </>
@@ -135,8 +137,8 @@ function SoundPanel({ onFiles }: { onFiles: () => void }) {
   return (
     <>
       <Button look="line" size={40} wide icon="plus" onClick={onFiles}>{say('import')}</Button>
-      <h3>{say('tryScene')}</h3>
-      <SampleCards ids={['music']} sound />
+      <h3>{say('tryMusic')}</h3>
+      <SampleCards ids={['score', 'music']} sound />
       <div className="group">
         <Switch label={say('duck')} on={project.duck > 0} onChange={(on) => session.edit((p) => ({ ...p, duck: on ? 12 : 0 }))} />
         {project.duck > 0 && <Slider label={say('duckBy')} value={project.duck} min={3} max={30} step={1} unit=" dB" onChange={(duck) => session.edit((p) => ({ ...p, duck }), 'duck')} />}
@@ -228,7 +230,7 @@ function TransitionPanel() {
       <div className="grid2">
         {KINDS.map((kind) => (
           <button key={kind} type="button" className={`shot tr-${kind}`} disabled={!seen.length} aria-pressed={now?.kind === kind} onClick={() => session.editClips((c) => ({ ...c, transition: { ...c.transition, kind } }))}>
-            <span className="shot-x" aria-hidden="true"><img src="/sample/talk.webp" alt="" width="256" height="144" /><img src="/sample/lift.webp" alt="" width="256" height="144" /></span>
+            <span className="shot-x" aria-hidden="true"><img src="/sample/dome.webp" alt="" width="256" height="144" /><img src="/sample/canal.webp" alt="" width="256" height="144" /></span>
             <span>{say(`k_${kind}`)}</span>
           </button>
         ))}
@@ -314,7 +316,7 @@ function FormatPanel() {
       <div className="grid2">
         {STARTERS.map((starter, i) => (
           <button key={starter.id} type="button" className="shot" onClick={() => apply(starter)}>
-            <span className={`shot-p a-${starter.aspect}`}><span style={{ backgroundImage: `url(/sample/${['talk', 'mirror', 'stars', 'lift', 'suits', 'talk'][i]}.webp)` }}>
+            <span className={`shot-p a-${starter.aspect}`}><span style={{ backgroundImage: `url(/sample/${['talk', 'canal', 'launch', 'hall', 'lab', 'talk'][i]}.webp)` }}>
               {starter.id === 'react' && <em style={{ backgroundImage: 'url(/sample/suits.webp)' }} />}
               {starter.texts.map((t) => <b key={t.key} className={`pv-${t.text.style}`} style={{ top: `${(t.values.y ?? 0.5) * 100}%` }}>{say(t.key)}</b>)}
             </span></span>

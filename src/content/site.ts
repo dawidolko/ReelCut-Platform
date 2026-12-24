@@ -10,6 +10,7 @@ export type SiteCopy = {
   hero: Record<'h1' | 'lead' | 'cta' | 'choose' | 'drop' | 'alt', string>;
   /** The film of the hero, which runs on the engine of the editor. */
   live: Record<'title' | 'words' | 'picture' | 'start' | 'hear' | 'hush' | 'play' | 'pause' | 'position' | 'cutAll' | 'reset' | 'back' | 'gone' | 'loading' | 'failed' | 'open' | 'credit' | 'sources', string>;
+  trailer: Record<'title' | 'body' | 'alt' | 'open' | 'credit', string>;
   way: { title: string; body: string; steps: [string, string][]; alt: string; pause: string; play: string };
   functions: { title: string; body: string; head: [string, string, string]; rows: [string, string, string][] };
   browsers: { meta: { title: string; description: string }; name: string; h1: string; lead: string; here: string; hereNote: string; checks: Record<'mp4' | 'webm' | 'aac' | 'colour' | 'screen' | 'faces' | 'offline', string>; yes: string; no: string; table: { title: string; head: string[]; rows: string[][] }; notes: [string, string][] };
@@ -44,6 +45,11 @@ const en: SiteCopy = {
     start: 'Play with sound', hear: 'Turn the sound on', hush: 'Turn the sound off', play: 'Play', pause: 'Pause', position: 'Position in the film',
     cutAll: 'Cut what is marked', reset: 'Put it all back', back: 'Bring back', gone: 'Cut out', loading: 'Loading the film', failed: 'The film could not start here.', open: 'Open this project in the editor',
     credit: 'A real interview about the Webb telescope, used as an example. NASA made the recording and has no part in ReelCut. Nobody in the recordings endorses it.', sources: 'Sources of the recordings',
+  },
+  trailer: {
+    title: 'A film trailer, cut in the same window', body: 'Nine shots of the open film Tears of Steel, an orchestra and a title. Every cut stands on the beat. Open the project, change the order, the titles or the music, and save your own version.',
+    alt: 'A trailer: rocket engines fire over a city, a scientist with a mechanical hand, a robot rises from an Amsterdam canal', open: 'Open the trailer in the editor',
+    credit: 'Film: Tears of Steel, (CC) Blender Foundation, mango.blender.org, CC BY 3.0. Music: Kevin MacLeod, A Mission, CC BY 4.0.',
   },
   way: {
     title: 'Three presses from a raw recording', body: 'You see each step and can undo it. Nothing is final until you export.',
@@ -141,6 +147,11 @@ const pl: SiteCopy = {
     start: 'Odtwórz z dźwiękiem', hear: 'Włącz dźwięk', hush: 'Wyłącz dźwięk', play: 'Odtwórz', pause: 'Zatrzymaj', position: 'Miejsce w filmie',
     cutAll: 'Wytnij zaznaczone', reset: 'Przywróć wszystko', back: 'Przywróć', gone: 'Wycięte', loading: 'Wczytuję film', failed: 'Film nie uruchomił się w tym miejscu.', open: 'Otwórz ten projekt w edytorze',
     credit: 'Prawdziwy wywiad o teleskopie Webba, po angielsku, użyty jako przykład. Nagrała go NASA, która nie ma związku z ReelCut. Nikt z osób na nagraniach nie poleca tego programu.', sources: 'Źródła nagrań',
+  },
+  trailer: {
+    title: 'Zwiastun filmu zmontowany w tym samym oknie', body: 'Dziewięć ujęć z otwartego filmu Tears of Steel, orkiestra i plansza z tytułem. Każde cięcie trafia w rytm. Otwórz projekt, zmień kolejność, napisy albo muzykę i zapisz własną wersję.',
+    alt: 'Zwiastun: silniki rakiet ruszają nad miastem, naukowiec z mechaniczną dłonią, robot wynurza się z kanału w Amsterdamie', open: 'Otwórz zwiastun w edytorze',
+    credit: 'Film: Tears of Steel, (CC) Blender Foundation, mango.blender.org, CC BY 3.0. Muzyka: Kevin MacLeod, A Mission, CC BY 4.0.',
   },
   way: {
     title: 'Trzy kliknięcia od surowego nagrania', body: 'Widzisz każdy krok i możesz go cofnąć. Nic nie jest ostateczne, dopóki nie wyeksportujesz.',

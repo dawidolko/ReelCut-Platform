@@ -1,6 +1,6 @@
 /* One page per job: what to do, the settings that matter, a table, answers, and a way into the editor in the right state. */
 import { JOBS, RELATED } from '@/content/jobs';
-import { editorLink, home, JOB_ROUTES, jobPath, SITE, UPDATED, type JobId } from '@/content/routes';
+import { editorLink, FILM_JOBS, home, JOB_ROUTES, jobPath, SITE, UPDATED, type JobId } from '@/content/routes';
 import { SITE_COPY } from '@/content/site';
 import type { Locale } from '@/lib/project';
 import { Icon } from '@/ui/Icon';
@@ -30,7 +30,7 @@ export function JobPage({ locale, id }: { locale: Locale; id: JobId }) {
           faqData(job.faq),
         ],
       }} />
-      <Hero locale={locale} crumb={job.name} title={job.h1} lead={job.lead} cta={<><a className="b b-52 b-main" href={open}>{job.action}</a><a className="b b-52 b-line" href={`${open}&sample=1`}>{w.sample}</a></>}>
+      <Hero locale={locale} crumb={job.name} title={job.h1} lead={job.lead} cta={<><a className="b b-52 b-main" href={open}>{job.action}</a><a className="b b-52 b-line" href={`${open}&sample=${FILM_JOBS.includes(id) ? 'film' : 1}`}>{w.sample}</a></>}>
         <picture><source media="(max-width: 700px)" srcSet={`/shots/${id}-${locale}-m.webp`} /><img className="job-shot" src={`/shots/${id}-${locale}.webp`} alt={job.alt} width="1200" height="750" fetchPriority="high" /></picture>
       </Hero>
       <section className="sect dark">

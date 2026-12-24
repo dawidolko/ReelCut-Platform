@@ -21,6 +21,7 @@ import { Grader } from './engine/gl';
 import { facesSupported, reframe, type Spot } from './engine/reframe';
 import { Player } from './engine/player';
 import { OPENS_AT, sampleBlob, sampleMedia, sampleProject } from './engine/sample';
+import { TRAILER_OPENS_AT, trailerProject } from './engine/trailer';
 import { listProjects, readFile, saveFile, saveProject } from './engine/store';
 import type { Note } from '@/ui/ui';
 import { speak, type Key } from './strings';
@@ -525,13 +526,13 @@ export class Session {
     this.draw();
     return this.fill(project.media).then(() => void cleanAll(project, this.assets).catch(() => undefined));
   }
-  async begin(sample: boolean, aspect?: Project['format']['aspect'], short = false) {
+  async begin(sample: boolean | 'film', aspect?: Project['format']['aspect'], short = false) {
     void loadFonts().then(this.draw);
     const last = sample ? undefined : (await listProjects().catch(() => []))[0]?.project;
     this.ready = true;
-    const opened = this.open(sample ? sampleProject(this.locale, aspect, short) : (last ?? emptyProject(this.say('untitled'))));
+    const opened = this.open(sample === 'film' ? trailerProject(this.locale, aspect) : sample ? sampleProject(this.locale, aspect, short) : (last ?? emptyProject(this.say('untitled'))));
     if (sample) {
-      this.seek(OPENS_AT);
+      this.seek(sample === 'film' ? TRAILER_OPENS_AT : OPENS_AT);
       this.untouched = true;
     }
     await opened;

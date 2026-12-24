@@ -11,7 +11,8 @@ import { totalLength } from '../src/lib/timeline.ts';
 import { cutsIn, cutWords, findMarks, longPauses, restoreCut, spokenWords } from '../src/lib/transcript.ts';
 
 registerHooks({ resolve: (name, context, next) => next(name.startsWith('@/') ? new URL(`../src/${name.slice(2)}.ts`, import.meta.url).href : name, context) });
-const { OPENS_AT, SCENES, TALK, sampleProject } = await import('../src/editor/engine/sample.ts');
+const { FILM, OPENS_AT, SCENES, TALK, sampleMedia, sampleProject } = await import('../src/editor/engine/sample.ts');
+const { TITLE_AT, TRAILER_LENGTH, trailerProject } = await import('../src/editor/engine/trailer.ts');
 
 const near = (a: number, b: number, by = 0.05) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
@@ -76,14 +77,16 @@ test('the sample opens before anything moves on the picture, on the first words'
 });
 
 test('every recording has its files and a complete credit in both languages', () => {
-  const files = [...SCENES.flatMap((id) => [`${id}.mp4`, `${id}.webm`, `${id}.webp`]), 'music.mp3', 'ground.webp', 'film.webp', 'film-m.webp'];
+  const files = [...[...SCENES, ...FILM].flatMap((id) => [`${id}.mp4`, `${id}.webm`, `${id}.webp`]), 'music.mp3', 'score.mp3', 'ground.webp', 'film.webp', 'film-m.webp'];
   assert.deepEqual(readdirSync('public/sample').sort(), files.sort());
   const size = (id: string) => statSync(`public/sample/${id}`).size;
   for (const type of ['mp4', 'webm']) assert.ok(['talk', 'stars', 'suits', 'lift'].reduce((sum, id) => sum + size(`${id}.${type}`), 0) < 4_000_000, type);
-  for (const id of [...SCENES, 'music']) assert.ok(SOURCES.some((s) => s.files.split(', ').includes(id)), id);
+  for (const type of ['mp4', 'webm']) assert.ok(FILM.reduce((sum, id) => sum + size(`${id}.${type}`), 0) < 9_000_000, type);
+  for (const id of [...SCENES, ...FILM, 'music', 'score']) assert.ok(SOURCES.some((s) => s.files.split(', ').includes(id)), id);
   for (const source of SOURCES) {
-    assert.match(source.url, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
-    assert.match(source.licence, /^Public domain/);
+    // Either nobody has to be named, or the page names them and links to the terms.
+    if (/^CC BY/.test(source.licence)) assert.match(source.terms ?? '', /^https:\/\/creativecommons\.org\/licenses\/by\//);
+    else assert.match(source.licence, /^Public domain/);
     for (const part of [source.shows, source.changes]) assert.ok(part.en && part.pl, source.title);
   }
   for (const { meta } of Object.values(CREDITS)) {
@@ -92,4 +95,29 @@ test('every recording has its files and a complete credit in both languages', ()
   }
   assert.ok(!JSON.stringify([SOURCES, CREDITS]).includes('—'));
   assert.ok(existsSync('src/app/(en)/credits/page.tsx') && existsSync('src/app/(pl)/pl/zrodla/page.tsx'));
+});
+
+test('the trailer is cut on the beat, without holes, inside its shots, and carries no sound of the film', () => {
+  for (const aspect of ['wide', 'square', 'vertical'] as const) {
+    const project = trailerProject('pl', aspect);
+    const shots = project.clips.filter((c) => c.trackId === 'video');
+    assert.deepEqual(shots.map((c) => c.mediaId), FILM.map((id) => `sample-${id}`));
+    let end = 0;
+    for (const shot of shots) {
+      near(shot.start, end, 0.001);
+      assert.equal((shot.start * 2) % 1, 0, shot.id);
+      assert.equal(shot.volume, 0, shot.id);
+      assert.ok(shot.from + shot.length <= sampleMedia(shot.mediaId!.slice(7), 'pl').duration + 0.001, shot.id);
+      end = shot.start + shot.length;
+      // The frame is never wider than the picture in it.
+      const frame = frameSize(project);
+      const box = clipBox(shot, 0, frame, project.media.find((m) => m.id === shot.mediaId)!);
+      assert.ok(box.x - box.width / 2 <= 1 && box.x + box.width / 2 >= frame.width - 1, `${aspect} ${shot.id}`);
+    }
+    near(end, TITLE_AT, 0.001);
+    near(totalLength(project), TRAILER_LENGTH, 0.001);
+    const titles = project.clips.filter((c) => c.kind === 'text');
+    assert.equal(new Set(titles.map((c) => c.trackId)).size, titles.length, 'both lines are seen at once');
+    assert.ok(titles.every((c) => project.tracks.some((t) => t.id === c.trackId)));
+  }
 });

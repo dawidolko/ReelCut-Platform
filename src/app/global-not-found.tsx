@@ -24,7 +24,7 @@ export default function GlobalNotFound() {
       </head>
       <body>
         <main id="main-content" className="last missing">
-          <img src="/shots/frame-mirror.webp" alt="" width="1280" height="720" />
+          <img src="/shots/frame-launch.webp" alt="" width="1280" height="534" />
           <div className="wrap">
             <div>
               <a href="/" className="nav-logo"><Logo /></a>

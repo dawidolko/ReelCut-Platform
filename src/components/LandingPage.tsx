@@ -18,7 +18,7 @@ import { Start } from './Start';
 const SIZES: Record<string, [number, number]> = { subtitles: [1280, 720], clips: [540, 960], greenscreen: [1280, 720] };
 
 /** The functions a frame of the film can show, large; every other one is in the index under them. */
-const TILES: [JobId, string][] = [['subtitles', 'frame-lift'], ['clips', 'tall-2'], ['words', 'frame-talk'], ['greenscreen', 'green-before'], ['crop', 'frame-suits'], ['trim', 'frame-stars']];
+const TILES: [JobId, string][] = [['subtitles', 'frame-lift'], ['clips', 'tall-2'], ['words', 'frame-talk'], ['greenscreen', 'green-before'], ['crop', 'frame-dome'], ['trim', 'frame-canal']];
 
 /** The words of the interview as they stand before the film has loaded. */
 function Said() {
@@ -49,6 +49,14 @@ export function LandingPage({ locale }: { locale: Locale }) {
         <Live locale={locale} t={t.live} words={<Said />} />
         <div className="film-n"><p>{t.live.credit}</p><p><a href={editorLink(locale, 'sample=1&tool=transcript')}>{t.live.open}</a><a href={creditsPath(locale)}>{t.live.sources}</a></p></div>
       </Hero>
+
+      <section className="sect dark trailer">
+        <div className="wrap">
+          <div className="sect-h"><h2>{t.trailer.title}</h2><p>{t.trailer.body}</p></div>
+          <Loop name={`trailer-${locale}`} alt={t.trailer.alt} pause={t.way.pause} play={t.way.play} size={[1280, 534]} sound={t.live} />
+          <div className="film-n"><p>{t.trailer.credit}</p><p><a href={editorLink(locale, 'sample=film')}>{t.trailer.open}</a><a href={creditsPath(locale)}>{t.live.sources}</a></p></div>
+        </div>
+      </section>
 
       <section id="tools" className="sect dark">
         <div className="wrap">
@@ -137,7 +145,7 @@ export function Last({ locale, href, label }: { locale: Locale; href: string; la
   const t = SITE_COPY[locale];
   return (
     <section className="last dark">
-      <img src="/shots/frame-mirror.webp" alt="" width="1280" height="720" loading="lazy" />
+      <img src="/shots/frame-launch.webp" alt="" width="1280" height="534" loading="lazy" />
       <div className="wrap"><div><h2>{t.last.title}</h2><p>{t.last.body}</p><a className="b b-52 b-main" href={href}>{label ?? t.hero.cta}<Icon name="arrow" /></a></div></div>
     </section>
   );

@@ -38,6 +38,8 @@ export const JOB_ROUTES: Record<JobId, { open: string; slug: Record<Locale, stri
 
 export const home = (locale: Locale) => (locale === 'pl' ? '/pl/' : '/');
 export const editorPath = (locale: Locale) => (locale === 'pl' ? '/pl/edytor/' : '/editor/');
+/** Jobs about the picture are shown and tried on the trailer, jobs about speech and sound on the interview. */
+export const FILM_JOBS: readonly JobId[] = ['trim', 'merge', 'speed', 'crop', 'rotate', 'compress', 'gif'];
 export const jobPath = (locale: Locale, id: JobId) => `${home(locale)}${JOB_ROUTES[id].slug[locale]}/`;
 export const browsersPath = (locale: Locale) => (locale === 'pl' ? '/pl/przegladarki/' : '/browsers/');
 export const creditsPath = (locale: Locale) => (locale === 'pl' ? '/pl/zrodla/' : '/credits/');

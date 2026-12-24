@@ -1,5 +1,5 @@
 /*
- * The sample project: a real interview with an astrophysicist, real shots of the telescope they talk about, and a real piano.
+ * The first sample project (the second, a film trailer, is in trailer.ts and shares the files listed here): a real interview with an astrophysicist, real shots of the telescope they talk about, and a real piano.
  * Sources and licences are in src/content/credits.ts. The words are exactly what is said, with the times they are said at.
  * The presenter stands on a plain ground of our own and never on a real place, because she was not there.
  */
@@ -9,6 +9,8 @@ import { captionsFromWords } from '@/lib/captions';
 import { captionWords } from '@/lib/transcript';
 
 export const SCENES = ['talk', 'stars', 'suits', 'lift', 'mirror', 'presenter'] as const;
+/** Shots of the open film Tears of Steel, in the order the trailer uses them. */
+export const FILM = ['engines', 'launch', 'eye', 'lab', 'dome', 'canal', 'arm', 'tower', 'hall'] as const;
 
 const FILES: Record<string, { duration: number; width: number; height: number; name: Record<Locale, string> }> = {
   talk: { duration: 29.9, width: 1280, height: 720, name: { en: 'Interview', pl: 'Wywiad' } },
@@ -19,6 +21,16 @@ const FILES: Record<string, { duration: number; width: number; height: number; n
   presenter: { duration: 5, width: 640, height: 654, name: { en: 'Presenter on green', pl: 'Prezenterka na zielonym tle' } },
   ground: { duration: 0, width: 1280, height: 720, name: { en: 'Plain yellow ground', pl: 'Gładkie żółte tło' } },
   music: { duration: 40, width: 0, height: 0, name: { en: 'Gymnopédie No. 1, piano', pl: 'Gymnopedia nr 1, fortepian' } },
+  engines: { duration: 4.375, width: 1280, height: 534, name: { en: 'Engines firing', pl: 'Start silników' } },
+  launch: { duration: 2.5, width: 1280, height: 534, name: { en: 'Launch over the city', pl: 'Start nad miastem' } },
+  eye: { duration: 4.2083, width: 1280, height: 534, name: { en: 'The mechanical eye', pl: 'Mechaniczne oko' } },
+  lab: { duration: 3.75, width: 1280, height: 534, name: { en: 'Lab, sparks', pl: 'Laboratorium' } },
+  dome: { duration: 6.7083, width: 1280, height: 534, name: { en: 'Dome of light', pl: 'Kopuła światła' } },
+  canal: { duration: 6.9166, width: 1280, height: 534, name: { en: 'Robot on the canal', pl: 'Robot nad kanałem' } },
+  arm: { duration: 5, width: 1280, height: 534, name: { en: 'Mechanical hand', pl: 'Mechaniczna dłoń' } },
+  tower: { duration: 2.4166, width: 1280, height: 534, name: { en: 'Machine on the tower', pl: 'Maszyna na wieży' } },
+  hall: { duration: 5.4166, width: 1280, height: 534, name: { en: 'They are inside', pl: 'Są w środku' } },
+  score: { duration: 26, width: 0, height: 0, name: { en: 'A Mission, orchestra', pl: 'A Mission, orkiestra' } },
 };
 /** Projects saved with the first sample keep opening: each old scene has a new one in its place. */
 const BEFORE: Record<string, string> = { sea: 'stars', peaks: 'mirror', cup: 'suits', rain: 'lift', boat: 'presenter', voice: 'talk', waves: 'music' };
@@ -41,7 +53,7 @@ export const TALK: Transcript = {
 
 /** Safari and most phones take H.264; browsers built without it get VP9. */
 export function sceneUrl(id: string): string {
-  if (id === 'music') return '/sample/music.mp3';
+  if (!FILES[id].width) return `/sample/${id}.mp3`;
   if (id === 'ground') return '/sample/ground.webp';
   const h264 = document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"');
   return `/sample/${id}.${h264 ? 'mp4' : 'webm'}`;

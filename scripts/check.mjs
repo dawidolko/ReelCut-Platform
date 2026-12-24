@@ -112,7 +112,7 @@ for (const codec of ['mp4', 'webm']) {
   check(`${codec}: only the files of the short film are loaded`, files.size === 4 && [...files].every((f) => f.endsWith(codec)), [...files]);
   if (!phone) {
     check(`${codec}: it is silent until somebody asks`, !(await home.evaluate(() => Boolean(window.ear))));
-    await home.getByRole('button', { name: 'Turn the sound on' }).click();
+    await home.locator('.film').getByRole('button', { name: 'Turn the sound on' }).click();
     await home.waitForTimeout(1500);
   }
   const loud = await home.evaluate(async () => {
@@ -138,6 +138,25 @@ for (const codec of ['mp4', 'webm']) {
   await home.screenshot({ path: join(OUT, `${width}-home-${codec}.png`) });
   check(`${codec}: no errors on the home page`, !wrong.length, wrong);
   await context.close();
+}
+
+/* The trailer: heard on request on the home page, and a project of its own in the editor. */
+{
+  const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' });
+  const home = await context.newPage();
+  await home.goto(`${BASE}/`);
+  await home.locator('.trailer').scrollIntoViewIfNeeded();
+  await home.locator('.trailer .film-snd').click();
+  await home.waitForTimeout(2500);
+  const film = await home.locator('.trailer video').evaluate((node) => ({ muted: node.muted, playing: !node.paused, at: node.currentTime, seconds: Math.round(node.duration) }));
+  check('the trailer is heard after a press', !film.muted && film.playing && film.at > 0.5 && film.at < 4 && film.seconds === 24, film);
+  await context.close();
+  const page = await open('?sample=film&format=vertical');
+  await loaded(page);
+  check('the trailer opens in the editor', (await length(page)) === 24 && (await page.locator('.clip.k-video').count()) === 9);
+  await shot(page, 'trailer');
+  check('no errors in the trailer', !page.errors.length, page.errors);
+  await page.context().close();
 }
 
 /* 1. No model files: the editor says so and takes the words from the user. */

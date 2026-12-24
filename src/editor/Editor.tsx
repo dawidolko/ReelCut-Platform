@@ -49,7 +49,7 @@ export function Editor({ locale }: { locale: Locale }) {
     void (async () => {
       // A recording dropped on another page starts a project of its own.
       const waiting = wanted.has('tidy') ? await takeInbox() : [];
-      await session.begin(wanted.has('sample'), aspect === 'vertical' || aspect === 'square' || aspect === 'portrait' ? aspect : undefined);
+      await session.begin(wanted.get('sample') === 'film' ? 'film' : wanted.has('sample'), aspect === 'vertical' || aspect === 'square' || aspect === 'portrait' ? aspect : undefined);
       if (waiting.length) {
         await session.open(emptyProject(waiting[0].name.replace(/\.[^.]+$/, '')));
         await session.addFiles(waiting);
@@ -116,9 +116,9 @@ function Suite() {
       /* Private mode: the choice lasts until the page is closed. */
     }
   };
-  const fresh = async (sample: boolean) => {
+  const fresh = async (sample: boolean | 'film') => {
     await session.save();
-    if (sample) await session.begin(true);
+    if (sample) await session.begin(sample);
     else await session.open(emptyProject(say('untitled')));
   };
   const pack = () => {
@@ -221,6 +221,7 @@ function Suite() {
     { label: say('projects'), icon: 'folder', onPick: () => setDialog('projects') },
     { label: say('newProject'), icon: 'plus', onPick: () => void fresh(false) },
     { label: say('openSample'), icon: 'media', onPick: () => void fresh(true) },
+    { label: say('openTrailer'), icon: 'media', onPick: () => void fresh('film') },
     { label: say('openFile'), icon: 'upload', onPick: () => projectFile.current?.click() },
     { label: say('saveFile'), icon: 'download', onPick: pack, disabled: !project.clips.length },
     'line',

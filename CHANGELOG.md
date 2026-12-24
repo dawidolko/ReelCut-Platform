@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.0 - 2026-12-24
+
+### Added
+- A second sample project: a film trailer. Nine shots of the open film Tears of Steel by the Blender Foundation (CC BY 3.0), cut on the beat to an orchestra by Kevin MacLeod (CC BY 4.0), with a title. It opens from the home page, the empty editor and the menu, and its shots and music can be added to any project.
+- The home page shows the finished trailer, saved by the editor itself, and lets it be heard.
+
+### Changed
+- Guides about the picture (trim, merge, speed, crop, rotate, compress, GIF) are shown and tried on the trailer. Guides about speech and sound stay with the interview.
+- The page with the sources names the makers of the film and of the music, links to their licences and says what was changed.
+
 ## 2.2.0 - 2026-12-24
 
 ### Changed

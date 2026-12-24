@@ -201,6 +201,9 @@ button.fw.gone:hover { background: var(--control-2); color: var(--text); text-de
 .loop video.seen { opacity: 1; }
 .loop .b { position: absolute; right: 12px; bottom: 12px; background: #fff; color: #0c0d0f; }
 .loop .b:hover { background: var(--action); }
+.loop-film { aspect-ratio: 1280/534; background: #000; }
+.trailer { padding-bottom: 0; }
+.trailer .film-n p:first-child { max-width: 66ch; }
 
 .feat { padding-bottom: 0; }
 .feat-l { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 20px; }
@@ -422,6 +425,10 @@ tbody tr:hover { background: var(--page-2); }
   .way-s li::before { position: absolute; left: 0; top: 12px; font-size: 44px; }
   .loop { margin-inline: -16px; border-radius: 0; aspect-ratio: 1; }
   .loop img, .loop video { object-position: 34% 0; }
+  .loop-film { aspect-ratio: 1280/534; }
+  .loop-film .film-snd { right: 64px; top: auto; bottom: 10px; width: 44px; padding: 0; justify-content: center; }
+  .loop-film .film-snd span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .trailer .film-n { margin-inline: 0; }
   .feat { padding-bottom: 0; }
   .feat-clips { padding-bottom: 60px; }
   .feat-clips .pics { margin-inline: -10px; }
