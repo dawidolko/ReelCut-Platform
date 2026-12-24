@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.2.0 - 2026-12-24
+
+### Changed
+- The site takes the slanted cut of the logo as its sign: the first screen of every page is cut into a light and a black field, headings are set in a wide, heavy typeface, and light sections alternate with black ones.
+- Functions on the home page stand in a mosaic of large frames of the sample film, each with its name on it and a link to its guide. Below it is an index of all seventeen tools, and the page ends with a photograph, a clear button and a black footer.
+- The navigation has a black strip on top with facts, language and theme, a link to the browsers page and one strong button.
+- The editor reads as a desktop program: neutral graphite panels with clear edges, one row for a name, a slider and its value, a mark at the default value, the kind and length of the selected clip in the inspector, separators between groups of tools, and labels of at least 12 px.
+- The timeline has a finer ruler, faint lines through the tracks, the switch for picture or sound always in view, and clip names that stay readable when a long clip is scrolled.
+- The empty editor shows where to drop files and offers the sample project with its picture.
+- On a phone the timeline of a wide film gets more room.
+- All pictures of the editor, share cards, the banner and the film of three presses were taken again.
+
+### Fixed
+- The playhead no longer slides over the track names when the timeline is scrolled.
+- On a phone the window for editing a clip is no longer wider than the screen when a clip is selected.
+- The menu of the editor shows all its entries at once.
+- The text of the page for a missing address is no longer cut off on a phone.
+
 ## 2.1.0 - 2026-12-24
 
 ### Changed

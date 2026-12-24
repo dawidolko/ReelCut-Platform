@@ -101,7 +101,7 @@ One compositor draws the preview, the exported file, the GIF and stills. One sou
 | **WebGL** | Colour correction and chroma key. |
 | **WebCodecs**, **MediaRecorder**, **Web Audio**, **Canvas**, **IndexedDB** | Editing and export in the browser. |
 | **mp4-muxer**, **webm-muxer**, **gifenc** | MIT, loaded at export. |
-| Schibsted Grotesk | Self-hosted, SIL OFL (`public/fonts/LICENSE.txt`). |
+| Schibsted Grotesk, Mona Sans (wide cut) | Self-hosted, SIL OFL (`public/fonts/LICENSE.txt`). |
 
 ---
 
@@ -124,7 +124,7 @@ npm run verify     # typecheck, lint, tests and build, as CI does
 
 ## 🎨 Design
 
-A neutral graphite suite (`#1b1d21`, `#24272c`, `#2e3238`) with quiet clips, so that colour belongs to the pictures. One action colour, coral `#ff5a4f`. One typeface. Light and dark themes for the site and the editor.
+A neutral graphite suite (`#141518`, `#1d1f23`, `#2b2e34`) with quiet clips, so that colour belongs to the pictures. One action colour, coral `#ff5a4f`. The slanted cut of the logo divides the first screen of every page into a light and a black field. Schibsted Grotesk for text, the wide cut of Mona Sans for headings. Light and dark themes for the site and the editor.
 
 The home page starts with the film itself. Its words stand next to it, and a click on a word cuts it out of the picture and the sound.
 

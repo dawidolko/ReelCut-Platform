@@ -17,6 +17,7 @@ const BASE = process.env.BASE ?? 'http://localhost:3000';
 const what = process.argv[2];
 const only = process.argv[3];
 const work = join(tmpdir(), 'reelcut-shots');
+const WIDE = [['wide-latin', 'U+0000-00FF'], ['wide-latin-ext', 'U+0100-02BA']].map(([file, range]) => `@font-face{font-family:W;font-weight:700 900;src:url(${BASE}/fonts/${file}.woff2);unicode-range:${range}}`).join('');
 mkdirSync(work, { recursive: true });
 mkdirSync('public/shots', { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
@@ -76,7 +77,7 @@ const STATES = {
   subtitles: ['tool=captions', async (p) => { await p.locator('[role=group][aria-label] .shot').nth(CAPTION_STYLE_IDS.indexOf('plate')).click(); await seek(p, 16.9); }],
   greenscreen: ['', async (p) => { await seek(p, 34.6); await clip(p, 'video', 3); await tab(p, 1); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 9999)); }],
   rotate: ['', async (p) => { await seek(p, 24.4); await clip(p, 'video', 2); await p.locator('#inspector input[type=range]').nth(3).fill('-8'); await p.locator('#inspector input[type=range]').nth(2).fill('0.8'); }],
-  music: ['tool=sound', async (p) => { await seek(p, 18.6); await clip(p, 'music', 0); }],
+  music: ['tool=sound', async (p) => { await seek(p, 18.6); await clip(p, 'music', 0); await p.locator('.tl-body').evaluate((n) => n.scrollTo(0, 9999)); }],
   mute: ['', async (p) => { await seek(p, 9.4); await clip(p, 'video', 4); await tab(p, 3); await p.locator('#inspector .keyb').first().click(); await seek(p, 10); await p.locator('#inspector input[type=range]').first().fill('0.1'); await seek(p, 11.6); await p.locator('#inspector input[type=range]').first().fill('0.9'); await seek(p, 10.6); }],
   audio: ['tool=export&as=sound', async () => {}],
   compress: ['tool=export', async (p) => { await p.locator('dialog .cols .inp').fill('16'); }],
@@ -91,7 +92,7 @@ const frame = async (page, name, options) => {
   await webp(file, name, options);
 };
 /* Which part of the picture the narrow version shows: x, y, width in the 1800 px file, always 4:3. */
-const PART = { words: [80, 60, 1100], clips: [80, 60, 1180], noise: [80, 60, 900], trim: [620, 430, 920], merge: [0, 60, 1000], silence: [0, 60, 1240], speed: [900, 60, 900], crop: [80, 60, 1200], subtitles: [70, 60, 1240], greenscreen: [560, 60, 1240], rotate: [560, 60, 1240], music: [0, 560, 756], mute: [560, 40, 1240], audio: [420, 150, 960], compress: [420, 100, 960], gif: [420, 150, 960], record: [0, 60, 1100] };
+const PART = { words: [126, 81, 1100], clips: [126, 81, 1180], noise: [126, 81, 900], trim: [620, 430, 920], merge: [0, 81, 1000], silence: [0, 81, 1240], speed: [880, 81, 920], crop: [126, 81, 1200], subtitles: [126, 81, 1240], greenscreen: [560, 81, 1240], rotate: [560, 81, 1240], music: [0, 465, 880], mute: [560, 81, 1240], audio: [420, 150, 960], compress: [420, 100, 960], gif: [420, 150, 960], record: [0, 81, 1100] };
 
 /*
  * Share cards stand for the product, so nobody's face is on them: the same tools, on a shot of the stars, the lift or the mirror.
@@ -266,6 +267,8 @@ for (const locale of ['en', 'pl']) {
     if (locale === 'en' && what !== 'og') {
       await page.locator('.film-strip input').fill('2.8');
       await page.waitForTimeout(900);
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(500);
       await page.screenshot({ path: join(work, 'page.png') });
       await webp(join(work, 'page.png'), '../../docs/screenshots/home', { width: 1600 });
     }
@@ -278,18 +281,19 @@ for (const locale of ['en', 'pl']) {
     for (const [id, title] of cards) {
       if (id !== 'home') await cardShot(id, locale);
       const shot = readFileSync(join(work, `card-${id}-${locale}.png`)).toString('base64');
-      await page.setContent(`<base href="${BASE}/"><link rel="stylesheet" href="data:text/css,"><style>@font-face{font-family:S;font-weight:400 900;src:url(${BASE}/fonts/schibsted-latin.woff2);unicode-range:U+0000-00FF}@font-face{font-family:S;font-weight:400 900;src:url(${BASE}/fonts/schibsted-latin-ext.woff2);unicode-range:U+0100-02BA}
-        body{margin:0;width:1200px;height:630px;overflow:hidden;background:#fff;color:#16181c;font-family:S}h1{margin:0;position:absolute;left:56px;top:48px;width:760px;font-size:62px;line-height:1.04;letter-spacing:-.035em;font-weight:800}
-        img{position:absolute;left:56px;top:160px;width:1088px;border-radius:12px 12px 0 0;box-shadow:0 0 0 1px #16181c}svg{position:absolute;right:56px;top:46px}p{position:absolute;right:124px;top:52px;margin:0;font-size:34px;font-weight:800;letter-spacing:-.03em}</style>
-        <h1>${title}</h1><p>ReelCut</p><svg viewBox="0 0 32 32" width="56" height="56"><path d="M8 3h11.2L10.600 29H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#16181c"/><path d="M22.800 3H24a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-9.800Z" fill="#ff5a4f"/></svg><img src="data:image/png;base64,${shot}">`);
-      await page.evaluate(() => Promise.all([document.fonts.load('800 50px S', 'Aą'), document.images[0].decode()]));
+      await page.setContent(`<base href="${BASE}/"><style>${WIDE}
+        body{margin:0;width:1200px;height:630px;overflow:hidden;background:#f3f4f6;font-family:W}h1{margin:0;position:absolute;left:56px;top:44px;width:850px;color:#0b0c0e;font-size:54px;line-height:1.02;letter-spacing:-.03em;font-weight:900;text-wrap:balance}
+        i{position:absolute;inset:-10px -200px -10px 960px;background:#0b0c0e;border-left:26px solid #ff5a4f;transform:skewX(-18.3deg)}
+        img{position:absolute;left:56px;top:150px;width:1088px;border-radius:6px 6px 0 0;box-shadow:0 0 0 1px #2f3238}svg{position:absolute;right:56px;top:46px}</style>
+        <i></i><h1>${title}</h1><svg viewBox="0 0 32 32" width="64" height="64"><path d="M8 3h11.2L10.600 29H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#fff"/><path d="M22.800 3H24a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-9.800Z" fill="#ff5a4f"/></svg><img src="data:image/png;base64,${shot}">`);
+      await page.evaluate(() => Promise.all([document.fonts.load('900 50px W', 'Aą'), document.images[0].decode()]));
       if (id === 'home') await page.addStyleTag({ content: 'img { top: auto !important; bottom: 0 }' });
       // A title of two lines is set smaller and moves the picture down.
       await page.evaluate(() => {
         const [head] = document.getElementsByTagName('h1');
         if (head.offsetHeight < 90) return;
-        head.style.fontSize = '50px';
-        if (head.offsetHeight > 70) document.images[0].style.top = '188px';
+        head.style.fontSize = '46px';
+        if (head.offsetHeight > 70) document.images[0].style.top = '172px';
       });
       await page.screenshot({ path: `public/og/${id}-${locale}.jpg`, type: 'jpeg', quality: 82 });
     }
@@ -301,12 +305,12 @@ if (!what || what === 'readme') {
   execFileSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-i', 'public/shots/way-en.mp4', '-vf', 'fps=8,scale=760:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4', 'docs/screenshots/way.gif']);
   const page = await browser.newPage({ viewport: { width: 1600, height: 500 } });
   await page.goto(`${BASE}/robots.txt`);
-  const film = readFileSync('public/shots/look-editorial.webp').toString('base64');
-  await page.setContent(`<style>@font-face{font-family:S;font-weight:400 900;src:url(${BASE}/fonts/schibsted-latin.woff2)}
-    body{margin:0;width:1600px;height:500px;overflow:hidden;background:#fff;color:#16181c;font-family:S}img{position:absolute;right:0;top:0;height:500px}h1{position:absolute;left:176px;top:136px;margin:0;font-size:82px;line-height:1;letter-spacing:-.04em;font-weight:800}
-    p{position:absolute;left:80px;top:252px;width:540px;margin:0;font-size:33px;line-height:1.32}svg{position:absolute;left:78px;top:136px}</style>
-    <img src="data:image/webp;base64,${film}"><svg viewBox="0 0 32 32" width="84" height="84"><path d="M8 3h11.2L10.600 29H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#16181c"/><path d="M22.800 3H24a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-9.800Z" fill="#ff5a4f"/></svg><h1>ReelCut</h1><p>A video editor that cuts by words, tidies speech and adds captions, all in your browser.</p>`);
-  await page.evaluate(() => Promise.all([document.fonts.load('800 50px S'), document.images[0].decode()]));
+  const film = readFileSync('public/shots/frame-stars.webp').toString('base64');
+  await page.setContent(`<style>${WIDE}@font-face{font-family:S;font-weight:400 900;src:url(${BASE}/fonts/schibsted-latin.woff2)}
+    body{margin:0;width:1600px;height:500px;overflow:hidden;background:#f3f4f6;color:#0b0c0e}img{position:absolute;right:0;top:0;width:1060px;height:500px;object-fit:cover}i{position:absolute;inset:-10px auto -10px -300px;width:1010px;background:#f3f4f6;border-right:30px solid #ff5a4f;transform:skewX(-18.3deg)}
+    h1{position:absolute;left:76px;top:128px;margin:0;font:900 98px/1 W;letter-spacing:-.035em}p{position:absolute;left:80px;top:252px;width:500px;margin:0;font:500 30px/1.32 S}svg{position:absolute;left:78px;top:44px}</style>
+    <img src="data:image/webp;base64,${film}"><i></i><svg viewBox="0 0 32 32" width="64" height="64"><path d="M8 3h11.2L10.600 29H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#16181c"/><path d="M22.800 3H24a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-9.800Z" fill="#ff5a4f"/></svg><h1>ReelCut</h1><p>A video editor that cuts by words, tidies speech and adds captions, all in your browser.</p>`);
+  await page.evaluate(() => Promise.all([document.fonts.load('900 50px W'), document.fonts.load('500 30px S'), document.images[0].decode()]));
   await page.screenshot({ path: join(work, 'banner.png') });
   await webp(join(work, 'banner.png'), '../../docs/screenshots/banner');
 }
