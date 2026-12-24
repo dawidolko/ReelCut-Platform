@@ -15,11 +15,9 @@
 ![WCAG](https://img.shields.io/badge/WCAG%202.2-AA-16A34A?logo=accessibleicon&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-**[Live site](https://reelcut.dawidolko.pl/)** · **[Editor](https://reelcut.dawidolko.pl/editor/)** · [Screenshots](#️-screenshots) · [Getting started](#-getting-started)
+**[Live site](https://reelcut.dawidolko.pl/)** · **[Editor](https://reelcut.dawidolko.pl/editor/)** · [Screenshots](#screenshots) · [Getting started](#getting-started)
 
----
-
-## 🎯 Key Features
+## Features
 
 - **Edit by text**: delete words in the transcript and the picture and sound go with them; search, correct, bring back, name speakers. Hesitations, repeats, empty phrases and pauses are marked in Polish and English. The words come from pasted text, SRT or VTT. A speech model on the device is [prepared but not installed](docs/models.md).
 - **Make a clip** in one press: tidies the speech, reduces noise, levels to -14 LUFS, follows the action in a vertical frame and adds captions. Every step can be undone.
@@ -38,9 +36,7 @@
 - **On a phone**: a focused layout with a tool bar under the thumb and large handles.
 - **Seventeen guides** in English and Polish, each opening the editor in the right state, and a page that checks what your browser can do.
 
----
-
-## 🖼️ Screenshots
+## Screenshots
 
 [![A sample recording tidied into a vertical clip with captions](docs/screenshots/way.gif)](https://reelcut.dawidolko.pl/)
 
@@ -60,9 +56,7 @@
 | --- | --- |
 | ![The home page in the light theme](docs/screenshots/home.webp) | <img src="docs/screenshots/editor-phone.webp" alt="The phone layout of the editor" width="260"> |
 
----
-
-## 🧩 Architecture
+## Architecture
 
 | Path | Responsibility |
 | --- | --- |
@@ -90,9 +84,7 @@ One compositor draws the preview, the exported file, the GIF and stills. One sou
 - Speech is not recognised and a person is not cut out until model files are installed; face detection exists in few browsers.
 - Tested in Chromium. Safari and Firefox have not been tested for this version.
 
----
-
-## 🛠️ Technology Stack
+## Technology Stack
 
 | Technology | Role |
 | --- | --- |
@@ -103,9 +95,7 @@ One compositor draws the preview, the exported file, the GIF and stills. One sou
 | **mp4-muxer**, **webm-muxer**, **gifenc** | MIT, loaded at export. |
 | Schibsted Grotesk, Mona Sans (wide cut) | Self-hosted, SIL OFL (`public/fonts/LICENSE.txt`). |
 
----
-
-## 🚀 Getting Started
+## Getting Started
 
 Node.js 22.18 or newer (the tests run TypeScript directly).
 
@@ -120,17 +110,13 @@ npm test           # unit tests
 npm run verify     # typecheck, lint, tests and build, as CI does
 ```
 
----
-
-## 🎨 Design
+## Design
 
 A neutral graphite suite (`#141518`, `#1d1f23`, `#2b2e34`) with quiet clips, so that colour belongs to the pictures. One action colour, coral `#ff5a4f`. The slanted cut of the logo divides the first screen of every page into a light and a black field. Schibsted Grotesk for text, the wide cut of Mona Sans for headings. Light and dark themes for the site and the editor.
 
 The home page starts with the film itself. Its words stand next to it, and a click on a word cuts it out of the picture and the sound.
 
----
-
-## 🎞️ Sample recordings
+## Sample recordings
 
 Every recording in the sample project is real and in the public domain. What is said is transcribed word by word. Full credits with the changes made are on the page [Sources](https://reelcut.dawidolko.pl/credits/) and in `src/content/credits.ts`.
 
@@ -146,24 +132,22 @@ Every recording in the sample project is real and in the public domain. What is 
 
 NASA, ESA, CSA, STScI, Voice of America and Musopen have no part in this project, and nobody in the recordings endorses it.
 
----
-
-## ♿ Accessibility
+## Accessibility
 
 - Keyboard access to transport, clips, trim handles (arrow keys), picture handles and every tool.
 - The film on the home page starts without sound, has a pause button and does not start with `prefers-reduced-motion`.
 - The accessibility panel floats on the site and opens from the menu in the editor.
 
----
+## Support
 
-## 📄 License
+If ReelCut was useful to you, you can support further work through [GitHub Sponsors](https://github.com/sponsors/dawidolko) or [Buy Coffee](https://buycoffee.to/dawidolko).
 
-MIT © [Dawid Olko](https://dawidolko.pl)
+## License
 
----
+[MIT](LICENSE) © [Dawid Olko](https://dawidolko.pl).
 
-## 👨‍💻 Author
+## Author
 
-**Dawid Olko** · Fullstack / AI Developer
+**Dawid Olko**, Fullstack / AI Developer
 
-[Portfolio](https://olkodawid.dawidolko.pl) · [CV](https://cv.dawidolko.pl) · [LinkedIn](https://www.linkedin.com/in/dawidolko/) · [GitHub](https://github.com/dawidolko)
+[Website](https://dawidolko.pl) · [Portfolio](https://olkodawid.dawidolko.pl) · [CV](https://cv.dawidolko.pl) · [LinkedIn](https://www.linkedin.com/in/dawidolko/) · [GitHub](https://github.com/dawidolko)
