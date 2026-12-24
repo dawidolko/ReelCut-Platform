@@ -7,8 +7,9 @@ import { hasKey, removeKey, setKey, setValue, valueAt } from '@/lib/motion';
 import { beats } from '@/lib/audio';
 import { retext } from '@/lib/captions';
 import { applyLayout, type LayoutId } from '@/lib/layouts';
-import { clamp, fileSize, frameSize, NEUTRAL, newClip, newId, type Clip, type Ease, type Project, type Prop, type Resolution, type TextProps, type Wheel, type WordMotion } from '@/lib/project';
+import { clamp, fileSize, frameSize, NEUTRAL, newClip, newId, timecode, type Clip, type Ease, type Project, type Prop, type Resolution, type TextProps, type Wheel, type WordMotion } from '@/lib/project';
 import { addClip, mapClips, setSpeed } from '@/lib/timeline';
+import { Icon, type IconName } from '@/ui/Icon';
 import { Button, Field, IconButton, Segments, Select, Slider, Swatches, Switch } from '@/ui/ui';
 import { facesSupported, type Spot } from './engine/reframe';
 import { FONT_IDS } from './Captions';
@@ -19,6 +20,7 @@ import { useSession, useTime } from './session';
 import { clipName } from './Timeline';
 
 type Tab = 'picture' | 'colour' | 'speed' | 'sound' | 'text' | 'motion';
+const KIND_ICON: Record<Clip['kind'], IconName> = { video: 'media', image: 'image', audio: 'music', text: 'text', sticker: 'sticker' };
 const WORD_MOTIONS: WordMotion[] = ['none', 'appear', 'highlight', 'bar', 'fill', 'pop', 'underline', 'dim', 'single', 'type'];
 const EASE: Ease[] = ['linear', 'in', 'out', 'inOut', 'hold'];
 
@@ -33,7 +35,7 @@ export function Inspector() {
   const now = tabs.includes(tab) ? tab : tabs[0];
   return (
     <>
-      <p className="who">{clips.length > 1 ? `${clips.length} ${say('many')}` : clipName(session, clip)}</p>
+      <p className="who"><Icon name={clips.length > 1 ? 'copy' : KIND_ICON[clip.kind]} size={18} /><b>{clips.length > 1 ? `${clips.length} ${say('many')}` : clipName(session, clip)}</b>{clips.length === 1 && <span className="num">{timecode(clip.length)}</span>}</p>
       {tabs.length > 1 && <Segments label={say('edit')} tabs="inspector" value={now} onChange={setTab} options={tabs.map((value) => ({ value, label: say(value) }))} />}
       <div id="inspector" role={tabs.length > 1 ? 'tabpanel' : undefined} aria-label={say(now)} className="stack">
         {now === 'picture' && <><Transform clip={clip} /><Frame clip={clip} /></>}
@@ -107,7 +109,7 @@ function Frame({ clip }: { clip: Clip }) {
   return (
     <>
       <div className="group">
-        <span className="fld-l">{say('fit')}</span>
+        <h3>{say('fit')}</h3>
         <Segments label={say('fit')} value={clip.fit} onChange={(fit) => change({ fit })} options={[{ value: 'cover', label: say('cover') }, { value: 'contain', label: say('contain') }]} />
         <div className="row2">
           <Button size={32} icon="rotate" onClick={() => session.editClips((c) => setValue(c, 'rotation', ((valueAt(c, 'rotation', session.time - c.start) + 270) % 360) - 180, session.time - c.start))}>90°</Button>
@@ -289,7 +291,7 @@ function Sound({ clip }: { clip: Clip }) {
         <Easing clip={clip} />
       </div>
       <div className="group">
-        <span className="fld-l">{say('denoise')}</span>
+        <h3>{say('denoise')}</h3>
         {session.work?.name === 'cleaning' ? <WorkBar /> : <Segments label={say('denoise')} value={clip.clean} onChange={(clean) => void session.setClean(clean)} options={([0, 1, 2, 3] as const).map((value) => ({ value, label: say(`n_${value}`) }))} />}
         <p className="note">{say('denoiseNote')}</p>
         <Switch label={say('gate')} note={say('gateNote')} on={clip.gate !== null} onChange={(on) => change({ gate: on ? -44 : null }, 'gate')} />
@@ -338,12 +340,12 @@ function ProjectSettings(): ReactNode {
   const set = (values: Partial<typeof format>) => session.edit((p) => ({ ...p, format: { ...p.format, ...values } }), 'format');
   return (
     <div className="stack">
-      <p className="note">{say('nothing')}</p>
+      <div className="who-p"><p className="who"><Icon name="media" size={18} /><b>{say('wholeVideo')}</b></p><p className="note">{say('nothing')}</p></div>
       <div className="group">
         <h3>{say('format')}</h3>
         <Shapes />
-        <Select<Resolution> label={say('resolution')} value={format.resolution} options={[480, 720, 1080, 1440, 2160].map((value) => ({ value: value as Resolution, label: `${value}p${value === 2160 ? ' (4K)' : ''}` }))} onChange={(resolution) => set({ resolution })} />
-        <Select label={say('fps')} value={format.fps} options={([24, 25, 30, 50, 60] as const).map((value) => ({ value, label: String(value) }))} onChange={(fps) => set({ fps })} />
+        <div className="row2"><Select<Resolution> label={say('resolution')} value={format.resolution} options={[480, 720, 1080, 1440, 2160].map((value) => ({ value: value as Resolution, label: `${value}p${value === 2160 ? ' (4K)' : ''}` }))} onChange={(resolution) => set({ resolution })} />
+        <Select label={say('fps')} value={format.fps} options={([24, 25, 30, 50, 60] as const).map((value) => ({ value, label: String(value) }))} onChange={(fps) => set({ fps })} /></div>
         <Swatches label={say('background')} value={format.background} colors={['#000000', ...COLORS.slice(0, 7)]} custom={say('custom')} onChange={(background) => set({ background })} />
       </div>
       <div className="group">

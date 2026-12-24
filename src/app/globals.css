@@ -1,9 +1,10 @@
 /* Tokens, reset and shared text rules. Component styles live in src/ui/ui.css, page styles next to their pages. */
 @import './fonts.css';
 :root {
-  --ground: #1b1d21; --panel: #24272c; --control: #2e3238; --control-2: #393e46; --line: #363b42; --line-2: #6f7782;
-  --text: #e8eaed; --muted: #a5acb6; --well: #131417;
+  --ground: #141518; --panel: #1d1f23; --control: #2b2e34; --control-2: #3a3e46; --line: #2f3238; --line-2: #747c88;
+  --text: #eef0f2; --muted: #aeb4be; --well: #0b0c0d;
   --action: #ff5a4f; --action-2: #ff7369; --on-action: #1c0503; --link: #ff8a80; --focus: #ffffff;
+  --edge: transparent; --raised: #3a3e46;
   --video: #2bb3a3; --sound: #58b368; --caption: #ff6b5e; --image: #e86fa6; --music: #4c8dff;
   --danger: #ff8a80; --good: #6fcf80; --shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
   --page: #1a1c20; --page-2: #24272c; --chevron: #a5acb6;
@@ -15,8 +16,8 @@
   color-scheme: dark;
 }
 [data-theme='light'] {
-  --ground: #f4f5f7; --panel: #ffffff; --control: #eceef1; --control-2: #dfe2e7; --line: #dcdfe4; --line-2: #878e99;
-  --text: #16181c; --muted: #59606b; --well: #e3e5e9; --action-2: #ff7369; --link: #c02a21; --focus: #16181c;
+  --ground: #eef0f3; --panel: #ffffff; --control: #eceef1; --control-2: #d9dde3; --line: #d5d9df; --line-2: #878e99;
+  --text: #16181c; --muted: #59606b; --well: #d9dce1; --edge: #d5d9df; --raised: #ffffff; --action-2: #ff7369; --link: #c02a21; --focus: #16181c;
   --danger: #c02a21; --good: #1d7a35; --shadow: 0 12px 32px rgba(22, 24, 28, .16), 0 2px 6px rgba(22, 24, 28, .08);
   --page: #ffffff; --page-2: #f4f5f7; --chevron: #59606b;
   color-scheme: light;

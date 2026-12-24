@@ -10,7 +10,8 @@ import { Faq, faqData } from './Faq';
 import { Hero } from './Hero';
 import { Live } from './Live';
 import { Loop } from './Loop';
-import { JsonLd, Page } from './Page';
+import { JsonLd } from './JsonLd';
+import { Page } from './Page';
 import { Start } from './Start';
 
 /** Natural sizes of the pictures of each function, so the page never jumps. */

@@ -6,7 +6,7 @@ import '@/ui/ui.css';
 import './editor.css';
 import { takeInbox } from '@/lib/inbox';
 import { unpackProject, packProject } from '@/lib/archive';
-import { emptyProject, frameCode, timecode, type Locale } from '@/lib/project';
+import { emptyProject, frameCode, frameSize, timecode, type Locale } from '@/lib/project';
 
 import { isLocked, mapClips, moveClips, stepClip, totalLength } from '@/lib/timeline';
 import { editorPath, home } from '@/content/routes';
@@ -245,7 +245,7 @@ function Suite() {
   const words = narrow && session.panel === 'transcript';
   const [tall, setTall] = useState<number | null>(null);
   return (
-    <main className={`suite${narrow ? ' narrow' : ''}`} data-panel={session.panel ?? undefined} style={tall && !narrow ? { '--tl': `${tall}px` } as React.CSSProperties : undefined} onDragOver={(event) => event.dataTransfer.types.includes('Files') && (event.preventDefault(), setOver(true))} onDragLeave={(event) => event.currentTarget === event.target && setOver(false)} onDrop={(event) => {
+    <main className={`suite${narrow ? ' narrow' : ''}`} data-panel={session.panel ?? undefined} data-tall={frameSize(project).height > frameSize(project).width || undefined} style={tall && !narrow ? { '--tl': `${tall}px` } as React.CSSProperties : undefined} onDragOver={(event) => event.dataTransfer.types.includes('Files') && (event.preventDefault(), setOver(true))} onDragLeave={(event) => event.currentTarget === event.target && setOver(false)} onDrop={(event) => {
       event.preventDefault();
       setOver(false);
       if (event.dataTransfer.files.length) void session.addFiles(event.dataTransfer.files);
@@ -258,9 +258,10 @@ function Suite() {
         <a className="top-logo" href={home(locale)} aria-label={say('home')}><LogoMark size={28} /></a>
         <Menu label={say('menu')} className="b b-36 b-quiet" trigger={narrow ? <Icon name="menu" /> : <>{say('menu')}<Icon name="down" /></>} items={menu} />
         <input className="top-name" aria-label={say('projectName')} value={project.name} maxLength={80} onChange={(event) => session.edit((p) => ({ ...p, name: event.target.value }), 'name')} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} />
-        <span className="top-saved" role="status">{say(session.saved === 'yes' ? 'saved' : session.saved === 'busy' ? 'saving' : 'notSaved')}</span>
+        <span className="top-saved" role="status" data-state={session.saved}>{session.saved === 'yes' && <Icon name="check" size={16} />}{say(session.saved === 'yes' ? 'saved' : session.saved === 'busy' ? 'saving' : 'notSaved')}</span>
         <IconButton size={36} icon="undo" label={say('undo')} keys="Ctrl Z" disabled={!session.history.past.length} onClick={() => session.undo()} />
         <IconButton size={36} icon="redo" label={say('redo')} keys="Ctrl Shift Z" disabled={!session.history.future.length} onClick={() => session.redo()} />
+        {!narrow && <i className="vr" />}
         {!narrow && <Button size={36} icon="wand" onClick={() => setDialog('tidy')}>{say('tidy')}</Button>}
         <Button look="main" size={36} onClick={() => setDialog('export')}>{running ? <span className="num">{Math.round(running.share * 100)}%</span> : say('export')}</Button>
       </header>

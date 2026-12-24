@@ -257,9 +257,11 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
     <section className="tl" aria-label={say('timeline')}>
       <div className="tl-bar">
         <Button size={32} look="quiet" icon="split" onClick={() => session.split()} disabled={!total}>{say('split')}</Button>
+        <i className="vr" />
         <IconButton icon="trash" label={say('delete')} keys="Del" disabled={!selected.length} onClick={() => session.remove()} />
         <IconButton icon="ripple" label={say('ripple')} keys="Shift Del" disabled={!selected.length} onClick={() => session.remove(true)} />
         <IconButton icon="copy" label={say('duplicate')} keys="Ctrl D" disabled={!selected.length} onClick={() => session.duplicate()} />
+        <i className="vr" />
         <IconButton icon="marker" label={say('marker')} keys="M" onClick={() => session.addMarker()} />
         <IconButton icon="magnet" label={say('snapping')} keys="N" aria-pressed={session.snapping} onClick={() => session.set({ snapping: !session.snapping })} />
         {!phone && <IconButton icon="silence" label={say('silence')} aria-pressed={session.panel === 'silence'} onClick={() => session.set({ panel: 'silence' })} />}
@@ -269,12 +271,12 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
         {!phone && <IconButton icon="align" label={say('fitAll')} onClick={() => setZoom(null)} />}
       </div>
       <div className="tl-body" ref={scroller} onScroll={(event) => setLeft(event.currentTarget.scrollLeft)} style={{ '--head': `${head}px` } as CSSProperties} tabIndex={-1}>
-        <div className="tl-in" style={{ width: head + lane + PAD * 2 }}>
+        <div className="tl-in" style={{ width: head + lane + PAD * 2, '--zero': `${head + PAD}px`, '--mark': `${mark * scale}px` } as CSSProperties}>
+          <div className="tl-corner">
+            <Menu label={say('addTrack')} className="b b-icon b-32 b-quiet b-tight" trigger={<Icon name="plus" />} items={[...(['text', 'overlay', 'video', 'voice', 'music'] as const).map((kind) => ({ label: say(`t_${kind}`), icon: TRACK_ICON[kind], onPick: () => session.edit((p) => addTrack(p, kind).project) }))]} />
+            {!phone && <span className="num"><Clock fps={fps} /></span>}
+          </div>
           <div className="tl-ruler" onPointerDown={scrub}>
-            <div className="tl-corner">
-              <Menu label={say('addTrack')} className="b b-icon b-32 b-quiet b-tight" trigger={<Icon name="plus" />} items={[...(['text', 'overlay', 'video', 'voice', 'music'] as const).map((kind) => ({ label: say(`t_${kind}`), icon: TRACK_ICON[kind], onPick: () => session.edit((p) => addTrack(p, kind).project) }))]} />
-              {!phone && <span className="num"><Clock fps={fps} /></span>}
-            </div>
             {marks.map((t) => <span key={t} className="tick num" style={{ left: head + PAD + t * scale }}>{label(t)}</span>)}
             {project.range && <i className="range" style={{ left: head + PAD + project.range.from * scale, width: (Math.min(project.range.to, total) - project.range.from) * scale }} />}
             {project.markers.map((m) => <button key={m.id} type="button" className="flag" aria-label={`${say('marker')} ${frameCode(m.t, fps)}`} style={{ left: head + PAD + m.t * scale, color: m.color }} onPointerDown={(e) => e.stopPropagation()} onClick={() => session.seek(m.t)} />)}
@@ -291,13 +293,13 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
                   {!phone && <span className="tl-name">{trackName(track)}</span>}
                   {!phone && (
                     <span className="tl-sw">
-                      {seen && <TrackSwitch icon={track.hidden ? 'hidden' : 'eye'} label={`${say('hide')}: ${trackName(track)}`} on={track.hidden} onClick={() => toggle(track.id, 'hidden')} />}
-                      {sounding && <TrackSwitch icon={track.muted ? 'mute' : 'volume'} label={`${say('mute')}: ${trackName(track)}`} on={track.muted} onClick={() => toggle(track.id, 'muted')} />}
+                      {seen && <TrackSwitch main={track.kind !== 'video'} icon={track.hidden ? 'hidden' : 'eye'} label={`${say('hide')}: ${trackName(track)}`} on={track.hidden} onClick={() => toggle(track.id, 'hidden')} />}
+                      {sounding && <TrackSwitch main={track.kind !== 'overlay'} icon={track.muted ? 'mute' : 'volume'} label={`${say('mute')}: ${trackName(track)}`} on={track.muted} onClick={() => toggle(track.id, 'muted')} />}
                       <TrackSwitch text="S" label={`${say('solo')}: ${trackName(track)}`} on={track.solo} onClick={() => toggle(track.id, 'solo')} />
                       <TrackSwitch icon={track.locked ? 'lock' : 'unlock'} label={`${say('lock')}: ${trackName(track)}`} on={track.locked} onClick={() => toggle(track.id, 'locked')} />
                     </span>
                   )}
-                  <Menu label={`${say('more')}: ${trackName(track)}`} className="tl-more" trigger={<Icon name="more" size={16} />} items={[
+                  <Menu label={`${say('more')}: ${trackName(track)}`} className="tl-more" trigger={<Icon name={phone ? TRACK_ICON[track.kind] : 'more'} size={phone ? 20 : 16} />} items={[
                     ...(phone ? [
                       ...(seen ? [{ label: say('hide'), icon: 'hidden' as const, onPick: () => toggle(track.id, 'hidden') }] : []),
                       ...(sounding ? [{ label: say('mute'), icon: 'mute' as const, onPick: () => toggle(track.id, 'muted') }] : []),
@@ -309,6 +311,7 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
                   ]} />
                 </div>
                 <div className="tl-lane" data-track={track.id} onPointerDown={pressLane}>
+                  {track.kind === 'video' && session.ready && !session.loading && !project.clips.length && <p className="tl-note">{say('dropHere')}</p>}
                   {clips.map((clip) => {
                     const on = selected.includes(clip.id);
                     const width = Math.max(4, clip.length * scale);
@@ -338,6 +341,7 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
               </div>
             );
           })}
+          <div className="tl-rest" />
           {session.guide !== null && <i className="snapline" style={{ left: head + PAD + session.guide * scale }} />}
           <Playhead head={head + PAD} scale={scale} onPress={scrub} label={say('playhead')} />
           {marquee && <i className="marquee" style={marquee} />}
@@ -347,8 +351,8 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
   );
 }
 
-function TrackSwitch({ icon, text, label, on, onClick }: { icon?: IconName; text?: string; label: string; on: boolean; onClick: () => void }) {
-  return <button type="button" aria-label={label} title={label} aria-pressed={on} onClick={onClick}>{icon ? <Icon name={icon} size={16} /> : text}</button>;
+function TrackSwitch({ icon, text, label, on, main, onClick }: { icon?: IconName; text?: string; label: string; on: boolean; main?: boolean; onClick: () => void }) {
+  return <button type="button" className={`tl-t${main ? ' main' : ''}`} aria-label={label} title={label} aria-pressed={on} onClick={onClick}>{icon ? <Icon name={icon} size={16} /> : text}</button>;
 }
 
 function Clock({ fps }: { fps: number }) {

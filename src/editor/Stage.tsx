@@ -145,8 +145,8 @@ export function Stage({ onFiles, onTidy }: { onFiles: () => void; onTidy?: () =>
             <div>
               {onTidy && <Button look="main" size={44} icon="wand" onClick={onTidy}>{say('tidy')}</Button>}
               <Button size={44} icon="plus" onClick={onFiles}>{say('import')}</Button>
-              <Button size={44} onClick={() => void session.begin(true)}>{say('openSample')}</Button>
             </div>
+            <button type="button" className="blank-s" onClick={() => void session.begin(true)}><img src="/sample/stars.webp" alt="" width="512" height="288" /><b>{say('openSample')}</b><Icon name="arrow" /></button>
           </div>
         )}
         {session.loading > 0 && <p className="busy" role="status"><i className="spin" />{say('opening')}</p>}

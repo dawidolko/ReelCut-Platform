@@ -263,13 +263,13 @@ export function Slider({ label, value, min, max, step = 0.01, unit = '', scale =
   const zero = min < 0 && max > 0 ? share(reset ?? 0) : 0;
   const here = share(value);
   return (
-    <div className="sld">
+    <div className={`sld${label.length > 13 ? ' sld-2' : ''}`}>
       <span className="sld-l"><label htmlFor={id}>{label}</label></span>
       <span className="sld-r">
         <input className="val" type="text" inputMode="decimal" disabled={disabled} aria-label={`${label}${unit ? `, ${unit}` : ''}`} value={draft ?? `${shown}${unit}`} onFocus={(event) => (setDraft(shown), requestAnimationFrame(() => event.target.select()))} onChange={(event) => setDraft(event.target.value)} onBlur={commit} onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Enter') event.currentTarget.blur(); }} />
         {extra}
       </span>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} disabled={disabled} aria-valuetext={`${shown}${unit}`} style={{ '--a': `${Math.min(zero, here)}%`, '--b': `${Math.max(zero, here)}%` } as React.CSSProperties} onChange={(event) => onChange(Number(event.target.value))} onDoubleClick={() => reset !== undefined && onChange(reset)} />
+      <input id={id} type="range" min={min} max={max} step={step} value={value} disabled={disabled} aria-valuetext={`${shown}${unit}`} style={{ '--a': `${Math.min(zero, here)}%`, '--b': `${Math.max(zero, here)}%`, '--p': reset === undefined ? undefined : share(reset) / 100 } as React.CSSProperties} onChange={(event) => onChange(Number(event.target.value))} onDoubleClick={() => reset !== undefined && onChange(reset)} />
     </div>
   );
 }

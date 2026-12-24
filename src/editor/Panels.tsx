@@ -11,7 +11,7 @@ import { addClip, endOf, mapClips } from '@/lib/timeline';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Button, Menu, Segments, Slider, Swatches, Switch } from '@/ui/ui';
 import { creditsPath } from '@/content/routes';
-import { SCENES, sampleName } from './engine/sample';
+import { SCENES, sampleMedia, sampleName } from './engine/sample';
 import { CaptionPanel } from './Captions';
 import { HighlightPanel } from './Highlights';
 import { LookPreview, MediaPreview, StickerPreview, TextPreview } from './Previews';
@@ -49,8 +49,12 @@ function SampleCards({ ids, sound }: { ids: readonly string[]; sound?: boolean }
   return (
     <div className="grid2">
       {ids.map((id) => (
-        <button key={id} type="button" className="shot" onClick={() => void session.addSample(id, id === 'presenter' ? 'overlay' : undefined)}>
-          {sound ? <span className="shot-s"><Icon name="music" /></span> : <img src={`/sample/${id}.webp`} alt="" width="256" height="144" loading="lazy" />}
+        <button key={id} type="button" className="shot shot-one" title={sampleName(id, session.locale)} onClick={() => void session.addSample(id, id === 'presenter' ? 'overlay' : undefined)}>
+          <span className="shot-i">
+            {sound ? <span className="shot-s"><Icon name="music" size={28} /></span> : <img src={`/sample/${id}.webp`} alt="" width="256" height="144" loading="lazy" />}
+            <em className="num" aria-hidden="true">{timecode(sampleMedia(id, session.locale).duration).replace(/\.\d$/, '')}</em>
+            <i><Icon name="plus" size={18} /></i>
+          </span>
           <span>{sampleName(id, session.locale)}</span>
         </button>
       ))}
@@ -64,7 +68,7 @@ function MediaPanel({ onFiles }: { onFiles: () => void }) {
   const own = project.media.filter((m) => !m.sample);
   return (
     <>
-      <Button look="main" size={40} wide icon="plus" onClick={onFiles}>{say('import')}</Button>
+      <Button look="line" size={40} wide icon="plus" onClick={onFiles}>{say('import')}</Button>
       <p className="note">{say('dropNote')}</p>
       {own.length > 0 && (
         <ul className="files">
@@ -130,7 +134,7 @@ function SoundPanel({ onFiles }: { onFiles: () => void }) {
   const { project, say } = session;
   return (
     <>
-      <Button look="main" size={40} wide icon="plus" onClick={onFiles}>{say('import')}</Button>
+      <Button look="line" size={40} wide icon="plus" onClick={onFiles}>{say('import')}</Button>
       <h3>{say('tryScene')}</h3>
       <SampleCards ids={['music']} sound />
       <div className="group">

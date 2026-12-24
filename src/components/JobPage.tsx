@@ -7,7 +7,8 @@ import { Icon } from '@/ui/Icon';
 import { Faq, faqData } from './Faq';
 import { Hero } from './Hero';
 import { Last, Table } from './LandingPage';
-import { JsonLd, Page } from './Page';
+import { JsonLd } from './JsonLd';
+import { Page } from './Page';
 
 const WORDS = { en: { steps: 'Step by step', faq: 'Questions', related: 'Often done next', sample: 'Try it on the sample' }, pl: { steps: 'Krok po kroku', faq: 'Pytania', related: 'Co zwykle robi się potem', sample: 'Wypróbuj na przykładzie' } };
 

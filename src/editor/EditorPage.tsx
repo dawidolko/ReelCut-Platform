@@ -1,7 +1,7 @@
 /* The editor route in both languages: metadata and structured data around the client editor. */
 import { Editor } from './Editor';
 import { speak } from './strings';
-import { JsonLd } from '@/components/Page';
+import { JsonLd } from '@/components/JsonLd';
 import { SITE, editorPath } from '@/content/routes';
 import type { Locale } from '@/lib/project';
 import { pageMetadata } from '@/app/seo';

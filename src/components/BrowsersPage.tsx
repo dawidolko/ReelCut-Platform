@@ -4,7 +4,8 @@ import { SITE_COPY } from '@/content/site';
 import type { Locale } from '@/lib/project';
 import { Hero } from './Hero';
 import { Last, Table } from './LandingPage';
-import { JsonLd, Page } from './Page';
+import { JsonLd } from './JsonLd';
+import { Page } from './Page';
 import { ThisBrowser } from './ThisBrowser';
 
 export function BrowsersPage({ locale }: { locale: Locale }) {
