@@ -3,12 +3,12 @@ import type { Locale } from '../lib/project.ts';
 
 export const SITE = 'https://reelcut.dawidolko.pl';
 /** Date of the last change to the texts, for the sitemap. */
-export const UPDATED = '2026-12-23';
+export const UPDATED = '2026-12-24';
 
 export const JOB_GROUPS = {
-  cut: ['trim', 'merge', 'silence', 'speed'],
-  picture: ['crop', 'subtitles', 'greenscreen', 'rotate'],
-  sound: ['music', 'mute', 'audio'],
+  talk: ['words', 'clips', 'subtitles', 'silence'],
+  picture: ['trim', 'merge', 'speed', 'crop', 'rotate', 'greenscreen'],
+  sound: ['noise', 'music', 'mute', 'audio'],
   save: ['compress', 'gif', 'record'],
 } as const;
 export type GroupId = keyof typeof JOB_GROUPS;
@@ -17,6 +17,9 @@ export const JOB_IDS: JobId[] = Object.values(JOB_GROUPS).flat();
 
 /** `open` is the state the editor starts in when the page sends somebody there. */
 export const JOB_ROUTES: Record<JobId, { open: string; slug: Record<Locale, string> }> = {
+  words: { open: 'tool=transcript', slug: { en: 'edit-video-by-text', pl: 'montaz-filmu-przez-tekst' } },
+  clips: { open: 'tool=clips', slug: { en: 'make-shorts-from-long-video', pl: 'shorty-z-dlugiego-filmu' } },
+  noise: { open: 'tool=sound', slug: { en: 'remove-noise-from-video', pl: 'usun-szum-z-nagrania' } },
   trim: { open: 'tool=media', slug: { en: 'trim-video', pl: 'przytnij-film-online' } },
   merge: { open: 'tool=media', slug: { en: 'merge-videos', pl: 'polacz-filmy' } },
   silence: { open: 'tool=silence', slug: { en: 'remove-silence-from-video', pl: 'usun-cisze-z-filmu' } },
@@ -36,6 +39,7 @@ export const JOB_ROUTES: Record<JobId, { open: string; slug: Record<Locale, stri
 export const home = (locale: Locale) => (locale === 'pl' ? '/pl/' : '/');
 export const editorPath = (locale: Locale) => (locale === 'pl' ? '/pl/edytor/' : '/editor/');
 export const jobPath = (locale: Locale, id: JobId) => `${home(locale)}${JOB_ROUTES[id].slug[locale]}/`;
+export const browsersPath = (locale: Locale) => (locale === 'pl' ? '/pl/przegladarki/' : '/browsers/');
 export const editorLink = (locale: Locale, query = '') => `${editorPath(locale)}${query ? `?${query}` : ''}`;
 
 export function jobBySlug(locale: Locale, slug: string): JobId | undefined {

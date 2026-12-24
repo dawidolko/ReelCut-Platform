@@ -5,9 +5,14 @@ import type { GroupId, JobId } from './routes.ts';
 type Feature = { job: JobId; title: string; body: string; link: string; alt: string };
 export type SiteCopy = {
   meta: { title: string; description: string };
-  chrome: Record<'skip' | 'nav' | 'tools' | 'allTools' | 'phone' | 'privacy' | 'faq' | 'open' | 'openShort' | 'menu' | 'close' | 'toLight' | 'toDark' | 'footerLine' | 'product' | 'author' | 'code' | 'rights' | 'home' | 'theme' | 'language', string> & { other: { code: Locale; label: string }; support: { label: string; lead: string; install: string; newTab: string; hint: string; gh: string; bc: string } };
+  chrome: Record<'skip' | 'nav' | 'tools' | 'allTools' | 'phone' | 'privacy' | 'faq' | 'open' | 'openShort' | 'menu' | 'close' | 'toLight' | 'toDark' | 'footerLine' | 'product' | 'author' | 'code' | 'rights' | 'home' | 'theme' | 'browsers' | 'language', string> & { other: { code: Locale; label: string }; support: { label: string; lead: string; install: string; newTab: string; hint: string; gh: string; bc: string } };
   groups: Record<GroupId, string>;
-  hero: Record<'h1' | 'lead' | 'cta' | 'sample' | 'alt' | 'pause' | 'play', string>;
+  hero: Record<'h1' | 'lead' | 'cta' | 'choose' | 'drop' | 'alt', string>;
+  /** The editor running in the page. */
+  live: Record<'lead' | 'start' | 'open' | 'loading' | 'failed' | 'again', string>;
+  way: { title: string; body: string; steps: [string, string][]; alt: string; pause: string; play: string };
+  functions: { title: string; body: string; head: [string, string, string]; rows: [string, string, string][] };
+  browsers: { meta: { title: string; description: string }; name: string; h1: string; lead: string; here: string; hereNote: string; checks: Record<'mp4' | 'webm' | 'aac' | 'colour' | 'screen' | 'faces' | 'offline', string>; yes: string; no: string; table: { title: string; head: string[]; rows: string[][] }; notes: [string, string][] };
   tools: { title: string; body: string };
   features: Feature[];
   phone: { title: string; body: string; shots: [string, string][] };
@@ -20,24 +25,47 @@ export type SiteCopy = {
 const en: SiteCopy = {
   meta: {
     title: 'Online video editor with no upload, free | ReelCut',
-    description: 'Edit video in your browser: tracks, captions, green screen, music, silence removal, MP4 and GIF export. No account, no upload, no watermark.',
+    description: 'Drop a recording: ReelCut cuts the pauses, levels the sound, frames it for a phone and helps with captions. Free, in your browser, no upload.',
   },
   chrome: {
     skip: 'Skip to content', nav: 'Main navigation', tools: 'Tools', allTools: 'All tools', phone: 'On a phone', privacy: 'Privacy', faq: 'Questions', open: 'Open the editor', openShort: 'Editor', menu: 'Menu', close: 'Close', toLight: 'Switch to the light theme', toDark: 'Switch to the dark theme', theme: 'Theme', language: 'Language',
     other: { code: 'pl', label: 'Polski' },
     support: { label: 'Support', lead: 'Like it? Support development', install: 'Install app', newTab: '(opens in a new tab)', hint: 'On iPhone or iPad, tap Share, then Add to Home Screen.', gh: 'monthly or one-time', bc: 'one-time tip in PLN' },
-    footerLine: 'A video editor that works on your own device. Files are never sent anywhere.', product: 'Product', author: 'Author', code: 'Source code', rights: 'MIT licence.', home: 'Home',
+    browsers: 'Browsers', footerLine: 'A video editor that works on your own device. Files are never sent anywhere.', product: 'Product', author: 'Author', code: 'Source code', rights: 'MIT licence.', home: 'Home',
   },
-  groups: { cut: 'Cutting', picture: 'Picture', sound: 'Sound', save: 'Saving and recording' },
+  groups: { talk: 'Speech', picture: 'Cut and picture', sound: 'Sound', save: 'Saving and recording' },
   hero: {
-    h1: 'Online video editor that keeps your files at home',
-    lead: 'Cut, caption, colour and mix on a real timeline with several tracks. Everything runs in this browser, so a two gigabyte recording opens without a two gigabyte upload.',
-    cta: 'Open the editor', sample: 'Open the sample project', alt: 'The ReelCut editor playing a travel film with a title, captions, music and an overlay on separate tracks', pause: 'Pause the recording', play: 'Play the recording',
+    h1: 'Online video editor that starts from what is said',
+    lead: 'Choose a recording. ReelCut cuts the pauses, takes off noise, levels the sound and frames it for a phone, then puts everything on a real timeline. It works in this browser and the file stays with you.',
+    cta: 'Open the editor', choose: 'Choose a recording', drop: 'or drop it anywhere on this page', alt: 'The ReelCut editor with the words of a recording on the left, the picture in the middle and the timeline below',
+  },
+  live: { lead: 'This is the editor itself with a sample project. Click a word and press Delete, or cut everything that is marked. The voice is a computed stand-in, not a person.', start: 'Try it here', open: 'Open this project in the editor', loading: 'Starting the editor', failed: 'The editor could not start here.', again: 'Start again' },
+  way: {
+    title: 'Three presses from a raw recording', body: 'You see each step and can undo it. Nothing is final until you export.',
+    steps: [['Choose a recording', 'From your phone, camera or a meeting. It opens in place, whatever its size.'], ['Press "Do it"', 'Pauses, noise, loudness and the vertical frame are done at once. With the words pasted in or opened from subtitles, hesitations go too and captions appear.'], ['Export', 'An MP4 made on your device, with no watermark.']],
+    alt: 'A recording of the editor: a raw clip becomes a vertical film with captions', pause: 'Pause the recording', play: 'Play the recording',
+  },
+  functions: {
+    title: 'What is in it', body: 'Facts about this program only. The last column says where each function ends.',
+    head: ['Function', 'What it does', 'Where it ends'],
+    rows: [
+      ['Edit by text', 'Deleting a word cuts picture and sound together', 'The words come from you or from subtitles; a speech model is prepared but not installed'],
+      ['Tidying speech', 'Marks hesitations, repeats, empty phrases and pauses', 'Polish and English'],
+      ['Captions', '18 styles, accent on chosen words, SRT and VTT in and out', 'Your own styles are kept in this browser'],
+      ['Highlights', 'Finds clips of 6 to 95 seconds and exports several at once', 'Gives reasons, not a forecast'],
+      ['Vertical frame', 'Follows movement or a spot you point at, with keyframes to correct', 'Following faces works only where the browser can find them'],
+      ['Layouts', 'Two people above each other, or a screen with a face under it', 'From one recording'],
+      ['Sound', 'Noise reduction, gate, -14 LUFS, music lowered under speech, cuts on the beat', 'Steady noise only'],
+      ['Picture', 'Colour wheels, 11 looks, green screen, crop, speed ramps, keyframes', 'Needs WebGL'],
+      ['Timeline', 'Any number of tracks, snapping, transitions, markers, full undo', 'Long 4K projects need a strong computer'],
+      ['Recording', 'Screen, camera and voice over', 'Phones cannot record the screen from a web page'],
+      ['Export', 'MP4, WebM, GIF, PNG, M4A and WAV, up to 4K, in a queue', 'Formats depend on the browser'],
+    ],
   },
   tools: { title: 'What do you need to do?', body: 'Each page explains one job, with the settings that matter, and opens the editor ready for it.' },
   features: [
-    { job: 'subtitles', title: 'Captions that follow the voice', body: 'Open an SRT or VTT file, or paste the text and let ReelCut split it into timed lines. Each word can light up as it is spoken. Correct everything in one list, then change the style of all lines at once.', link: 'How to add subtitles', alt: 'The captions panel with styles and a list of timed lines next to the video' },
-    { job: 'silence', title: 'Pauses marked before they are cut', body: 'ReelCut measures the loudness of your recording and shows every pause in red. Move three sliders until only the dead air is marked, then remove it all in one step. Captions and overlays move along.', link: 'How to remove silence', alt: 'Pauses marked red on the voice track, with threshold and length settings' },
+    { job: 'subtitles', title: 'Captions with a look of their own', body: 'Eighteen styles, from a quiet film subtitle to one large word at a time. Words light up as they are spoken, a press accents the one that matters, and short words never hang at the end of a line. Save your own style for the next film.', link: 'How to add subtitles', alt: 'The captions panel with styles and a list of timed lines next to the video' },
+    { job: 'clips', title: 'Short clips out of a long talk', body: 'ReelCut looks for whole statements that stand on their own and tells you why it picked them: a question at the start, a number, livelier speech, a clean end. Play them, keep the good ones and export all of them as vertical files.', link: 'How to make short clips', alt: 'Suggested clips with their length and reasons next to the picture' },
     { job: 'greenscreen', title: 'A green screen without a studio program', body: 'Pick the colour behind your subject and it is gone, with a soft edge and the green cleaned off the outline. Put the result over any other clip, move it with the mouse and animate it with keyframes.', link: 'How to key out a background', alt: 'A toy boat filmed on green placed on top of a shot of the open sea' },
   ],
   phone: { title: 'The same project on a phone', body: 'Tools sit in a bar under your thumb, handles are large enough for a finger, and the preview fills the screen when you want to watch. It installs like an app and opens without a network connection.', shots: [['timeline', 'The phone layout with preview, timeline and tool bar'], ['captions', 'Editing captions in a sheet on a phone'], ['export', 'Export settings on a phone']] },
@@ -52,41 +80,84 @@ const en: SiteCopy = {
       ['Sound', 'M4A or WAV, up to 600 MB per source file', 'Larger files keep their picture, but their sound cannot be edited.'],
     ],
   },
+  browsers: {
+    meta: { title: 'Which browsers run ReelCut, checked here | ReelCut', description: 'What the ReelCut video editor can do in Chrome, Edge, Safari, Firefox and on phones, with a check of the browser you are using now.' },
+    name: 'Browsers', h1: 'What works in which browser', lead: 'ReelCut uses the video and sound tools that the browser already has. That is why it needs no upload, and also why the list of file types differs a little from one browser to another.',
+    here: 'This browser', hereNote: 'Checked on your device just now. The result is not sent anywhere.',
+    checks: { mp4: 'Saves MP4 with H.264', webm: 'Saves WebM with VP9', aac: 'Saves AAC sound', colour: 'Colour tools and green screen', screen: 'Records the screen', faces: 'Finds faces for the frame', offline: 'Works without a connection' }, yes: 'Yes', no: 'No',
+    table: {
+      title: 'Side by side', head: ['Function', 'Chrome and Edge', 'Safari', 'Firefox', 'Phones'],
+      rows: [
+        ['Editing, captions, cuts by text', 'Yes', 'From 16.4', 'Yes', 'Yes'],
+        ['Fast MP4 export', 'Yes', 'From 26, earlier in real time', 'From 130, codecs depend on the system', 'Chrome, Safari from 26'],
+        ['Sound in MP4', 'AAC, on Linux Opus', 'AAC from 26', 'Opus', 'As on a computer'],
+        ['HEVC files from an iPhone', 'Where the graphics card reads them', 'Yes', 'Rarely', 'On most new devices'],
+        ['Following a face', 'Rarely, on some systems', 'No', 'No', 'Chrome on Android'],
+        ['Screen recording', 'Yes', 'Yes', 'Yes', 'No'],
+        ['Installing as an app', 'Yes', 'Through Share or Add to Dock', 'No', 'Yes'],
+      ],
+    },
+    notes: [['When the fast encoder is missing', 'The film is then played once from start to end and recorded in real time as WebM. It takes as long as the film, and the tab has to stay in view.'], ['Private windows', 'Editing works, but the browser forgets the project when the window is closed. Save the project as a file before that.'], ['Memory', 'The finished file has to fit in the memory of the device. On a phone keep long films at 720p; on a computer 1080p is safe for tens of minutes.']],
+  },
   privacy: { title: 'Nothing is uploaded, and you can check', body: ['The site is a set of static files. There is no server that could receive a video, no account and no tracking script. Your project is kept in the storage of this browser; clearing the site data removes it.', 'To see for yourself, open the network panel of your browser while you edit, or switch off the connection after the page has loaded. The editor carries on.'] },
   faq: {
     title: 'Questions',
     items: [
       ['Is ReelCut really free?', 'Yes. There is no paid plan and no watermark. The code is open under the MIT licence, and people who like it can support the author.'],
-      ['Does it write captions from speech by itself?', 'No. That needs either a server or a very large download, and neither fits a tool that keeps files on your device. You can import SRT or VTT, or paste a text and have it timed.'],
+      ['Does it write captions from speech by itself?', 'Not on this site yet. The editor is ready for a speech model that runs on your own device, but its files are not published here. Until then paste the text or open SRT or VTT, and ReelCut lays the words over the sound.'],
+      ['Is my recording used to train anything?', 'No. It is never sent, so nobody but you has it. The suggestions are arithmetic on loudness and on the words you brought.'],
       ['Where are my projects?', 'In this browser, on this device. Save a project as a file to move it to another computer or to keep a backup.'],
       ['How large a file can I edit?', 'Video is read from the disk piece by piece, so several gigabytes can work. Sound is decoded into memory, which is why files over 600 MB lose their sound track in the editor.'],
       ['Which browser is best?', 'Current Chrome or Edge on a computer. Safari 16.4 and later can edit too; which formats it can save depends on its version, and the export window shows that.'],
     ],
   },
-  last: { title: 'Open it and drop a file in', body: 'Or start from the sample project and take it apart.' },
+  last: { title: 'Open it and drop a recording in', body: 'Free, without an account, and the file stays on your device.' },
 };
 
 const pl: SiteCopy = {
   meta: {
     title: 'Montaż filmów online bez wysyłania plików | ReelCut',
-    description: 'Darmowy edytor wideo w przeglądarce: ścieżki, napisy, zielone tło, muzyka, usuwanie ciszy, eksport MP4 i GIF. Bez konta i znaku wodnego.',
+    description: 'Upuść nagranie, a ReelCut wytnie pauzy, wyrówna dźwięk, wykadruje je na telefon i pomoże z napisami. Za darmo, w przeglądarce, bez wysyłania.',
   },
   chrome: {
     skip: 'Przejdź do treści', nav: 'Główna nawigacja', tools: 'Narzędzia', allTools: 'Wszystkie narzędzia', phone: 'Na telefonie', privacy: 'Prywatność', faq: 'Pytania', open: 'Otwórz edytor', openShort: 'Edytor', menu: 'Menu', close: 'Zamknij', toLight: 'Włącz jasny motyw', toDark: 'Włącz ciemny motyw', theme: 'Motyw', language: 'Język',
     other: { code: 'en', label: 'English' },
     support: { label: 'Wsparcie', lead: 'Podoba się? Wesprzyj rozwój', install: 'Zainstaluj aplikację', newTab: '(otwiera się w nowej karcie)', hint: 'Na iPhonie lub iPadzie wybierz Udostępnij, potem Do ekranu początkowego.', gh: 'co miesiąc lub raz', bc: 'jednorazowo w złotych' },
-    footerLine: 'Edytor wideo, który pracuje na Twoim urządzeniu. Pliki nigdzie nie są wysyłane.', product: 'Produkt', author: 'Autor', code: 'Kod źródłowy', rights: 'Licencja MIT.', home: 'Strona główna',
+    browsers: 'Przeglądarki', footerLine: 'Edytor wideo, który pracuje na Twoim urządzeniu. Pliki nigdzie nie są wysyłane.', product: 'Produkt', author: 'Autor', code: 'Kod źródłowy', rights: 'Licencja MIT.', home: 'Strona główna',
   },
-  groups: { cut: 'Cięcie', picture: 'Obraz', sound: 'Dźwięk', save: 'Zapis i nagrywanie' },
+  groups: { talk: 'Mowa', picture: 'Cięcie i obraz', sound: 'Dźwięk', save: 'Zapis i nagrywanie' },
   hero: {
-    h1: 'Montaż filmów online, a pliki zostają u Ciebie',
-    lead: 'Tnij, dodawaj napisy, poprawiaj kolor i miksuj dźwięk na prawdziwej osi czasu z wieloma ścieżkami. Wszystko działa w tej przeglądarce, więc nagranie o wadze dwóch gigabajtów otwiera się bez wysyłania dwóch gigabajtów.',
-    cta: 'Otwórz edytor', sample: 'Otwórz przykładowy projekt', alt: 'Edytor ReelCut odtwarza film z podróży; tytuł, napisy, muzyka i nakładka leżą na osobnych ścieżkach', pause: 'Zatrzymaj nagranie', play: 'Odtwórz nagranie',
+    h1: 'Montaż filmów online, który zaczyna się od słów',
+    lead: 'Wybierz nagranie. ReelCut wytnie pauzy, zmniejszy szum, wyrówna dźwięk i wykadruje obraz na telefon, a potem ułoży wszystko na prawdziwej osi czasu. Działa w tej przeglądarce, a plik zostaje u Ciebie.',
+    cta: 'Otwórz edytor', choose: 'Wybierz nagranie', drop: 'albo upuść je w dowolnym miejscu strony', alt: 'Edytor ReelCut: po lewej słowa z nagrania, w środku obraz, pod spodem oś czasu',
+  },
+  live: { lead: 'To jest sam edytor z przykładowym projektem. Kliknij słowo i naciśnij Delete albo wytnij wszystko, co zaznaczone. Głos jest wyliczony przez komputer i tylko zastępuje człowieka.', start: 'Wypróbuj tutaj', open: 'Otwórz ten projekt w edytorze', loading: 'Uruchamiam edytor', failed: 'Edytor nie uruchomił się w tym miejscu.', again: 'Zacznij od nowa' },
+  way: {
+    title: 'Trzy kliknięcia od surowego nagrania', body: 'Widzisz każdy krok i możesz go cofnąć. Nic nie jest ostateczne, dopóki nie wyeksportujesz.',
+    steps: [['Wybierz nagranie', 'Z telefonu, kamery albo ze spotkania. Otwiera się na miejscu, niezależnie od rozmiaru.'], ['Naciśnij „Zrób to”', 'Pauzy, szum, głośność i pionowy kadr załatwisz naraz. Gdy wkleisz tekst lub otworzysz napisy, znikną też zająknięcia, a w kadrze pojawią się napisy.'], ['Wyeksportuj', 'Plik MP4 powstaje na Twoim urządzeniu, bez znaku wodnego.']],
+    alt: 'Nagranie edytora: surowy klip staje się pionowym filmem z napisami', pause: 'Zatrzymaj nagranie', play: 'Odtwórz nagranie',
+  },
+  functions: {
+    title: 'Co jest w środku', body: 'Same fakty o tym programie. Ostatnia kolumna mówi, gdzie kończy się dana funkcja.',
+    head: ['Funkcja', 'Co robi', 'Gdzie się kończy'],
+    rows: [
+      ['Montaż przez tekst', 'Usunięcie słowa tnie razem obraz i dźwięk', 'Słowa pochodzą od Ciebie lub z napisów; model mowy jest przygotowany, ale nie zainstalowany'],
+      ['Porządki w mowie', 'Zaznacza zająknięcia, powtórzenia, wtrącenia i pauzy', 'Polski i angielski'],
+      ['Napisy', '18 stylów, wyróżnienie wybranych słów, odczyt i zapis SRT oraz VTT', 'Własne style zostają w tej przeglądarce'],
+      ['Fragmenty', 'Znajduje klipy od 6 do 95 sekund i zapisuje kilka naraz', 'Podaje powody, nie prognozę'],
+      ['Pionowy kadr', 'Idzie za ruchem albo wskazanym punktem, klatki kluczowe można poprawić', 'Śledzenie twarzy tylko tam, gdzie przeglądarka umie je znaleźć'],
+      ['Układy', 'Dwie osoby jedna nad drugą albo ekran z twarzą pod spodem', 'Z jednego nagrania'],
+      ['Dźwięk', 'Usuwanie szumu, bramka, -14 LUFS, muzyka cichsza pod głosem, cięcia w rytmie', 'Tylko stały szum'],
+      ['Obraz', 'Koła barw, 11 filtrów, zielone tło, kadrowanie, zmienne tempo, klatki kluczowe', 'Potrzebuje WebGL'],
+      ['Oś czasu', 'Dowolna liczba ścieżek, przyciąganie, przejścia, znaczniki, pełne cofanie', 'Długie projekty 4K potrzebują mocnego komputera'],
+      ['Nagrywanie', 'Ekran, kamera i lektor', 'Telefony nie pozwalają stronom nagrywać ekranu'],
+      ['Eksport', 'MP4, WebM, GIF, PNG, M4A i WAV, do 4K, w kolejce', 'Formaty zależą od przeglądarki'],
+    ],
   },
   tools: { title: 'Co chcesz zrobić?', body: 'Każda strona tłumaczy jedno zadanie, podaje ustawienia, które mają znaczenie, i otwiera edytor gotowy do pracy.' },
   features: [
-    { job: 'subtitles', title: 'Napisy, które idą za głosem', body: 'Otwórz plik SRT lub VTT albo wklej tekst, a ReelCut podzieli go na wiersze z czasami. Każde słowo może się podświetlać w chwili, gdy pada. Popraw wszystko na jednej liście i zmień styl wszystkich wierszy naraz.', link: 'Jak dodać napisy do filmu', alt: 'Panel napisów ze stylami i listą wierszy z czasami obok filmu' },
-    { job: 'silence', title: 'Pauzy widać, zanim znikną', body: 'ReelCut mierzy głośność nagrania i zaznacza każdą pauzę na czerwono. Ustaw trzy suwaki tak, by zaznaczona była tylko cisza, i usuń ją jednym ruchem. Napisy i nakładki przesuną się razem z obrazem.', link: 'Jak usunąć ciszę z nagrania', alt: 'Pauzy zaznaczone na czerwono na ścieżce głosu oraz ustawienia progu i długości' },
+    { job: 'subtitles', title: 'Napisy z własnym charakterem', body: 'Osiemnaście stylów, od spokojnego napisu filmowego po jedno duże słowo naraz. Słowa podświetlają się w chwili, gdy padają, jedno kliknięcie wyróżnia to najważniejsze, a krótkie spójniki nie wiszą na końcu wiersza. Własny styl zapiszesz na następny film.', link: 'Jak dodać napisy do filmu', alt: 'Panel napisów ze stylami i listą wierszy z czasami obok filmu' },
+    { job: 'clips', title: 'Krótkie klipy z długiej rozmowy', body: 'ReelCut szuka całych wypowiedzi, które bronią się same, i mówi, dlaczego je wybrał: pytanie na początku, liczba, żywsza mowa, czyste zakończenie. Odtwórz je, zostaw dobre i zapisz wszystkie jako pionowe pliki.', link: 'Jak zrobić krótkie klipy', alt: 'Proponowane fragmenty z długością i powodami obok obrazu' },
     { job: 'greenscreen', title: 'Zielone tło bez programu ze studia', body: 'Wskaż kolor za postacią, a zniknie, z miękką krawędzią i bez zielonej poświaty na konturze. Połóż wynik na innym ujęciu, przesuń go myszą i ożyw klatkami kluczowymi.', link: 'Jak usunąć zielone tło', alt: 'Zabawkowa łódka nagrana na zielonym tle nałożona na ujęcie otwartego morza' },
   ],
   phone: { title: 'Ten sam projekt na telefonie', body: 'Narzędzia leżą w pasku pod kciukiem, uchwyty mieszczą się pod palcem, a podgląd wypełnia ekran, gdy chcesz obejrzeć całość. ReelCut instaluje się jak aplikacja i otwiera się bez sieci.', shots: [['timeline', 'Układ na telefon: podgląd, oś czasu i pasek narzędzi'], ['captions', 'Poprawianie napisów w wysuwanym panelu na telefonie'], ['export', 'Ustawienia eksportu na telefonie']] },
@@ -101,18 +172,38 @@ const pl: SiteCopy = {
       ['Dźwięk', 'M4A lub WAV, do 600 MB na plik źródłowy', 'Większe pliki zachowują obraz, ale ich dźwięku nie da się montować.'],
     ],
   },
+  browsers: {
+    meta: { title: 'W jakiej przeglądarce działa ReelCut | ReelCut', description: 'Co edytor wideo ReelCut potrafi w Chrome, Edge, Safari, Firefoksie i na telefonie, razem ze sprawdzeniem przeglądarki, której teraz używasz.' },
+    name: 'Przeglądarki', h1: 'Co działa w której przeglądarce', lead: 'ReelCut korzysta z narzędzi do obrazu i dźwięku, które przeglądarka już ma. Dlatego nie musi niczego wysyłać i dlatego lista typów plików trochę się między przeglądarkami różni.',
+    here: 'Ta przeglądarka', hereNote: 'Sprawdzone przed chwilą na Twoim urządzeniu. Wynik nigdzie nie jest wysyłany.',
+    checks: { mp4: 'Zapisuje MP4 z H.264', webm: 'Zapisuje WebM z VP9', aac: 'Zapisuje dźwięk AAC', colour: 'Narzędzia koloru i zielone tło', screen: 'Nagrywa ekran', faces: 'Znajduje twarze do kadrowania', offline: 'Działa bez połączenia' }, yes: 'Tak', no: 'Nie',
+    table: {
+      title: 'Obok siebie', head: ['Funkcja', 'Chrome i Edge', 'Safari', 'Firefox', 'Telefony'],
+      rows: [
+        ['Montaż, napisy, cięcie przez tekst', 'Tak', 'Od 16.4', 'Tak', 'Tak'],
+        ['Szybki eksport MP4', 'Tak', 'Od 26, wcześniej w czasie rzeczywistym', 'Od 130, kodeki zależą od systemu', 'Chrome, Safari od 26'],
+        ['Dźwięk w MP4', 'AAC, w Linuksie Opus', 'AAC od 26', 'Opus', 'Jak na komputerze'],
+        ['Pliki HEVC z iPhone’a', 'Gdy czyta je karta graficzna', 'Tak', 'Rzadko', 'Na większości nowych urządzeń'],
+        ['Śledzenie twarzy', 'Rzadko, w części systemów', 'Nie', 'Nie', 'Chrome na Androidzie'],
+        ['Nagrywanie ekranu', 'Tak', 'Tak', 'Tak', 'Nie'],
+        ['Instalacja jako aplikacja', 'Tak', 'Przez Udostępnij lub Dodaj do Docka', 'Nie', 'Tak'],
+      ],
+    },
+    notes: [['Gdy nie ma szybkiego kodera', 'Film jest wtedy odtwarzany raz od początku do końca i nagrywany w czasie rzeczywistym jako WebM. Trwa to tyle, co sam film, a karta musi być widoczna.'], ['Okna prywatne', 'Montaż działa, ale po zamknięciu okna przeglądarka zapomina projekt. Wcześniej zapisz go do pliku.'], ['Pamięć', 'Gotowy plik musi zmieścić się w pamięci urządzenia. Na telefonie długie filmy zapisuj w 720p, a na komputerze 1080p jest bezpieczne przez kilkadziesiąt minut.']],
+  },
   privacy: { title: 'Nic nie jest wysyłane i możesz to sprawdzić', body: ['Strona to zestaw statycznych plików. Nie ma serwera, który mógłby odebrać film, nie ma konta ani skryptów śledzących. Projekt leży w pamięci tej przeglądarki, a wyczyszczenie danych strony go usuwa.', 'Chcesz się przekonać? Otwórz w przeglądarce panel sieci podczas montażu albo wyłącz internet po wczytaniu strony. Edytor działa dalej.'] },
   faq: {
     title: 'Pytania',
     items: [
       ['Czy ReelCut jest naprawdę darmowy?', 'Tak. Nie ma płatnego planu ani znaku wodnego. Kod jest otwarty na licencji MIT, a kto chce, może wesprzeć autora.'],
-      ['Czy sam zamieni mowę na napisy?', 'Nie. Wymaga to serwera albo bardzo dużego pobierania, a jedno i drugie nie pasuje do narzędzia, które trzyma pliki u Ciebie. Możesz wczytać SRT lub VTT albo wkleić tekst, który dostanie czasy.'],
+      ['Czy sam zamieni mowę na napisy?', 'Na tej stronie jeszcze nie. Edytor jest gotowy na model mowy działający na Twoim urządzeniu, ale jego plików tu nie ma. Na razie wklej tekst albo otwórz SRT lub VTT, a ReelCut rozłoży słowa na dźwięku.'],
+      ['Czy moje nagranie czegoś uczy?', 'Nie. Nigdzie nie jest wysyłane, więc ma je tylko Twoje urządzenie. Propozycje to zwykłe liczenie głośności i słów, które podasz.'],
       ['Gdzie są moje projekty?', 'W tej przeglądarce, na tym urządzeniu. Zapisz projekt do pliku, aby przenieść go na inny komputer albo mieć kopię.'],
       ['Jak duży plik mogę montować?', 'Wideo czytane jest z dysku po kawałku, więc kilka gigabajtów może działać. Dźwięk trafia w całości do pamięci, dlatego pliki powyżej 600 MB tracą w edytorze ścieżkę dźwiękową.'],
       ['Która przeglądarka jest najlepsza?', 'Aktualny Chrome lub Edge na komputerze. Safari od wersji 16.4 też montuje, a to, w jakich formatach zapisze plik, zależy od wersji i widać to w oknie eksportu.'],
     ],
   },
-  last: { title: 'Otwórz i upuść plik', body: 'Albo zacznij od przykładowego projektu i rozbierz go na części.' },
+  last: { title: 'Otwórz i upuść nagranie', body: 'Za darmo, bez konta, a plik zostaje na Twoim urządzeniu.' },
 };
 
 export const SITE_COPY: Record<Locale, SiteCopy> = { en, pl };

@@ -21,9 +21,10 @@ export type Job = {
 };
 
 export const RELATED: Record<JobId, JobId[]> = {
-  trim: ['merge', 'silence', 'compress'], merge: ['trim', 'music', 'subtitles'], silence: ['subtitles', 'trim', 'audio'], speed: ['trim', 'mute', 'gif'],
-  crop: ['subtitles', 'rotate', 'compress'], subtitles: ['crop', 'silence', 'greenscreen'], greenscreen: ['crop', 'subtitles', 'record'], rotate: ['crop', 'trim', 'compress'],
-  music: ['mute', 'audio', 'silence'], mute: ['music', 'audio', 'trim'], audio: ['mute', 'silence', 'music'], compress: ['trim', 'gif', 'crop'], gif: ['trim', 'speed', 'compress'], record: ['trim', 'silence', 'subtitles'],
+  words: ['subtitles', 'silence', 'clips'], clips: ['words', 'crop', 'subtitles'], noise: ['silence', 'music', 'words'],
+  trim: ['merge', 'silence', 'compress'], merge: ['trim', 'music', 'subtitles'], silence: ['words', 'noise', 'subtitles'], speed: ['trim', 'mute', 'gif'],
+  crop: ['clips', 'rotate', 'greenscreen'], subtitles: ['words', 'crop', 'clips'], greenscreen: ['crop', 'subtitles', 'record'], rotate: ['crop', 'trim', 'compress'],
+  music: ['noise', 'mute', 'audio'], mute: ['music', 'audio', 'trim'], audio: ['mute', 'silence', 'music'], compress: ['trim', 'gif', 'crop'], gif: ['trim', 'speed', 'compress'], record: ['words', 'silence', 'trim'],
 };
 
 export const JOBS: Record<Locale, Record<JobId, Job>> = { en: jobsEn, pl: jobsPl };

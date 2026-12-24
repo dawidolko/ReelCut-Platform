@@ -1,8 +1,8 @@
 # ReelCut
 
-> A free video editor that runs entirely in the browser: several tracks, captions, green screen, colour, music with ducking, silence removal, screen recording, and export to MP4, WebM, GIF, PNG, M4A or WAV. Files are never uploaded; the site has no backend and no account.
+> A free video editor that runs entirely in the browser: cutting by deleting words of a transcript, tidying of pauses and hesitations, captions in eighteen styles, vertical framing, clips from a long recording, noise reduction, green screen, colour, music with ducking, screen recording, and export to MP4, WebM, GIF, PNG, M4A or WAV. Files are never uploaded; the site has no backend and no account.
 
-Limits worth knowing: captions are typed, pasted or imported from SRT and VTT, not recognised from speech. Which video codecs can be saved depends on the browser. Sound of source files over 600 MB cannot be edited. A GIF is limited to 30 seconds.
+Limits worth knowing: the words of a transcript are pasted or imported from SRT and VTT. The editor has a place for a speech model that runs on the device, but the model files are not published on this site, so speech is not recognised here. Which video codecs can be saved depends on the browser. Sound of source files over 600 MB cannot be edited. A GIF is limited to 30 seconds.
 
 ## Editor
 
@@ -11,39 +11,47 @@ Limits worth knowing: captions are typed, pasted or imported from SRT and VTT, n
 
 ## Pages in English
 
-- [Home](https://reelcut.dawidolko.pl/): Edit video in your browser: tracks, captions, green screen, music, silence removal, MP4 and GIF export. No account, no upload, no watermark.
+- [Home](https://reelcut.dawidolko.pl/): Drop a recording: ReelCut cuts the pauses, levels the sound, frames it for a phone and helps with captions. Free, in your browser, no upload.
+- [Edit video by its text](https://reelcut.dawidolko.pl/edit-video-by-text/): The words of the recording stand next to the picture. Select a sentence, press Delete, and the film closes over the gap. Hesitations, repeats and long pauses are marked, so they can go in one step.
+- [Make short clips from a long video](https://reelcut.dawidolko.pl/make-shorts-from-long-video/): A podcast or a lecture holds several short films. ReelCut looks for whole statements of the length you want, says why it picked each of them, and exports the ones you keep.
+- [Add subtitles to video](https://reelcut.dawidolko.pl/add-subtitles-to-video/): Many people watch with the sound off. Open a subtitle file or paste what is said, correct the timing on one list and burn the text into the picture.
+- [Remove silence from video](https://reelcut.dawidolko.pl/remove-silence-from-video/): A ten minute talk often holds two minutes of nothing. ReelCut finds those gaps by loudness, shows them, and cuts them when you agree.
 - [Trim video online](https://reelcut.dawidolko.pl/trim-video/): See the pictures and the sound together, pull the edge of the clip to the exact frame, and save only the part worth keeping.
 - [Merge videos online](https://reelcut.dawidolko.pl/merge-videos/): Put clips from a phone, a camera and a screen recording in one row and save them as a single file, whatever their size or frame rate.
-- [Remove silence from video](https://reelcut.dawidolko.pl/remove-silence-from-video/): A ten minute talk often holds two minutes of nothing. ReelCut finds those gaps by loudness, shows them, and cuts them when you agree.
 - [Change video speed online](https://reelcut.dawidolko.pl/change-video-speed/): Rush through the boring part, slow down the moment that matters, or let the speed change smoothly within one clip.
 - [Crop video to 9:16](https://reelcut.dawidolko.pl/crop-video-to-9-16/): Choose the vertical frame, place your subject in it, and let the picture follow when the subject moves.
-- [Add subtitles to video](https://reelcut.dawidolko.pl/add-subtitles-to-video/): Many people watch with the sound off. Open a subtitle file or paste what is said, correct the timing on one list and burn the text into the picture.
-- [Green screen video editor](https://reelcut.dawidolko.pl/green-screen-video/): Pick the colour behind your subject, clean the edge and put the subject over any footage you like.
 - [Rotate video online](https://reelcut.dawidolko.pl/rotate-video/): Turn a clip that was filmed sideways, straighten a tilted horizon by a degree or two, or mirror the picture.
+- [Green screen video editor](https://reelcut.dawidolko.pl/green-screen-video/): Pick the colour behind your subject, clean the edge and put the subject over any footage you like.
+- [Remove noise from a recording](https://reelcut.dawidolko.pl/remove-noise-from-video/): A fan, a fridge, the hiss of a laptop microphone: ReelCut learns the noise from the quietest moments of the recording and takes it off the rest.
 - [Add music to video](https://reelcut.dawidolko.pl/add-music-to-video/): Put a track under your film, trim it to the length, fade the ends, and let it step back whenever somebody speaks.
 - [Mute video online](https://reelcut.dawidolko.pl/mute-video/): Take the sound off a whole recording, silence one sentence, or quiet the noise between words.
 - [Extract audio from video](https://reelcut.dawidolko.pl/extract-audio-from-video/): Get the sound out of a lecture, an interview or a concert recording, whole or in part, without sending the video anywhere.
 - [Compress video online](https://reelcut.dawidolko.pl/compress-video/): Type the size the file may have, and ReelCut works out the rest. You see the estimate before you start.
 - [Video to GIF](https://reelcut.dawidolko.pl/video-to-gif/): Mark a few good seconds, add a line of text if you like, and save a GIF that loops.
 - [Screen recorder online](https://reelcut.dawidolko.pl/screen-recorder/): Record a window, a tab or the whole screen, and the recording lands on the timeline, ready to be cut.
+- [What works in which browser](https://reelcut.dawidolko.pl/browsers/): ReelCut uses the video and sound tools that the browser already has. That is why it needs no upload, and also why the list of file types differs a little from one browser to another.
 
 ## Strony po polsku
 
-- [Strona główna](https://reelcut.dawidolko.pl/pl/): Darmowy edytor wideo w przeglądarce: ścieżki, napisy, zielone tło, muzyka, usuwanie ciszy, eksport MP4 i GIF. Bez konta i znaku wodnego.
+- [Strona główna](https://reelcut.dawidolko.pl/pl/): Upuść nagranie, a ReelCut wytnie pauzy, wyrówna dźwięk, wykadruje je na telefon i pomoże z napisami. Za darmo, w przeglądarce, bez wysyłania.
+- [Montuj film, edytując tekst](https://reelcut.dawidolko.pl/pl/montaz-filmu-przez-tekst/): Słowa z nagrania stoją obok obrazu. Zaznacz zdanie, naciśnij Delete, a film zamknie się nad luką. Zająknięcia, powtórzenia i długie pauzy są zaznaczone, więc znikną jednym ruchem.
+- [Zrób krótkie klipy z długiego filmu](https://reelcut.dawidolko.pl/pl/shorty-z-dlugiego-filmu/): Podcast albo wykład to kilka krótkich filmów w jednym. ReelCut szuka całych wypowiedzi o wybranej długości, mówi, czemu wskazał każdą z nich, i zapisuje te, które zostawisz.
+- [Dodaj napisy do filmu](https://reelcut.dawidolko.pl/pl/dodaj-napisy-do-filmu/): Wiele osób ogląda bez dźwięku. Otwórz plik z napisami albo wklej to, co pada w filmie, popraw czasy na jednej liście i wtop tekst w obraz.
+- [Usuń ciszę z filmu lub nagrania](https://reelcut.dawidolko.pl/pl/usun-cisze-z-filmu/): W dziesięciominutowym wystąpieniu dwie minuty to często nic. ReelCut znajduje te przerwy po głośności, pokazuje je i wycina, gdy się zgodzisz.
 - [Przytnij film online](https://reelcut.dawidolko.pl/pl/przytnij-film-online/): Zobacz obraz i dźwięk razem, przeciągnij krawędź klipu na właściwą klatkę i zapisz tylko to, co warto zostawić.
 - [Połącz filmy online](https://reelcut.dawidolko.pl/pl/polacz-filmy/): Ułóż w rzędzie klipy z telefonu, aparatu i nagrania ekranu, a potem zapisz je jako jeden plik, bez względu na rozmiar i liczbę klatek.
-- [Usuń ciszę z filmu lub nagrania](https://reelcut.dawidolko.pl/pl/usun-cisze-z-filmu/): W dziesięciominutowym wystąpieniu dwie minuty to często nic. ReelCut znajduje te przerwy po głośności, pokazuje je i wycina, gdy się zgodzisz.
 - [Zmień prędkość filmu online](https://reelcut.dawidolko.pl/pl/zmien-predkosc-filmu/): Przeleć przez nudny fragment, zwolnij w ważnej chwili albo pozwól, by tempo zmieniało się płynnie w jednym klipie.
 - [Przytnij film do 9:16](https://reelcut.dawidolko.pl/pl/przytnij-wideo-do-9-16/): Wybierz pionowy kadr, ustaw w nim bohatera i pozwól obrazowi iść za nim, gdy się ruszy.
-- [Dodaj napisy do filmu](https://reelcut.dawidolko.pl/pl/dodaj-napisy-do-filmu/): Wiele osób ogląda bez dźwięku. Otwórz plik z napisami albo wklej to, co pada w filmie, popraw czasy na jednej liście i wtop tekst w obraz.
-- [Usuń zielone tło z filmu](https://reelcut.dawidolko.pl/pl/usun-zielone-tlo-z-filmu/): Wskaż kolor za postacią, oczyść krawędź i połóż ją na dowolnym ujęciu.
 - [Obróć film online](https://reelcut.dawidolko.pl/pl/obroc-film/): Obróć klip nagrany bokiem, wyprostuj przechylony horyzont o stopień lub dwa albo odbij obraz w poziomie.
+- [Usuń zielone tło z filmu](https://reelcut.dawidolko.pl/pl/usun-zielone-tlo-z-filmu/): Wskaż kolor za postacią, oczyść krawędź i połóż ją na dowolnym ujęciu.
+- [Usuń szum z nagrania](https://reelcut.dawidolko.pl/pl/usun-szum-z-nagrania/): Wentylator, lodówka, szum mikrofonu w laptopie: ReelCut poznaje szum w najcichszych momentach nagrania i odejmuje go od reszty.
 - [Dodaj muzykę do filmu](https://reelcut.dawidolko.pl/pl/dodaj-muzyke-do-filmu/): Podłóż utwór pod film, przytnij go do długości, wycisz końce i pozwól mu przycichnąć, gdy ktoś mówi.
 - [Wycisz film online](https://reelcut.dawidolko.pl/pl/wycisz-film/): Zdejmij dźwięk z całego nagrania, wycisz jedno zdanie albo uspokój szum między słowami.
 - [Wyodrębnij dźwięk z filmu](https://reelcut.dawidolko.pl/pl/wyodrebnij-dzwiek-z-filmu/): Wyjmij dźwięk z wykładu, wywiadu albo koncertu, w całości lub we fragmencie, bez wysyłania filmu dokądkolwiek.
 - [Zmniejsz rozmiar filmu](https://reelcut.dawidolko.pl/pl/zmniejsz-film/): Wpisz, ile plik może ważyć, a ReelCut dobierze resztę. Szacowany rozmiar zobaczysz, zanim zaczniesz.
 - [Zamień wideo na GIF](https://reelcut.dawidolko.pl/pl/wideo-na-gif/): Zaznacz kilka dobrych sekund, dopisz tekst, jeśli chcesz, i zapisz GIF, który się zapętla.
 - [Nagrywanie ekranu online](https://reelcut.dawidolko.pl/pl/nagrywanie-ekranu-online/): Nagraj okno, kartę albo cały ekran, a nagranie trafi na oś czasu, gotowe do cięcia.
+- [Co działa w której przeglądarce](https://reelcut.dawidolko.pl/pl/przegladarki/): ReelCut korzysta z narzędzi do obrazu i dźwięku, które przeglądarka już ma. Dlatego nie musi niczego wysyłać i dlatego lista typów plików trochę się między przeglądarkami różni.
 
 ## Source
 

@@ -1,7 +1,7 @@
 /*
- * Takes every product picture of the site from the real editor: job pages, menu, phone, share cards and the loop of the home page.
+ * Takes every product picture of the site from the real editor: job pages, menu, phone, share cards, the still of the home page and its film.
  * Usage: npm run build, serve out/ on BASE, then
- * PLAYWRIGHT=/path/to/playwright-core/index.mjs CHROME=/path/to/chrome BASE=http://localhost:3000 node scripts/shots.mjs [jobs|phone|loop|og]
+ * PLAYWRIGHT=/path/to/playwright-core/index.mjs CHROME=/path/to/chrome BASE=http://localhost:3000 node scripts/shots.mjs [jobs|phone|home|loop|og] [job]
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,6 +14,7 @@ import { SITE_COPY } from '../src/content/site.ts';
 const { chromium } = await import(process.env.PLAYWRIGHT);
 const BASE = process.env.BASE ?? 'http://localhost:3000';
 const what = process.argv[2];
+const only = process.argv[3];
 const work = join(tmpdir(), 'reelcut-shots');
 mkdirSync(work, { recursive: true });
 mkdirSync('public/shots', { recursive: true });
@@ -62,12 +63,15 @@ const clip = async (page, kind, index) => {
 const tab = (page, index) => page.locator('.right [role=tab]').nth(index).click();
 
 const STATES = {
+  words: ['tool=transcript', async (p) => { await seek(p, 4.4); await p.locator('.w', { hasText: /^(A|Kubek,)$/ }).first().click(); await p.keyboard.down('Shift'); await p.locator('.w', { hasText: /^plan/ }).or(p.locator('.w', { hasText: /planu/ })).first().click(); await p.keyboard.up('Shift'); }],
+  clips: ['tool=clips&format=vertical', async (p) => { await seek(p, 9.8); await p.keyboard.press('Escape'); }],
+  noise: ['tool=sound', async (p) => { await seek(p, 5); await p.locator('.left .sw input').nth(1).click(); await p.waitForTimeout(3000); await p.locator('.left .side-b').evaluate((n) => n.scrollTo(0, 9999)); await clip(p, 'sound', 0); await p.locator('#inspector .tabs button').nth(2).click(); await p.waitForTimeout(2500); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 300)); }],
   trim: ['', async (p) => { await seek(p, 5.6); await clip(p, 'video', 2); }],
   merge: ['tool=transitions', async (p) => { await seek(p, 8.1); await clip(p, 'video', 3); }],
   silence: ['tool=silence', async (p) => { await seek(p, 9.4); }],
   speed: ['', async (p) => { await seek(p, 5); await clip(p, 'video', 2); await tab(p, 2); await p.locator('#inspector .sw').first().click(); await p.locator('#inspector input[type=range]').last().fill('2.5'); }],
   crop: ['tool=templates&format=vertical', async (p) => { await seek(p, 5.4); await p.locator('.ends button').first().click(); await p.locator('[role=menuitem]').nth(1).click(); }],
-  subtitles: ['tool=captions', async (p) => { await seek(p, 9.6); await clip(p, 'text', 2); }],
+  subtitles: ['tool=captions', async (p) => { await seek(p, 9.6); }],
   greenscreen: ['', async (p) => { await seek(p, 2.2); await clip(p, 'video', 0); await tab(p, 1); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 9999)); }],
   rotate: ['', async (p) => { await seek(p, 5.4); await clip(p, 'video', 2); await p.locator('#inspector input[type=range]').nth(3).fill('-8'); await p.locator('#inspector input[type=range]').nth(2).fill('0.8'); }],
   music: ['tool=sound', async (p) => { await seek(p, 9.6); await clip(p, 'music', 0); }],
@@ -78,11 +82,11 @@ const STATES = {
   record: ['tool=record', async (p) => { await seek(p, 13.2); await p.locator('.left .tabs button').nth(2).click(); }],
 };
 /* Which part of the picture the narrow version shows: x, y, width in the 1800 px file, always 4:3. */
-const PART = { trim: [620, 430, 920], merge: [0, 60, 1000], silence: [0, 60, 1240], speed: [900, 60, 900], crop: [80, 60, 1200], subtitles: [70, 60, 1240], greenscreen: [560, 60, 1240], rotate: [560, 60, 1240], music: [0, 560, 756], mute: [560, 40, 1240], audio: [420, 150, 960], compress: [420, 100, 960], gif: [420, 150, 960], record: [0, 60, 1100] };
+const PART = { words: [80, 60, 1100], clips: [80, 60, 1180], noise: [80, 60, 900], trim: [620, 430, 920], merge: [0, 60, 1000], silence: [0, 60, 1240], speed: [900, 60, 900], crop: [80, 60, 1200], subtitles: [70, 60, 1240], greenscreen: [560, 60, 1240], rotate: [560, 60, 1240], music: [0, 560, 756], mute: [560, 40, 1240], audio: [420, 150, 960], compress: [420, 100, 960], gif: [420, 150, 960], record: [0, 60, 1100] };
 
 for (const locale of ['en', 'pl']) {
   if (!what || what === 'jobs') {
-    for (const id of JOB_IDS) {
+    for (const id of JOB_IDS.filter((one) => !only || only === one)) {
       const [query, act] = STATES[id];
       const page = await editor(locale, query);
       try {
@@ -108,7 +112,7 @@ for (const locale of ['en', 'pl']) {
     const at = async (x) => { const r = await page.locator('.tl-ruler').boundingBox(); await page.touchscreen.tap(r.x + x, r.y + 8); await page.waitForTimeout(700); };
     await at(136);
     await page.screenshot({ path: join(work, 'p1.png') });
-    await page.locator('.dock button').nth(3).tap();
+    await page.locator('.dock button').nth(3).tap(); // The tool for captions: a clip, media and the transcript stand before it.
     await page.waitForTimeout(700);
     await page.locator('dialog .dlg-b').evaluate((n) => n.scrollTo(0, 190));
     await page.screenshot({ path: join(work, 'p2.png') });
@@ -119,38 +123,99 @@ for (const locale of ['en', 'pl']) {
     for (const [i, name] of ['timeline', 'captions', 'export'].entries()) await webp(join(work, `p${i + 1}.png`), `phone-${name}-${locale}`, { width: 600 });
     await page.context().close();
   }
+  if (!what || what === 'home') {
+    // The live editor of the home page, photographed where it will appear.
+    for (const [phone, theme] of [[false, 'light'], [true, 'light'], [false, 'dark'], [true, 'dark']]) {
+      const context = await browser.newContext({ viewport: { width: phone ? 390 : 1440, height: 900 }, deviceScaleFactor: phone ? 2 : 1.5, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' });
+      await context.addInitScript((wanted) => localStorage.setItem('reelcut:theme', wanted), theme);
+      const page = await context.newPage();
+      await page.goto(`${BASE}/${locale === 'pl' ? 'pl/' : ''}`);
+      if (phone) await page.locator('.live-b').tap();
+      await page.waitForSelector('.live[data-state=on]', { timeout: 60000 });
+      await page.waitForFunction(() => !document.querySelector('.bench .busy') && document.querySelectorAll('.bench .w').length > 5);
+      await page.waitForTimeout(3000);
+      const file = join(work, `home-${phone}.png`);
+      await page.locator('.live').screenshot({ path: file });
+      await webp(file, `home-${locale}${theme === 'dark' ? '-dark' : ''}${phone ? '-m' : ''}`, phone ? { quality: 0.74 } : { width: 1620, quality: 0.78 });
+      await context.close();
+    }
+  }
   if (!what || what === 'loop') {
-    const page = await editor(locale, '', { width: 1440, height: 900, scale: 1 });
-    await seek(page, 0.6);
+    // The three presses, filmed: the sample is tidied into a vertical film, and the film plays.
+    const page = await editor(locale, 'tool=transcript', { width: 1200, height: 750, scale: 1 });
+    await page.addStyleTag({ content: '#hand { position: fixed; z-index: 2147483647; left: 0; top: 0; width: 26px; height: 26px; transition: translate .45s cubic-bezier(.3,0,.2,1), scale .12s; pointer-events: none } dialog #hand { position: fixed }' });
     const folder = join(work, `loop-${locale}`);
     rmSync(folder, { recursive: true, force: true });
     mkdirSync(folder, { recursive: true });
-    for (let i = 0; i < 250; i += 1) {
+    let count = 0;
+    const take = async (times = 1) => {
+      const image = await page.screenshot({ type: 'jpeg', quality: 94 });
+      for (let i = 0; i < times; i += 1) writeFileSync(join(folder, `${String(count++).padStart(4, '0')}.jpg`), image);
+    };
+    // Pointer drawn in the page, inside the open window when there is one, since a window covers everything else.
+    const point = async (target) => {
+      const area = await target.boundingBox();
+      await page.evaluate(([x, y]) => {
+        const old = document.querySelector('#hand');
+        const hand = old ?? Object.assign(document.createElement('div'), { id: 'hand', innerHTML: '<svg viewBox="0 0 26 26"><path d="M4 2v19l5-4.500 3.200 7 3.300-1.500-3.200-6.800H19z" fill="#fff" stroke="#16181c" stroke-width="1.500"/></svg>' });
+        const home = document.querySelector('dialog[open]') ?? document.body;
+        if (hand.parentElement !== home) home.append(hand);
+        const base = getComputedStyle(home).transform === 'none' ? { x: 0, y: 0 } : home.getBoundingClientRect();
+        if (!old) hand.style.translate = '600px 420px';
+        requestAnimationFrame(() => (hand.style.translate = `${x - base.x}px ${y - base.y}px`));
+      }, [area.x + area.width / 2, area.y + area.height / 2]);
+      for (let i = 0; i < 12; i += 1) await take();
+      await take(8);
+    };
+    await seek(page, 0.6);
+    await take(24);
+    await point(page.locator('.top .b', { has: page.locator('svg') }).nth(-1));
+    await page.locator('.top > .b:not(.b-icon):not(.b-main)').last().click();
+    await page.waitForTimeout(400);
+    await take(24);
+    await point(page.locator('.tidy .b-main'));
+    await page.locator('.tidy .b-main').click();
+    const began = Date.now();
+    while (!(await page.locator('.tidy-was').count()) && Date.now() - began < 120000) await take(2);
+    await page.waitForTimeout(300);
+    await take(40);
+    await page.locator('.tidy .row-end .b').nth(1).click();
+    await page.locator('.play').click();
+    await page.locator('.side-h .b').first().click();
+    await page.keyboard.press('Home');
+    await page.waitForTimeout(400);
+    for (let i = 0; i < 150; i += 1) {
       await page.keyboard.press('ArrowRight');
-      await page.waitForTimeout(70);
-      await page.screenshot({ path: join(folder, `${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 94 });
-      if (i === 45) {
+      await page.waitForTimeout(60);
+      await take();
+      if (i === 40) {
         await page.screenshot({ path: join(folder, 'still.png') });
-        await webp(join(folder, 'still.png'), `home-${locale}`, { quality: 0.82 });
-        await webp(join(folder, 'still.png'), `home-${locale}-m`, { crop: [330, 50, 1040, 780], width: 840, quality: 0.72 });
+        await webp(join(folder, 'still.png'), `way-${locale}`, { quality: 0.8 });
       }
     }
-    const input = ['-y', '-loglevel', 'error', '-framerate', '30', '-i', join(folder, '%04d.jpg'), '-pix_fmt', 'yuv420p', '-an'];
-    execFileSync('ffmpeg', [...input, '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-movflags', '+faststart', `public/shots/home-${locale}.mp4`]);
-    execFileSync('ffmpeg', [...input, '-c:v', 'libvpx-vp9', '-crf', '38', '-b:v', '0', '-row-mt', '1', `public/shots/home-${locale}.webm`]);
+    const input = ['-nostdin', '-y', '-loglevel', 'error', '-framerate', '30', '-i', join(folder, '%04d.jpg'), '-pix_fmt', 'yuv420p', '-an'];
+    execFileSync('ffmpeg', [...input, '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-movflags', '+faststart', `public/shots/way-${locale}.mp4`]);
+    execFileSync('ffmpeg', [...input, '-c:v', 'libvpx-vp9', '-crf', '38', '-b:v', '0', '-row-mt', '1', `public/shots/way-${locale}.webm`]);
     await page.context().close();
   }
   if (!what || what === 'og') {
     const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
     await page.goto(`${BASE}/`);
-    const cards = [['home', SITE_COPY[locale].hero.h1], ['editor', locale === 'pl' ? 'Edytor wideo online' : 'Online video editor'], ...JOB_IDS.map((id) => [id, JOBS[locale][id].h1])];
+    const cards = [['home', SITE_COPY[locale].hero.h1], ['editor', locale === 'pl' ? 'Edytor wideo online' : 'Online video editor'], ['browsers', SITE_COPY[locale].browsers.h1], ...JOB_IDS.map((id) => [id, JOBS[locale][id].h1])].filter(([id]) => !only || only === id);
     for (const [id, title] of cards) {
-      const shot = readFileSync(`public/shots/${id === 'editor' ? 'home' : id}-${locale}.webp`).toString('base64');
+      const shot = readFileSync(`public/shots/${id === 'editor' ? 'trim' : id === 'browsers' ? 'compress' : id}-${locale}.webp`).toString('base64');
       await page.setContent(`<base href="${BASE}/"><link rel="stylesheet" href="data:text/css,"><style>@font-face{font-family:S;font-weight:400 900;src:url(${BASE}/fonts/schibsted-latin.woff2);unicode-range:U+0000-00FF}@font-face{font-family:S;font-weight:400 900;src:url(${BASE}/fonts/schibsted-latin-ext.woff2);unicode-range:U+0100-02BA}
-        body{margin:0;width:1200px;height:630px;overflow:hidden;background:#fff;color:#16181c;font-family:S}h1{margin:0;position:absolute;left:56px;top:48px;width:760px;font-size:${title.length > 34 ? 50 : 62}px;line-height:1.04;letter-spacing:-.035em;font-weight:800}
-        img{position:absolute;left:56px;top:${title.length > 34 ? 188 : 160}px;width:1088px;border-radius:12px 12px 0 0;box-shadow:0 0 0 1px #16181c}svg{position:absolute;right:56px;top:46px}p{position:absolute;right:124px;top:52px;margin:0;font-size:34px;font-weight:800;letter-spacing:-.03em}</style>
+        body{margin:0;width:1200px;height:630px;overflow:hidden;background:#fff;color:#16181c;font-family:S}h1{margin:0;position:absolute;left:56px;top:48px;width:760px;font-size:62px;line-height:1.04;letter-spacing:-.035em;font-weight:800}
+        img{position:absolute;left:56px;top:160px;width:1088px;border-radius:12px 12px 0 0;box-shadow:0 0 0 1px #16181c}svg{position:absolute;right:56px;top:46px}p{position:absolute;right:124px;top:52px;margin:0;font-size:34px;font-weight:800;letter-spacing:-.03em}</style>
         <h1>${title}</h1><p>ReelCut</p><svg viewBox="0 0 32 32" width="56" height="56"><path d="M8 3h11.2L10.600 29H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#16181c"/><path d="M22.800 3H24a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-9.800Z" fill="#ff5a4f"/></svg><img src="data:image/webp;base64,${shot}">`);
       await page.evaluate(() => Promise.all([document.fonts.load('800 50px S', 'Aą'), document.images[0].decode()]));
+      // A title of two lines is set smaller and moves the picture down.
+      await page.evaluate(() => {
+        const [head] = document.getElementsByTagName('h1');
+        if (head.offsetHeight < 90) return;
+        head.style.fontSize = '50px';
+        if (head.offsetHeight > 70) document.images[0].style.top = '188px';
+      });
       await page.screenshot({ path: `public/og/${id}-${locale}.jpg`, type: 'jpeg', quality: 82 });
     }
     await page.close();

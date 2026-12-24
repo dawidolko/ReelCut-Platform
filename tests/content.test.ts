@@ -7,7 +7,7 @@ import { JOBS, RELATED } from '../src/content/jobs.ts';
 import { JOB_IDS, JOB_ROUTES } from '../src/content/routes.ts';
 
 test('titles and descriptions fit a search result and are unique', () => {
-  const metas = [SITE_COPY.en.meta, SITE_COPY.pl.meta, ...Object.values(JOBS.en), ...Object.values(JOBS.pl)];
+  const metas = [SITE_COPY.en.meta, SITE_COPY.pl.meta, SITE_COPY.en.browsers.meta, SITE_COPY.pl.browsers.meta, ...Object.values(JOBS.en), ...Object.values(JOBS.pl)];
   for (const { title, description } of metas) {
     assert.ok(title.length < 60, `${title.length}: ${title}`);
     assert.ok(description.length < 155, `${description.length}: ${description}`);
@@ -20,8 +20,8 @@ test('every job has its own address and a share picture in both languages', () =
   const slugs = JOB_IDS.flatMap((id) => Object.values(JOB_ROUTES[id].slug));
   assert.equal(new Set(slugs).size, slugs.length);
   for (const locale of ['en', 'pl']) {
-    for (const card of ['home', 'editor', ...JOB_IDS]) assert.ok(existsSync(`public/og/${card}-${locale}.jpg`), `${card}-${locale}`);
-    for (const shot of ['home', ...JOB_IDS]) assert.ok(existsSync(`public/shots/${shot}-${locale}.webp`), `${shot}-${locale}`);
+    for (const card of ['home', 'editor', 'browsers', ...JOB_IDS]) assert.ok(existsSync(`public/og/${card}-${locale}.jpg`), `${card}-${locale}`);
+    for (const shot of ['home', 'way', ...JOB_IDS]) assert.ok(existsSync(`public/shots/${shot}-${locale}.webp`), `${shot}-${locale}`);
   }
 });
 

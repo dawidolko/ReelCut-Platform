@@ -1,6 +1,6 @@
 /* The footer: every page of the site, the author, support and the install button. */
 import { JOBS } from '@/content/jobs';
-import { editorPath, home, JOB_GROUPS, jobPath, type GroupId, type JobId } from '@/content/routes';
+import { browsersPath, editorPath, home, JOB_GROUPS, jobPath, type GroupId, type JobId } from '@/content/routes';
 import { SITE_COPY } from '@/content/site';
 import type { Locale } from '@/lib/project';
 import { Logo } from './Logo';
@@ -30,6 +30,7 @@ export function SiteFooter({ locale, altPath }: { locale: Locale; altPath: strin
           <p>© 2026 <a href="https://dawidolko.pl" rel="author">Dawid Olko</a>. {t.rights}</p>
           <ul>
             <li><a href={editorPath(locale)}>{t.open}</a></li>
+            <li><a href={browsersPath(locale)}>{t.browsers}</a></li>
             <li><a href="https://github.com/dawidolko/ReelCut-Platform">{t.code}</a></li>
             <li><a href={altPath} hrefLang={t.other.code} lang={t.other.code}>{t.other.label}</a></li>
           </ul>

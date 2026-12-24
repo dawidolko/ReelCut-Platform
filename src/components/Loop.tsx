@@ -1,21 +1,21 @@
 'use client';
 
-/* A silent recording of the real editor. The still picture is the page; the film joins later and can be paused. */
+/* A silent recording of the real editor. The still picture comes first; the film joins when it is seen and can be paused. */
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/ui/Icon';
 
 export function Loop({ name, alt, pause, play }: { name: string; alt: string; pause: string; play: string }) {
+  const box = useRef<HTMLDivElement>(null);
   const film = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
   const [on, setOn] = useState(false);
   useEffect(() => {
     const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || saving) return;
-    // After the page has settled, so the film never competes with the first picture.
-    const start = () => setTimeout(() => setReady(true), 1200);
-    if (document.readyState === 'complete') start();
-    else addEventListener('load', start, { once: true });
-    return () => removeEventListener('load', start);
+    // Only near the window, so the film never competes with the first picture.
+    const near = new IntersectionObserver(([entry]) => entry.isIntersecting && (setReady(true), near.disconnect()), { rootMargin: '200px' });
+    near.observe(box.current!);
+    return () => near.disconnect();
   }, []);
   useEffect(() => {
     const node = film.current;
@@ -30,11 +30,8 @@ export function Loop({ name, alt, pause, play }: { name: string; alt: string; pa
     else film.current?.pause();
   };
   return (
-    <div className="loop">
-      <picture>
-        <source media="(max-width: 700px)" srcSet={`/shots/${name}-m.webp`} />
-        <img src={`/shots/${name}.webp`} alt={alt} width="1440" height="900" fetchPriority="high" />
-      </picture>
+    <div ref={box} className="loop">
+      <img src={`/shots/${name}.webp`} alt={alt} width="1200" height="750" loading="lazy" />
       {ready && (
         <video ref={film} muted loop playsInline preload="auto" aria-hidden="true" onPlaying={(event) => (setOn(true), event.currentTarget.classList.add('seen'))} onPause={() => setOn(false)}>
           <source src={`/shots/${name}.webm`} type="video/webm" />

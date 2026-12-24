@@ -1,12 +1,14 @@
 /* The home page: the working product first, then what it does, on what, and with which limits. */
 import { JOBS } from '@/content/jobs';
-import { editorLink, editorPath, home, JOB_GROUPS, JOB_ROUTES, jobPath, SITE, type GroupId, type JobId } from '@/content/routes';
+import { browsersPath, editorLink, editorPath, home, JOB_GROUPS, JOB_ROUTES, jobPath, SITE, type GroupId, type JobId } from '@/content/routes';
 import { SITE_COPY } from '@/content/site';
 import type { Locale } from '@/lib/project';
 import { Icon } from '@/ui/Icon';
 import { Faq, faqData } from './Faq';
+import { Live } from './Live';
 import { Loop } from './Loop';
 import { JsonLd, Page } from './Page';
+import { Start } from './Start';
 
 export function LandingPage({ locale }: { locale: Locale }) {
   const t = SITE_COPY[locale];
@@ -25,10 +27,19 @@ export function LandingPage({ locale }: { locale: Locale }) {
         <h1>{t.hero.h1}</h1>
         <div className="hero-side">
           <p className="lead">{t.hero.lead}</p>
-          <p className="cta"><a className="b b-52 b-main" href={editorPath(locale)}>{t.hero.cta}</a><a className="b b-52 b-line" href={editorLink(locale, 'sample=1')}>{t.hero.sample}</a></p>
+          <div className="cta"><Start locale={locale} choose={t.hero.choose} drop={t.hero.drop} /><a className="b b-52 b-line" href={editorPath(locale)}>{t.hero.cta}</a></div>
         </div>
       </section>
-      <div className="wrap hero-shot"><Loop name={`home-${locale}`} alt={t.hero.alt} pause={t.hero.pause} play={t.hero.play} /></div>
+      <div className="wrap hero-shot"><Live locale={locale} alt={t.hero.alt} t={t.live} /></div>
+
+      <section className="wrap sect way">
+        <div>
+          <h2>{t.way.title}</h2>
+          <p className="way-b">{t.way.body}</p>
+          <ol className="steps">{t.way.steps.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ol>
+        </div>
+        <Loop name={`way-${locale}`} alt={t.way.alt} pause={t.way.pause} play={t.way.play} />
+      </section>
 
       <section id="tools" className="wrap sect">
         <div className="sect-h"><h2>{t.tools.title}</h2><p>{t.tools.body}</p></div>
@@ -61,8 +72,8 @@ export function LandingPage({ locale }: { locale: Locale }) {
       </section>
 
       <section className="wrap sect">
-        <div className="sect-h"><h2>{t.limits.title}</h2><p>{t.limits.body}</p></div>
-        <Table head={t.limits.head} rows={t.limits.rows} />
+        <div className="sect-h"><h2>{t.functions.title}</h2><p>{t.functions.body} <a href={browsersPath(locale)}>{t.browsers.h1}</a></p></div>
+        <Table head={t.functions.head} rows={t.functions.rows} />
       </section>
       <section id="privacy" className="wrap sect two">
         <h2>{t.privacy.title}</h2>
