@@ -65,4 +65,4 @@ One phrase group belongs to one page, so pages do not compete with each other. E
 - One h1, canonical, `en`, `pl` and `x-default` pairs, a share picture per page and language.
 - Structured data: SoftwareApplication, WebSite and FAQPage on the home page; WebPage, BreadcrumbList, HowTo and FAQPage on job pages, all repeating visible text.
 - No address changed in this version, so no redirects are needed.
-- The code of the editor belongs to `/editor/` and `/pl/edytor/`. The home page shows a picture of it first and loads the live editor after the page has settled, on phones only when it is tapped. No other page loads it.
+- The code of the editor belongs to `/editor/` and `/pl/edytor/`. The home page shows a frame of the film first and loads the working film after the page has settled, on phones only when it is tapped. No other page loads it.

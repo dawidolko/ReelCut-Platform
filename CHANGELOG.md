@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.0 - 2026-12-24
+
+### Changed
+- The sample project is a real recording: an interview about the Webb telescope, shots of the telescope, a presenter on a real green screen and a piano. The footage computed by shaders and the synthesised voice are gone. Projects saved with the old sample open with the new recordings in their place.
+- The home page starts with the film, large, and its words. A click on a word cuts it out of the picture and the sound, another click brings it back. It plays without sound until somebody asks for it.
+- Functions on the home page are shown with frames of the film instead of small pictures of the whole editor. All pictures, share cards and the film of three presses were taken again.
+- The timeline is quieter: clips are grey and blue-grey with readable names, red is left for what is acted on.
+
+### Added
+- A page with the sources, authors and terms of every recording, in both languages.
+
+### Fixed
+- An arrow key on the time slider no longer jumps back to the old time when the film is paused.
+- The word "like" is marked as an empty phrase only between commas, not in "a place like this".
+- A keyed person keeps no yellow rim in the hair.
+
 ## 2.0.0 - 2026-12-24
 
 ### Added

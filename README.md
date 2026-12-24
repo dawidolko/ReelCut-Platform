@@ -54,9 +54,9 @@
 
 | Green screen | Vertical frame with a safe zone |
 | --- | --- |
-| ![A toy boat keyed out of green and placed on the sea](docs/screenshots/greenscreen.webp) | ![A 9:16 frame with the TikTok safe zone](docs/screenshots/vertical.webp) |
+| ![A presenter keyed out of green and placed in front of the Webb telescope](docs/screenshots/greenscreen.webp) | ![A 9:16 frame with the TikTok safe zone](docs/screenshots/vertical.webp) |
 
-| Home page with the live editor | On a phone |
+| Home page with a film to cut | On a phone |
 | --- | --- |
 | ![The home page in the light theme](docs/screenshots/home.webp) | <img src="docs/screenshots/editor-phone.webp" alt="The phone layout of the editor" width="260"> |
 
@@ -72,7 +72,7 @@
 | `src/ui` | The one set of controls and icons used everywhere. |
 | `src/components`, `src/content` | Site pages and all their texts, English and Polish. |
 | `public/models` | The description of optional model files, empty for now. See [docs/models.md](docs/models.md). |
-| `scripts` | The sample footage (shaders), product pictures, the film and share cards (taken from the real editor), a walk through the main features in a headless browser (`check.mjs`), `llms.txt` and `docs/seo.md`. |
+| `scripts` | Product pictures, the frames and the film of the home page and share cards (taken from the real editor), a walk through the main features in a headless browser (`check.mjs`), `llms.txt` and `docs/seo.md`. |
 
 One compositor draws the preview, the exported file, the GIF and stills. One sound graph is scheduled on a live audio context for preview and on an offline one for export. What you see and hear is what you get.
 
@@ -124,16 +124,32 @@ npm run verify     # typecheck, lint, tests and build, as CI does
 
 ## 🎨 Design
 
-A neutral graphite suite (`#1b1d21`, `#24272c`, `#2e3238`) in which colour belongs to the clips: teal for video, green for voice, coral for text, pink for pictures, blue for music. One action colour, coral `#ff5a4f`. One typeface. Light and dark themes for the site and the editor.
+A neutral graphite suite (`#1b1d21`, `#24272c`, `#2e3238`) with quiet clips, so that colour belongs to the pictures. One action colour, coral `#ff5a4f`. One typeface. Light and dark themes for the site and the editor.
 
-The sample footage, a sea, a ridge, a cup, a rainy window and a toy boat on green, is computed by the shaders in `scripts/sample`. The sound is synthesised in the browser.
+The home page starts with the film itself. Its words stand next to it, and a click on a word cuts it out of the picture and the sound.
+
+---
+
+## 🎞️ Sample recordings
+
+Every recording in the sample project is real and in the public domain. What is said is transcribed word by word. Full credits with the changes made are on the page [Sources](https://reelcut.dawidolko.pl/credits/) and in `src/content/credits.ts`.
+
+| Files in `public/sample` | Recording | Made by |
+| --- | --- | --- |
+| `talk` | [First answer](https://commons.wikimedia.org/wiki/File:NASA_Interview_Opportunity-_Celebrate_the_James_Webb_Space_Telescope%E2%80%99s_First_Year_Of_Amazing_Science_With_a_New_Observation_Live_Shots_%28SVS14349_-_Amber_Straughn_new_image%29.webm) and [second answer](https://commons.wikimedia.org/wiki/File:NASA_Interview_Opportunity-_Celebrate_the_James_Webb_Space_Telescope%E2%80%99s_First_Year_Of_Amazing_Science_With_a_New_Observation_Live_Shots_%28SVS14349_-_Amber_Straughn_Canned_Interview_JWST_2023%29.webm) of an interview with Dr. Amber Straughn | NASA's Scientific Visualization Studio, public domain |
+| `suits`, `lift`, `mirror` | [The Webb telescope in the clean room](https://commons.wikimedia.org/wiki/File:NASA_Interview_Opportunity-_Celebrate_the_James_Webb_Space_Telescope%E2%80%99s_First_Year_Of_Amazing_Science_With_a_New_Observation_Live_Shots_%28SVS14349_-_JWSTAnniversary_B-roll%29.webm) | NASA's Scientific Visualization Studio, public domain |
+| `stars` | [Rho Ophiuchi, the first anniversary image](https://commons.wikimedia.org/wiki/File:NASA_Interview_Opportunity-_Celebrate_the_James_Webb_Space_Telescope%E2%80%99s_First_Year_Of_Amazing_Science_With_a_New_Observation_Live_Shots_%28SVS14349_-_New%29.webm) | NASA, ESA, CSA, STScI, Klaus Pontoppidan (STScI), public domain |
+| `presenter` | [A presenter in front of a green screen](https://commons.wikimedia.org/wiki/File:All_of_this_filming_of_Anna_is_just_for_a_few_seconds_in_an_upcoming_video!.webm) | VOA Learning English, public domain |
+| `music` | [Erik Satie, Gymnopédie No. 1](https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg) | Robin Alciatore, Musopen, public domain |
+
+NASA, ESA, CSA, STScI, Voice of America, Musopen and the people in the recordings have no part in this project and do not recommend it.
 
 ---
 
 ## ♿ Accessibility
 
 - Keyboard access to transport, clips, trim handles (arrow keys), picture handles and every tool.
-- The film on the home page has a pause button and does not start with `prefers-reduced-motion`.
+- The film on the home page starts without sound, has a pause button and does not start with `prefers-reduced-motion`.
 - The accessibility panel floats on the site and opens from the menu in the editor.
 
 ---

@@ -1,7 +1,8 @@
 /* Writes public/llms.txt and docs/seo.md from the page texts, so neither can drift from the site. Usage: node scripts/seo-files.mjs */
 import { writeFileSync } from 'node:fs';
 import { JOBS } from '../src/content/jobs.ts';
-import { browsersPath, editorPath, home, JOB_IDS, jobPath, SITE } from '../src/content/routes.ts';
+import { browsersPath, creditsPath, editorPath, home, JOB_IDS, jobPath, SITE } from '../src/content/routes.ts';
+import { CREDITS } from '../src/content/credits.ts';
 import { SITE_COPY } from '../src/content/site.ts';
 
 const list = (locale) => JOB_IDS.map((id) => `- [${JOBS[locale][id].h1}](${SITE}${jobPath(locale, id)}): ${JOBS[locale][id].lead}`).join('\n');
@@ -21,12 +22,14 @@ Limits worth knowing: the words of a transcript are pasted or imported from SRT 
 - [Home](${SITE}${home('en')}): ${SITE_COPY.en.meta.description}
 ${list('en')}
 - [${SITE_COPY.en.browsers.h1}](${SITE}${browsersPath('en')}): ${SITE_COPY.en.browsers.lead}
+- [${CREDITS.en.h1}](${SITE}${creditsPath('en')}): ${CREDITS.en.lead}
 
 ## Strony po polsku
 
 - [Strona główna](${SITE}${home('pl')}): ${SITE_COPY.pl.meta.description}
 ${list('pl')}
 - [${SITE_COPY.pl.browsers.h1}](${SITE}${browsersPath('pl')}): ${SITE_COPY.pl.browsers.lead}
+- [${CREDITS.pl.h1}](${SITE}${creditsPath('pl')}): ${CREDITS.pl.lead}
 
 ## Source
 
@@ -89,5 +92,5 @@ ${table(1)}
 - One h1, canonical, \`en\`, \`pl\` and \`x-default\` pairs, a share picture per page and language.
 - Structured data: SoftwareApplication, WebSite and FAQPage on the home page; WebPage, BreadcrumbList, HowTo and FAQPage on job pages, all repeating visible text.
 - No address changed in this version, so no redirects are needed.
-- The code of the editor belongs to \`/editor/\` and \`/pl/edytor/\`. The home page shows a picture of it first and loads the live editor after the page has settled, on phones only when it is tapped. No other page loads it.
+- The code of the editor belongs to \`/editor/\` and \`/pl/edytor/\`. The home page shows a frame of the film first and loads the working film after the page has settled, on phones only when it is tapped. No other page loads it.
 `);

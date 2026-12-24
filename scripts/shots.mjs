@@ -1,12 +1,13 @@
 /*
- * Takes every product picture of the site from the real editor: job pages, menu, phone, share cards, the still of the home page and its film.
+ * Takes every product picture of the site from the real editor: job pages, menu, phone, share cards, the frames and the film of the home page, and the README.
  * Usage: npm run build, serve out/ on BASE, then
- * PLAYWRIGHT=/path/to/playwright-core/index.mjs CHROME=/path/to/chrome BASE=http://localhost:3000 node scripts/shots.mjs [jobs|phone|home|loop|og] [job]
+ * PLAYWRIGHT=/path/to/playwright-core/index.mjs CHROME=/path/to/chrome BASE=http://localhost:3000 node scripts/shots.mjs [jobs|phone|frames|loop|home|og|readme] [job]
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { CAPTION_STYLE_IDS } from '../src/lib/caption-styles.ts';
 import { JOBS } from '../src/content/jobs.ts';
 import { JOB_IDS } from '../src/content/routes.ts';
 import { SITE_COPY } from '../src/content/site.ts';
@@ -41,14 +42,14 @@ async function editor(locale, query, { width = 1200, height = 750, scale = 1.5, 
   await context.addInitScript(() => localStorage.setItem('reelcut:theme', 'dark'));
   const page = await context.newPage();
   await page.goto(`${BASE}/${locale === 'pl' ? 'pl/edytor' : 'editor'}/?sample=1${query ? `&${query}` : ''}`);
-  await page.waitForFunction(() => document.querySelectorAll('[data-clip] canvas').length >= 7 && !document.querySelector('.busy'), null, { timeout: 60000 });
+  await page.waitForFunction(() => document.querySelectorAll('[data-clip] canvas').length >= 8 && !document.querySelector('.busy'), null, { timeout: 60000 });
   return page;
 }
 const seek = async (page, seconds) => {
-  const area = await page.locator('.playhead').evaluate((node) => ({ x: node.getBoundingClientRect().x, y: document.querySelector('.tl-ruler').getBoundingClientRect().y }));
+  const area = await page.locator('.clip.k-music').evaluate((node) => ({ x: node.getBoundingClientRect().x, y: document.querySelector('.tl-ruler').getBoundingClientRect().y }));
   const px = await page.evaluate(() => {
-    const clip = document.querySelector('.k-music.clip') ?? document.querySelector('.clip.k-music');
-    return clip.getBoundingClientRect().width / 16;
+    const [minutes, whole] = document.querySelector('.clock span').textContent.split(':').map(Number);
+    return document.querySelector('.clip.k-music').getBoundingClientRect().width / (minutes * 60 + whole);
   });
   await page.mouse.click(area.x + seconds * px, area.y + 6);
   await page.waitForTimeout(700);
@@ -62,24 +63,32 @@ const clip = async (page, kind, index) => {
 };
 const tab = (page, index) => page.locator('.right [role=tab]').nth(index).click();
 
+/* Overlay clips come first: 0 stars, 1 suits, 2 lift, 3 presenter. Then the main row: 4, 5 and 6 the interview, 7 the mirror. */
 const STATES = {
-  words: ['tool=transcript', async (p) => { await seek(p, 4.4); await p.locator('.w', { hasText: /^(A|Kubek,)$/ }).first().click(); await p.keyboard.down('Shift'); await p.locator('.w', { hasText: /^plan/ }).or(p.locator('.w', { hasText: /planu/ })).first().click(); await p.keyboard.up('Shift'); }],
-  clips: ['tool=clips&format=vertical', async (p) => { await seek(p, 9.8); await p.keyboard.press('Escape'); }],
-  noise: ['tool=sound', async (p) => { await seek(p, 5); await p.locator('.left .sw input').nth(1).click(); await p.waitForTimeout(3000); await p.locator('.left .side-b').evaluate((n) => n.scrollTo(0, 9999)); await clip(p, 'sound', 0); await p.locator('#inspector .tabs button').nth(2).click(); await p.waitForTimeout(2500); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 300)); }],
-  trim: ['', async (p) => { await seek(p, 5.6); await clip(p, 'video', 2); }],
-  merge: ['tool=transitions', async (p) => { await seek(p, 8.1); await clip(p, 'video', 3); }],
-  silence: ['tool=silence', async (p) => { await seek(p, 9.4); }],
-  speed: ['', async (p) => { await seek(p, 5); await clip(p, 'video', 2); await tab(p, 2); await p.locator('#inspector .sw').first().click(); await p.locator('#inspector input[type=range]').last().fill('2.5'); }],
-  crop: ['tool=templates&format=vertical', async (p) => { await seek(p, 5.4); await p.locator('.ends button').first().click(); await p.locator('[role=menuitem]').nth(1).click(); }],
-  subtitles: ['tool=captions', async (p) => { await seek(p, 9.6); }],
-  greenscreen: ['', async (p) => { await seek(p, 2.2); await clip(p, 'video', 0); await tab(p, 1); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 9999)); }],
-  rotate: ['', async (p) => { await seek(p, 5.4); await clip(p, 'video', 2); await p.locator('#inspector input[type=range]').nth(3).fill('-8'); await p.locator('#inspector input[type=range]').nth(2).fill('0.8'); }],
-  music: ['tool=sound', async (p) => { await seek(p, 9.6); await clip(p, 'music', 0); }],
-  mute: ['', async (p) => { await seek(p, 9); await clip(p, 'sound', 0); await p.locator('#inspector .keyb').first().click(); await seek(p, 9.6); await p.locator('#inspector input[type=range]').first().fill('0.1'); await seek(p, 10.6); await p.locator('#inspector input[type=range]').first().fill('0.9'); await seek(p, 9.6); }],
-  audio: ['tool=export&as=sound', async (p) => { await seek(p, 0.1).catch(() => 0); }],
+  words: ['tool=transcript', async (p) => { await seek(p, 5.8); await p.locator('.w', { hasText: /^filled$/ }).click(); await p.keyboard.down('Shift'); await p.locator('.w', { hasText: /^dust$/ }).click(); await p.keyboard.up('Shift'); }],
+  clips: ['tool=clips&format=vertical', async (p) => { await seek(p, 1); await p.keyboard.press('Escape'); }],
+  noise: ['tool=sound', async (p) => { await seek(p, 3); await p.locator('.left .sw input').nth(1).click(); await p.waitForTimeout(3000); await p.locator('.left .side-b').evaluate((n) => n.scrollTo(0, 9999)); await clip(p, 'video', 4); await tab(p, 3); await p.locator('#inspector .tabs button').nth(2).click(); await p.waitForTimeout(2500); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 300)); }],
+  trim: ['', async (p) => { await seek(p, 18.6); await clip(p, 'video', 5); }],
+  merge: ['tool=transitions', async (p) => { await seek(p, 30.25); await clip(p, 'video', 7); }],
+  silence: ['tool=silence', async (p) => { await seek(p, 3); await p.locator('.left input[type=range]').nth(0).fill('-30'); await p.locator('.left input[type=range]').nth(1).fill('0.3'); await p.waitForTimeout(400); }],
+  speed: ['', async (p) => { await seek(p, 24.4); await clip(p, 'video', 2); await tab(p, 2); await p.locator('#inspector .sw').first().click(); await p.locator('#inspector input[type=range]').last().fill('2.5'); }],
+  crop: ['tool=templates&format=vertical', async (p) => { await seek(p, 3); await p.locator('.ends button').first().click(); await p.locator('[role=menuitem]').nth(1).click(); }],
+  subtitles: ['tool=captions', async (p) => { await p.locator('[role=group][aria-label] .shot').nth(CAPTION_STYLE_IDS.indexOf('plate')).click(); await seek(p, 16.9); }],
+  greenscreen: ['', async (p) => { await seek(p, 32); await clip(p, 'video', 3); await tab(p, 1); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 9999)); }],
+  rotate: ['', async (p) => { await seek(p, 24.4); await clip(p, 'video', 2); await p.locator('#inspector input[type=range]').nth(3).fill('-8'); await p.locator('#inspector input[type=range]').nth(2).fill('0.8'); }],
+  music: ['tool=sound', async (p) => { await seek(p, 18.6); await clip(p, 'music', 0); }],
+  mute: ['', async (p) => { await seek(p, 9.4); await clip(p, 'video', 4); await tab(p, 3); await p.locator('#inspector .keyb').first().click(); await seek(p, 10); await p.locator('#inspector input[type=range]').first().fill('0.1'); await seek(p, 11.6); await p.locator('#inspector input[type=range]').first().fill('0.9'); await seek(p, 10.6); }],
+  audio: ['tool=export&as=sound', async () => {}],
   compress: ['tool=export', async (p) => { await p.locator('dialog .cols .inp').fill('16'); }],
   gif: ['tool=export&as=gif', async () => {}],
-  record: ['tool=record', async (p) => { await seek(p, 13.2); await p.locator('.left .tabs button').nth(2).click(); }],
+  record: ['tool=record', async (p) => { await seek(p, 18.6); await p.locator('.left .tabs button').nth(2).click(); }],
+};
+/** The frame of the film itself, at full size, without the editor around it. */
+const frame = async (page, name, options) => {
+  await page.waitForTimeout(500);
+  const file = join(work, `${name}.png`);
+  writeFileSync(file, Buffer.from(await page.evaluate(() => document.querySelector('.stage canvas').toDataURL('image/png').split(',')[1]), 'base64'));
+  await webp(file, name, options);
 };
 /* Which part of the picture the narrow version shows: x, y, width in the 1800 px file, always 4:3. */
 const PART = { words: [80, 60, 1100], clips: [80, 60, 1180], noise: [80, 60, 900], trim: [620, 430, 920], merge: [0, 60, 1000], silence: [0, 60, 1240], speed: [900, 60, 900], crop: [80, 60, 1200], subtitles: [70, 60, 1240], greenscreen: [560, 60, 1240], rotate: [560, 60, 1240], music: [0, 560, 756], mute: [560, 40, 1240], audio: [420, 150, 960], compress: [420, 100, 960], gif: [420, 150, 960], record: [0, 60, 1100] };
@@ -123,22 +132,27 @@ for (const locale of ['en', 'pl']) {
     for (const [i, name] of ['timeline', 'captions', 'export'].entries()) await webp(join(work, `p${i + 1}.png`), `phone-${name}-${locale}`, { width: 600 });
     await page.context().close();
   }
-  if (!what || what === 'home') {
-    // The live editor of the home page, photographed where it will appear.
-    for (const [phone, theme] of [[false, 'light'], [true, 'light'], [false, 'dark'], [true, 'dark']]) {
-      const context = await browser.newContext({ viewport: { width: phone ? 390 : 1440, height: 900 }, deviceScaleFactor: phone ? 2 : 1.5, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' });
-      await context.addInitScript((wanted) => localStorage.setItem('reelcut:theme', wanted), theme);
-      const page = await context.newPage();
-      await page.goto(`${BASE}/${locale === 'pl' ? 'pl/' : ''}`);
-      if (phone) await page.locator('.live-b').tap();
-      await page.waitForSelector('.live[data-state=on]', { timeout: 60000 });
-      await page.waitForFunction(() => !document.querySelector('.bench .busy') && document.querySelectorAll('.bench .w').length > 5);
-      await page.waitForTimeout(3000);
-      const file = join(work, `home-${phone}.png`);
-      await page.locator('.live').screenshot({ path: file });
-      await webp(file, `home-${locale}${theme === 'dark' ? '-dark' : ''}${phone ? '-m' : ''}`, phone ? { quality: 0.74 } : { width: 1620, quality: 0.78 });
-      await context.close();
+  if ((!what || what === 'frames') && locale === 'en') {
+    // The pictures of the home page are frames of the sample film, made by the editor and the same in both languages.
+    const page = await editor(locale, 'tool=captions', { width: 1800, height: 1200, scale: 2 });
+    for (const [id, seconds] of [['plate', 16.9], ['loud', 13.9], ['editorial', 7.2]]) {
+      await page.locator('[role=group][aria-label=Style] .shot').nth(CAPTION_STYLE_IDS.indexOf(id)).click();
+      await seek(page, seconds);
+      await frame(page, `look-${id}`, { quality: 0.82 });
     }
+    await page.locator('[role=group][aria-label=Style] .shot').nth(CAPTION_STYLE_IDS.indexOf('subtitle')).click();
+    await seek(page, 32);
+    await frame(page, 'green-after', { quality: 0.82 });
+    execFileSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-ss', '2.3', '-i', 'public/sample/presenter.mp4', '-frames:v', '1', join(work, 'green.png')]);
+    await webp(join(work, 'green.png'), 'green-before', { quality: 0.82 });
+    await page.context().close();
+    const tall = await editor(locale, 'tool=captions&format=vertical', { width: 1800, height: 1200, scale: 2 });
+    await tall.locator('[role=group][aria-label=Style] .shot').nth(CAPTION_STYLE_IDS.indexOf('plate')).click();
+    for (const [i, seconds] of [16.9, 14.2, 28.3].entries()) {
+      await seek(tall, seconds);
+      await frame(tall, `tall-${i + 1}`, { width: 540, quality: 0.8 });
+    }
+    await tall.context().close();
   }
   if (!what || what === 'loop') {
     // The three presses, filmed: the sample is tidied into a vertical film, and the film plays.
@@ -188,7 +202,7 @@ for (const locale of ['en', 'pl']) {
       await page.keyboard.press('ArrowRight');
       await page.waitForTimeout(60);
       await take();
-      if (i === 40) {
+      if (i === 27) {
         await page.screenshot({ path: join(folder, 'still.png') });
         await webp(join(folder, 'still.png'), `way-${locale}`, { quality: 0.8 });
       }
@@ -198,9 +212,27 @@ for (const locale of ['en', 'pl']) {
     execFileSync('ffmpeg', [...input, '-c:v', 'libvpx-vp9', '-crf', '38', '-b:v', '0', '-row-mt', '1', `public/shots/way-${locale}.webm`]);
     await page.context().close();
   }
+  if (!what || what === 'home') {
+    // The working film of the home page, for its share card and the README.
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' });
+    await context.addInitScript(() => localStorage.setItem('reelcut:theme', 'light'));
+    const page = await context.newPage();
+    await page.goto(`${BASE}/${locale === 'pl' ? 'pl/' : ''}`);
+    await page.waitForSelector('.film[data-state=on]', { timeout: 60000 });
+    await page.locator('.film-play').click();
+    await page.locator('.film-strip input').fill('2.8');
+    await page.waitForTimeout(900);
+    await page.locator('.film').screenshot({ path: join(work, 'home.png') });
+    await webp(join(work, 'home.png'), `home-${locale}`, { width: 1800 });
+    if (locale === 'en') {
+      await page.screenshot({ path: join(work, 'page.png') });
+      await webp(join(work, 'page.png'), '../../docs/screenshots/home', { width: 1600 });
+    }
+    await context.close();
+  }
   if (!what || what === 'og') {
     const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/robots.txt`);
     const cards = [['home', SITE_COPY[locale].hero.h1], ['editor', locale === 'pl' ? 'Edytor wideo online' : 'Online video editor'], ['browsers', SITE_COPY[locale].browsers.h1], ...JOB_IDS.map((id) => [id, JOBS[locale][id].h1])].filter(([id]) => !only || only === id);
     for (const [id, title] of cards) {
       const shot = readFileSync(`public/shots/${id === 'editor' ? 'trim' : id === 'browsers' ? 'compress' : id}-${locale}.webp`).toString('base64');
@@ -220,5 +252,19 @@ for (const locale of ['en', 'pl']) {
     }
     await page.close();
   }
+}
+if (!what || what === 'readme') {
+  for (const [name, from] of [['editor', 'trim-en'], ['words', 'words-en'], ['clips', 'clips-en'], ['greenscreen', 'greenscreen-en'], ['vertical', 'crop-en'], ['editor-phone', 'phone-timeline-en']]) copyFileSync(`public/shots/${from}.webp`, `docs/screenshots/${name}.webp`);
+  execFileSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-i', 'public/shots/way-en.mp4', '-vf', 'fps=8,scale=760:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4', 'docs/screenshots/way.gif']);
+  const page = await browser.newPage({ viewport: { width: 1600, height: 500 } });
+  await page.goto(`${BASE}/robots.txt`);
+  const film = readFileSync('public/sample/film.webp').toString('base64');
+  await page.setContent(`<style>@font-face{font-family:S;font-weight:400 900;src:url(${BASE}/fonts/schibsted-latin.woff2)}
+    body{margin:0;width:1600px;height:500px;overflow:hidden;background:#fff;color:#16181c;font-family:S}img{position:absolute;right:0;top:0;height:500px}h1{position:absolute;left:176px;top:136px;margin:0;font-size:82px;line-height:1;letter-spacing:-.04em;font-weight:800}
+    p{position:absolute;left:80px;top:252px;width:540px;margin:0;font-size:33px;line-height:1.32}svg{position:absolute;left:78px;top:136px}</style>
+    <img src="data:image/webp;base64,${film}"><svg viewBox="0 0 32 32" width="84" height="84"><path d="M8 3h11.2L10.600 29H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#16181c"/><path d="M22.800 3H24a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-9.800Z" fill="#ff5a4f"/></svg><h1>ReelCut</h1><p>A video editor that cuts by words, tidies speech and adds captions, all in your browser.</p>`);
+  await page.evaluate(() => Promise.all([document.fonts.load('800 50px S'), document.images[0].decode()]));
+  await page.screenshot({ path: join(work, 'banner.png') });
+  await webp(join(work, 'banner.png'), '../../docs/screenshots/banner');
 }
 await browser.close();

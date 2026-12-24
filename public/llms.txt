@@ -30,6 +30,7 @@ Limits worth knowing: the words of a transcript are pasted or imported from SRT 
 - [Video to GIF](https://reelcut.dawidolko.pl/video-to-gif/): Mark a few good seconds, add a line of text if you like, and save a GIF that loops.
 - [Screen recorder online](https://reelcut.dawidolko.pl/screen-recorder/): Record a window, a tab or the whole screen, and the recording lands on the timeline, ready to be cut.
 - [What works in which browser](https://reelcut.dawidolko.pl/browsers/): ReelCut uses the video and sound tools that the browser already has. That is why it needs no upload, and also why the list of file types differs a little from one browser to another.
+- [Who filmed the sample project](https://reelcut.dawidolko.pl/credits/): Every recording you see on this site is real and in the public domain. The words in the transcript are the words that are said, at the moment they are said.
 
 ## Strony po polsku
 
@@ -52,6 +53,7 @@ Limits worth knowing: the words of a transcript are pasted or imported from SRT 
 - [Zamień wideo na GIF](https://reelcut.dawidolko.pl/pl/wideo-na-gif/): Zaznacz kilka dobrych sekund, dopisz tekst, jeśli chcesz, i zapisz GIF, który się zapętla.
 - [Nagrywanie ekranu online](https://reelcut.dawidolko.pl/pl/nagrywanie-ekranu-online/): Nagraj okno, kartę albo cały ekran, a nagranie trafi na oś czasu, gotowe do cięcia.
 - [Co działa w której przeglądarce](https://reelcut.dawidolko.pl/pl/przegladarki/): ReelCut korzysta z narzędzi do obrazu i dźwięku, które przeglądarka już ma. Dlatego nie musi niczego wysyłać i dlatego lista typów plików trochę się między przeglądarkami różni.
+- [Kto nagrał przykładowy projekt](https://reelcut.dawidolko.pl/pl/zrodla/): Każde nagranie na tej stronie jest prawdziwe i należy do domeny publicznej. Słowa w zapisie to dokładnie te, które padają, i w chwili, w której padają.
 
 ## Source
 

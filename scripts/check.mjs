@@ -1,11 +1,11 @@
 /*
  * Walks through the main features in a headless browser, with real files in and real files out.
  * Usage: npm run build, serve out/ on BASE, then
- * PLAYWRIGHT=/path/to/playwright-core/index.mjs CHROME=/path/to/chrome BASE=http://localhost:3000 [RECORDING=talk.webm] [OUT=folder] node scripts/check.mjs [390|1440]
+ * PLAYWRIGHT=/path/to/playwright-core/index.mjs CHROME=/path/to/chrome BASE=http://localhost:3000 [RECORDING=own.mp4] [OUT=folder] node scripts/check.mjs [390|1440]
  * The models are the stand-ins of tests/fixtures/models, so the check needs no download. ffprobe reads the exported files when it is installed.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,23 +16,7 @@ const width = Number(process.argv[2] ?? 1440);
 const phone = width < 860;
 mkdirSync(OUT, { recursive: true });
 
-/** Twelve seconds of tone bursts with pauses: enough for everything that works on loudness. */
-function bursts() {
-  const rate = 16000;
-  const samples = new Int16Array(rate * 12);
-  for (let i = 0; i < samples.length; i += 1) {
-    const t = i / rate;
-    const on = (t % 3 < 2.1 && t % 0.42 < 0.3) ? 1 : 0;
-    samples[i] = Math.round((Math.sin(t * 2 * Math.PI * 180) * 0.3 * on + (Math.random() - 0.5) * 0.01) * 32767);
-  }
-  const head = Buffer.alloc(44);
-  head.write('RIFF', 0); head.writeUInt32LE(36 + samples.byteLength, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22);
-  head.writeUInt32LE(rate, 24); head.writeUInt32LE(rate * 2, 28); head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(samples.byteLength, 40);
-  const path = join(OUT, 'bursts.wav');
-  writeFileSync(path, Buffer.concat([head, Buffer.from(samples.buffer)]));
-  return path;
-}
-const recording = process.env.RECORDING ?? bursts();
+const recording = process.env.RECORDING ?? 'public/sample/talk.mp4';
 
 let failed = 0;
 const check = (name, ok, more = '') => {
@@ -95,6 +79,66 @@ const exported = async (page) => {
   }
   return files;
 };
+
+/* 0. The film of the home page: silent start, the real voice on request, a word out of it and back. The second round has no H.264. */
+for (const codec of ['mp4', 'webm']) {
+  const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' });
+  await context.addInitScript((type) => {
+    const can = HTMLMediaElement.prototype.canPlayType;
+    if (type === 'webm') HTMLMediaElement.prototype.canPlayType = function (kind) { return /avc1/.test(kind) ? '' : can.call(this, kind); };
+    // Listens in on whatever reaches the speakers.
+    const join = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (to instanceof AudioDestinationNode && !(this.context instanceof OfflineAudioContext)) join.call(this, (window.ear = this.context.createAnalyser()));
+      return join.call(this, to, ...rest);
+    };
+  }, codec);
+  const home = await context.newPage();
+  const wrong = [];
+  const files = new Set();
+  home.on('pageerror', (error) => wrong.push(String(error)));
+  home.on('request', (request) => /\/sample\/.*\.(mp4|webm|mp3)$/.test(request.url()) && files.add(request.url().split('/').pop()));
+  await home.goto(`${BASE}/`);
+  const clock = async () => Number((await home.locator('.film-t b').textContent()).split(':')[1]);
+  const total = async () => Number((await home.locator('.film-t').textContent()).split(':').pop());
+  if (phone) {
+    await home.waitForTimeout(2500);
+    check('a phone loads no film before a press', !files.size, [...files]);
+    await home.getByRole('button', { name: 'Play with sound' }).tap();
+  }
+  await home.waitForSelector('.film[data-state=on]', { timeout: 60000 });
+  await home.waitForTimeout(2500);
+  check(`${codec}: the film plays by itself`, (await clock()) >= 1, await clock());
+  check(`${codec}: only the files of the short film are loaded`, files.size === 4 && [...files].every((f) => f.endsWith(codec)), [...files]);
+  if (!phone) {
+    check(`${codec}: it is silent until somebody asks`, !(await home.evaluate(() => Boolean(window.ear))));
+    await home.getByRole('button', { name: 'Turn the sound on' }).click();
+    await home.waitForTimeout(1500);
+  }
+  const loud = await home.evaluate(async () => {
+    let most = 0;
+    for (let i = 0; i < 20; i += 1) {
+      const wave = new Float32Array(window.ear.fftSize);
+      window.ear.getFloatTimeDomainData(wave);
+      most = Math.max(most, ...wave.map(Math.abs));
+      await new Promise((done) => setTimeout(done, 60));
+    }
+    return most;
+  });
+  check(`${codec}: the voice is heard`, loud > 0.02, loud.toFixed(3));
+  await home.locator('button.fw', { hasText: /^cosmic$/ }).click();
+  await home.waitForTimeout(500);
+  check(`${codec}: a click cuts the word out`, (await home.locator('.fw.gone').textContent()) === 'cosmic' && (await total()) < 30, await total());
+  await home.locator('.fw.gone').click();
+  await home.waitForTimeout(300);
+  check(`${codec}: another click brings it back`, !(await home.locator('.fw.gone').count()) && (await total()) === 30, await total());
+  await home.getByRole('button', { name: 'Cut what is marked' }).click();
+  await home.waitForTimeout(500);
+  check(`${codec}: the repeat, the phrase and the pause go at once`, (await home.locator('.fw.gone').allTextContents()).join() === 'really,sort of' && !(await home.locator('button.fw.mark, .film-gap').count()), await home.locator('.fw.gone').allTextContents());
+  await home.screenshot({ path: join(OUT, `${width}-home-${codec}.png`) });
+  check(`${codec}: no errors on the home page`, !wrong.length, wrong);
+  await context.close();
+}
 
 /* 1. No model files: the editor says so and takes the words from the user. */
 {
