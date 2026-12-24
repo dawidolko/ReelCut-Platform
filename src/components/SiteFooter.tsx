@@ -1,4 +1,4 @@
-/* The footer: every page of the site, the author, support and the install button. */
+/* The footer: every page of the site, the author, support, the install button, and the name across the whole window with the cut of the mark in it. */
 import { JOBS } from '@/content/jobs';
 import { browsersPath, creditsPath, editorPath, home, JOB_GROUPS, jobPath, type GroupId, type JobId } from '@/content/routes';
 import { SITE_COPY } from '@/content/site';
@@ -9,7 +9,7 @@ import SupportLinks from './support/SupportLinks';
 export function SiteFooter({ locale, altPath }: { locale: Locale; altPath: string }) {
   const { chrome: t, groups } = SITE_COPY[locale];
   return (
-    <footer className="foot">
+    <footer className="foot dark">
       <div className="wrap">
         <div className="foot-top">
           <div className="foot-me">
@@ -37,6 +37,7 @@ export function SiteFooter({ locale, altPath }: { locale: Locale; altPath: strin
           </ul>
         </div>
       </div>
+      <p className="foot-big" aria-hidden="true">Reel<i />Cut</p>
     </footer>
   );
 }

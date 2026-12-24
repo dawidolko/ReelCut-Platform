@@ -11,7 +11,7 @@ export function LogoMark({ size = 28 }: { size?: number }) {
 export function Logo() {
   return (
     <>
-      <LogoMark size={30} />
+      <LogoMark size={34} />
       <span className="wordmark">ReelCut</span>
     </>
   );

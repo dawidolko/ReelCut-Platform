@@ -1,25 +1,22 @@
 /* Sources of the sample recordings: who made them, on what terms and what was changed. */
 import { CREDITS, SOURCES } from '@/content/credits';
-import { creditsPath, home } from '@/content/routes';
-import { SITE_COPY } from '@/content/site';
+import { creditsPath } from '@/content/routes';
 import type { Locale } from '@/lib/project';
 import { Icon } from '@/ui/Icon';
+import { Hero } from './Hero';
 import { Page } from './Page';
 
 export function CreditsPage({ locale }: { locale: Locale }) {
   const t = CREDITS[locale];
-  const { chrome } = SITE_COPY[locale];
   return (
     <Page locale={locale} altPath={creditsPath(locale === 'pl' ? 'en' : 'pl')}>
-      <div className="wrap job-top">
-        <nav aria-label={locale === 'pl' ? 'Jesteś tutaj' : 'You are here'} className="crumbs"><a href={home(locale)}>{chrome.home}</a><Icon name="right" size={14} /><span aria-current="page">{t.name}</span></nav>
-        <h1>{t.h1}</h1>
-        <p className="lead">{t.lead}</p>
-      </div>
-      <ul className="wrap srcs">
+      <Hero locale={locale} crumb={t.name} title={t.h1} lead={t.lead} kind="side">
+        <img className="hero-p" src="/shots/frame-mirror.webp" alt="" width="1280" height="720" fetchPriority="high" />
+      </Hero>
+      <div className="sect"><ul className="wrap srcs">
         {SOURCES.map((source) => (
           <li key={source.url}>
-            <span className="srcs-p">{source.files === 'music' ? <Icon name="music" size={28} /> : source.files.split(', ').map((id) => <img key={id} src={source.picture ?? `/sample/${id}.webp`} alt="" width="512" height="288" loading="lazy" />)}</span>
+            <span className="srcs-p">{source.files === 'music' ? <Icon name="music" size={72} /> : source.files.split(', ').map((id) => <img key={id} src={source.picture ?? `/sample/${id}.webp`} alt="" width="512" height="288" loading="lazy" />)}</span>
             <div>
               <h2>{source.shows[locale]}</h2>
               <p lang="en">{source.title}</p>
@@ -32,8 +29,8 @@ export function CreditsPage({ locale }: { locale: Locale }) {
             </div>
           </li>
         ))}
-      </ul>
-      <article className="wrap read">{t.note.map(([title, text]) => <section key={title}><h2>{title}</h2><p>{text}</p></section>)}</article>
+      </ul></div>
+      <article className="sect sect-2"><div className="wrap read">{t.note.map(([title, text]) => <section key={title}><h2>{title}</h2><p>{text}</p></section>)}</div></article>
     </Page>
   );
 }

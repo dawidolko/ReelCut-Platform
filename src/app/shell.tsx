@@ -18,7 +18,7 @@ export const baseMetadata: Metadata = {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: [{ media: '(prefers-color-scheme: light)', color: '#ffffff' }, { media: '(prefers-color-scheme: dark)', color: '#1b1d21' }] };
 
 export function Shell({ lang, children }: { lang: Locale; children: React.ReactNode }) {
-  const preload = ['schibsted-latin', ...(lang === 'pl' ? ['schibsted-latin-ext'] : [])];
+  const preload = ['schibsted', 'wide'].flatMap((name) => [`${name}-latin`, ...(lang === 'pl' ? [`${name}-latin-ext`] : [])]);
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>

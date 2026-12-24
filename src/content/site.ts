@@ -5,7 +5,7 @@ import type { GroupId, JobId } from './routes.ts';
 type Feature = { job: JobId; title: string; body: string; link: string; shots: [file: string, alt: string][] };
 export type SiteCopy = {
   meta: { title: string; description: string };
-  chrome: Record<'skip' | 'nav' | 'tools' | 'allTools' | 'phone' | 'privacy' | 'faq' | 'open' | 'openShort' | 'menu' | 'close' | 'toLight' | 'toDark' | 'footerLine' | 'product' | 'author' | 'code' | 'rights' | 'home' | 'theme' | 'browsers' | 'language', string> & { other: { code: Locale; label: string }; support: { label: string; lead: string; install: string; newTab: string; hint: string; gh: string; bc: string } };
+  chrome: Record<'skip' | 'nav' | 'tools' | 'allTools' | 'phone' | 'privacy' | 'faq' | 'open' | 'openShort' | 'menu' | 'close' | 'toLight' | 'toDark' | 'footerLine' | 'product' | 'author' | 'code' | 'rights' | 'home' | 'theme' | 'browsers' | 'language', string> & { facts: string[]; other: { code: Locale; label: string }; support: { label: string; lead: string; install: string; newTab: string; hint: string; gh: string; bc: string } };
   groups: Record<GroupId, string>;
   hero: Record<'h1' | 'lead' | 'cta' | 'choose' | 'drop' | 'alt', string>;
   /** The film of the hero, which runs on the engine of the editor. */
@@ -29,14 +29,14 @@ const en: SiteCopy = {
   },
   chrome: {
     skip: 'Skip to content', nav: 'Main navigation', tools: 'Tools', allTools: 'All tools', phone: 'On a phone', privacy: 'Privacy', faq: 'Questions', open: 'Open the editor', openShort: 'Editor', menu: 'Menu', close: 'Close', toLight: 'Switch to the light theme', toDark: 'Switch to the dark theme', theme: 'Theme', language: 'Language',
-    other: { code: 'pl', label: 'Polski' },
+    facts: ['No upload', 'No account', 'No watermark', 'Open source, MIT licence'], other: { code: 'pl', label: 'Polski' },
     support: { label: 'Support', lead: 'Like it? Support development', install: 'Install app', newTab: '(opens in a new tab)', hint: 'On iPhone or iPad, tap Share, then Add to Home Screen.', gh: 'monthly or one-time', bc: 'one-time tip in PLN' },
     browsers: 'Browsers', footerLine: 'A video editor that works on your own device. Files are never sent anywhere.', product: 'Product', author: 'Author', code: 'Source code', rights: 'MIT licence.', home: 'Home',
   },
   groups: { talk: 'Speech', picture: 'Cut and picture', sound: 'Sound', save: 'Saving and recording' },
   hero: {
     h1: 'Online video editor that starts from what is said',
-    lead: 'Choose a recording. ReelCut cuts the pauses, takes off noise, levels the sound and frames it for a phone, then puts everything on a real timeline. It works in this browser and the file stays with you.',
+    lead: 'ReelCut cuts the pauses, takes off noise, levels the sound and frames the film for a phone, then puts it all on a real timeline. The file never leaves your device.',
     cta: 'Open the editor', choose: 'Choose a recording', drop: 'or drop it anywhere on this page', alt: 'The ReelCut editor with the words of a recording on the left, the picture in the middle and the timeline below',
   },
   live: {
@@ -69,7 +69,7 @@ const en: SiteCopy = {
   },
   tools: { title: 'What do you need to do?', body: 'Each page explains one job, with the settings that matter, and opens the editor ready for it.' },
   features: [
-    { job: 'subtitles', title: 'Captions with a look of their own', body: 'Eighteen styles, from a quiet film subtitle to one large word at a time. Words light up as they are spoken, a press accents the one that matters, and short words never hang at the end of a line. Save your own style for the next film.', link: 'How to add subtitles', shots: [['look-plate', 'The interview with captions in the Plate style, the spoken word on a red plate'], ['look-loud', 'The mirror of the telescope with large narrow capitals'], ['look-editorial', 'A nebula with captions in a serif']] },
+    { job: 'subtitles', title: 'Captions with a look of their own', body: 'Eighteen styles, from a quiet film subtitle to one large word at a time. Words light up as they are spoken, a press accents the one that matters, and short words never hang at the end of a line. Save your own style for the next film.', link: 'How to add subtitles', shots: [['look-editorial', 'A nebula with captions in a serif'], ['look-loud', 'The mirror of the telescope with large narrow capitals'], ['look-plate', 'The interview with captions in the Plate style, the spoken word on a red plate']] },
     { job: 'clips', title: 'Short clips out of a long talk', body: 'ReelCut looks for whole statements that stand on their own and tells you why it picked them: a question at the start, a number, livelier speech, a clean end. Play them, keep the good ones and export all of them as vertical files.', link: 'How to make short clips', shots: [['tall-1', 'A vertical clip of the interview with captions'], ['tall-2', 'The same clip a moment later, with the telescope in the frame'], ['tall-3', 'A second vertical clip from the same recording']] },
     { job: 'greenscreen', title: 'A green screen without a studio program', body: 'Pick the colour behind your subject and it is gone, with a soft edge and the green cleaned off the outline. Put the result over any other clip, move it with the mouse and animate it with keyframes.', link: 'How to key out a background', shots: [['green-before', 'A presenter with binoculars filmed in front of a green cloth'], ['green-after-en', 'The same presenter cut out and placed on a plain yellow ground with the words Any background']] },
   ],
@@ -126,14 +126,14 @@ const pl: SiteCopy = {
   },
   chrome: {
     skip: 'Przejdź do treści', nav: 'Główna nawigacja', tools: 'Narzędzia', allTools: 'Wszystkie narzędzia', phone: 'Na telefonie', privacy: 'Prywatność', faq: 'Pytania', open: 'Otwórz edytor', openShort: 'Edytor', menu: 'Menu', close: 'Zamknij', toLight: 'Włącz jasny motyw', toDark: 'Włącz ciemny motyw', theme: 'Motyw', language: 'Język',
-    other: { code: 'en', label: 'English' },
+    facts: ['Bez wysyłania plików', 'Bez konta', 'Bez znaku wodnego', 'Otwarty kod, licencja MIT'], other: { code: 'en', label: 'English' },
     support: { label: 'Wsparcie', lead: 'Podoba się? Wesprzyj rozwój', install: 'Zainstaluj aplikację', newTab: '(otwiera się w nowej karcie)', hint: 'Na iPhonie lub iPadzie wybierz Udostępnij, potem Do ekranu początkowego.', gh: 'co miesiąc lub raz', bc: 'jednorazowo w złotych' },
     browsers: 'Przeglądarki', footerLine: 'Edytor wideo, który pracuje na Twoim urządzeniu. Pliki nigdzie nie są wysyłane.', product: 'Produkt', author: 'Autor', code: 'Kod źródłowy', rights: 'Licencja MIT.', home: 'Strona główna',
   },
   groups: { talk: 'Mowa', picture: 'Cięcie i obraz', sound: 'Dźwięk', save: 'Zapis i nagrywanie' },
   hero: {
     h1: 'Montaż filmów online, który zaczyna się od słów',
-    lead: 'Wybierz nagranie. ReelCut wytnie pauzy, zmniejszy szum, wyrówna dźwięk i wykadruje obraz na telefon, a potem ułoży wszystko na prawdziwej osi czasu. Działa w tej przeglądarce, a plik zostaje u Ciebie.',
+    lead: 'ReelCut wycina pauzy, usuwa szum, wyrównuje dźwięk i kadruje film na telefon, a potem układa wszystko na prawdziwej osi czasu. Plik nie opuszcza Twojego urządzenia.',
     cta: 'Otwórz edytor', choose: 'Wybierz nagranie', drop: 'albo upuść je w dowolnym miejscu strony', alt: 'Edytor ReelCut: po lewej słowa z nagrania, w środku obraz, pod spodem oś czasu',
   },
   live: {
@@ -166,7 +166,7 @@ const pl: SiteCopy = {
   },
   tools: { title: 'Co chcesz zrobić?', body: 'Każda strona tłumaczy jedno zadanie, podaje ustawienia, które mają znaczenie, i otwiera edytor gotowy do pracy.' },
   features: [
-    { job: 'subtitles', title: 'Napisy z własnym charakterem', body: 'Osiemnaście stylów, od spokojnego napisu filmowego po jedno duże słowo naraz. Słowa podświetlają się w chwili, gdy padają, jedno kliknięcie wyróżnia to najważniejsze, a krótkie spójniki nie wiszą na końcu wiersza. Własny styl zapiszesz na następny film.', link: 'Jak dodać napisy do filmu', shots: [['look-plate', 'Wywiad z napisami, w których wypowiadane słowo leży na czerwonej płytce'], ['look-loud', 'Zwierciadło teleskopu z dużymi, wąskimi wersalikami'], ['look-editorial', 'Mgławica z napisem krojem szeryfowym']] },
+    { job: 'subtitles', title: 'Napisy z własnym charakterem', body: 'Osiemnaście stylów, od spokojnego napisu filmowego po jedno duże słowo naraz. Słowa podświetlają się w chwili, gdy padają, jedno kliknięcie wyróżnia to najważniejsze, a krótkie spójniki nie wiszą na końcu wiersza. Własny styl zapiszesz na następny film.', link: 'Jak dodać napisy do filmu', shots: [['look-editorial', 'Mgławica z napisem krojem szeryfowym'], ['look-loud', 'Zwierciadło teleskopu z dużymi, wąskimi wersalikami'], ['look-plate', 'Wywiad z napisami, w których wypowiadane słowo leży na czerwonej płytce']] },
     { job: 'clips', title: 'Krótkie klipy z długiej rozmowy', body: 'ReelCut szuka całych wypowiedzi, które bronią się same, i mówi, dlaczego je wybrał: pytanie na początku, liczba, żywsza mowa, czyste zakończenie. Odtwórz je, zostaw dobre i zapisz wszystkie jako pionowe pliki.', link: 'Jak zrobić krótkie klipy', shots: [['tall-1', 'Pionowy klip z wywiadu z napisami'], ['tall-2', 'Ten sam klip chwilę później, z teleskopem w kadrze'], ['tall-3', 'Drugi pionowy klip z tego samego nagrania']] },
     { job: 'greenscreen', title: 'Zielone tło bez programu ze studia', body: 'Wskaż kolor za postacią, a zniknie, z miękką krawędzią i bez zielonej poświaty na konturze. Połóż wynik na innym ujęciu, przesuń go myszą i ożyw klatkami kluczowymi.', link: 'Jak usunąć zielone tło', shots: [['green-before', 'Prezenterka z lornetką nagrana na tle zielonej tkaniny'], ['green-after-pl', 'Ta sama prezenterka wycięta i postawiona na gładkim żółtym tle z napisem Dowolne tło']] },
   ],

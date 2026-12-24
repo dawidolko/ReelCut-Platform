@@ -7,6 +7,7 @@ import type { Locale } from '@/lib/project';
 import { findMarks } from '@/lib/transcript';
 import { Icon } from '@/ui/Icon';
 import { Faq, faqData } from './Faq';
+import { Hero } from './Hero';
 import { Live } from './Live';
 import { Loop } from './Loop';
 import { JsonLd, Page } from './Page';
@@ -14,6 +15,9 @@ import { Start } from './Start';
 
 /** Natural sizes of the pictures of each function, so the page never jumps. */
 const SIZES: Record<string, [number, number]> = { subtitles: [1280, 720], clips: [540, 960], greenscreen: [1280, 720] };
+
+/** The functions a frame of the film can show, large; every other one is in the index under them. */
+const TILES: [JobId, string][] = [['subtitles', 'frame-lift'], ['clips', 'tall-2'], ['words', 'frame-talk'], ['greenscreen', 'green-before'], ['crop', 'frame-suits'], ['trim', 'frame-stars']];
 
 /** The words of the interview as they stand before the film has loaded. */
 function Said() {
@@ -37,67 +41,81 @@ export function LandingPage({ locale }: { locale: Locale }) {
           faqData(t.faq.items),
         ],
       }} />
-      <div className="wrap hero">
-        <section className="hero-h">
-          <h1>{t.hero.h1}</h1>
-          <p className="lead">{t.hero.lead}</p>
-          <div className="cta"><Start locale={locale} choose={t.hero.choose} drop={t.hero.drop} /><a className="b b-52 b-line" href={editorPath(locale)}>{t.hero.cta}</a></div>
-        </section>
-        <div className="hero-f">
-          <Live locale={locale} t={t.live} words={<Said />} />
-          <p className="film-n">{t.live.credit} <a href={creditsPath(locale)}>{t.live.sources}</a> <a href={editorLink(locale, 'sample=1&tool=transcript')}>{t.live.open}</a></p>
-        </div>
-      </div>
+      <Hero
+        locale={locale} title={t.hero.h1} lead={t.hero.lead} kind="film"
+        cta={<><Start locale={locale} choose={t.hero.choose} drop={t.hero.drop} /><a className="b b-52 b-line" href={editorPath(locale)}>{t.hero.cta}</a></>}
+      >
+        <Live locale={locale} t={t.live} words={<Said />} />
+        <div className="film-n"><p>{t.live.credit}</p><p><a href={editorLink(locale, 'sample=1&tool=transcript')}>{t.live.open}</a><a href={creditsPath(locale)}>{t.live.sources}</a></p></div>
+      </Hero>
 
-      <section className="wrap sect way">
-        <div className="sect-h"><h2>{t.way.title}</h2><p>{t.way.body}</p></div>
-        <ol className="way-s">{t.way.steps.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ol>
-        <Loop name={`way-${locale}`} alt={t.way.alt} pause={t.way.pause} play={t.way.play} />
+      <section id="tools" className="sect dark">
+        <div className="wrap">
+          <div className="sect-h"><h2>{t.tools.title}</h2><p>{t.tools.body}</p></div>
+          <ul className="tiles">
+            {TILES.map(([id, picture]) => (
+              <li key={id} className={`tile tile-${id}`}>
+                <a href={jobPath(locale, id)}>
+                  <img src={`/shots/${picture}.webp`} alt="" loading="lazy" />
+                  {(id === 'crop' || id === 'trim') && <i aria-hidden="true" />}
+                  <span><b>{JOBS[locale][id].name}</b><small>{JOBS[locale][id].summary}</small></span>
+                  <em><Icon name="arrow" /></em>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <dl className="index">
+            {(Object.entries(JOB_GROUPS) as [GroupId, readonly JobId[]][]).map(([group, ids]) => (
+              <div key={group}><dt>{t.groups[group]}</dt><dd>{ids.map((id) => <a key={id} href={jobPath(locale, id)}>{JOBS[locale][id].name}</a>)}</dd></div>
+            ))}
+          </dl>
+        </div>
       </section>
 
-      <section id="tools" className="wrap sect">
-        <div className="sect-h"><h2>{t.tools.title}</h2><p>{t.tools.body}</p></div>
-        <div className="jobs">
-          {(Object.entries(JOB_GROUPS) as [GroupId, readonly JobId[]][]).map(([group, ids]) => (
-            <div key={group}>
-              <h3>{t.groups[group]}</h3>
-              <ul>{ids.map((id) => <li key={id}><a href={jobPath(locale, id)}><b>{JOBS[locale][id].name}</b><span>{JOBS[locale][id].summary}</span><Icon name="right" size={16} /></a></li>)}</ul>
-            </div>
-          ))}
+      <section className="sect way">
+        <div className="wrap">
+          <div className="sect-h"><h2>{t.way.title}</h2><p>{t.way.body}</p></div>
+          <div className="way-in">
+            <ol className="way-s">{t.way.steps.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ol>
+            <Loop name={`way-${locale}`} alt={t.way.alt} pause={t.way.pause} play={t.way.play} />
+          </div>
         </div>
       </section>
 
       {t.features.map((feature) => (
-        <section key={feature.job} className={`wrap sect feat-${feature.job}`}>
-          <div className="sect-h">
-            <h2>{feature.title}</h2>
-            <div>
-              <p>{feature.body}</p>
-              <p className="feat-l"><a href={jobPath(locale, feature.job)}>{feature.link}</a><a href={editorLink(locale, `${JOB_ROUTES[feature.job].open}&sample=1`)}>{t.hero.cta}</a></p>
+        <section key={feature.job} className={`sect feat feat-${feature.job}${feature.job === 'subtitles' ? ' dark' : ''}`}>
+          <div className="feat-in">
+            <div className="wrap sect-h">
+              <h2>{feature.title}</h2>
+              <div>
+                <p>{feature.body}</p>
+                <p className="feat-l"><a className="b b-44 b-line" href={editorLink(locale, `${JOB_ROUTES[feature.job].open}&sample=1`)}>{t.live.open}</a><a href={jobPath(locale, feature.job)}>{feature.link}</a></p>
+              </div>
             </div>
+            <a className="pics" href={jobPath(locale, feature.job)} tabIndex={-1}>
+              {feature.shots.map(([name, alt]) => <span key={name}><img src={`/shots/${name}.webp`} alt={alt} width={SIZES[feature.job][0]} height={SIZES[feature.job][1]} loading="lazy" /></span>)}
+            </a>
           </div>
-          <a className="pics" href={jobPath(locale, feature.job)} tabIndex={-1}>
-            {feature.shots.map(([name, alt]) => <span key={name}><img src={`/shots/${name}.webp`} alt={alt} width={SIZES[feature.job][0]} height={SIZES[feature.job][1]} loading="lazy" /></span>)}
-          </a>
         </section>
       ))}
 
-      <section id="phone" className="band">
-        <div className="wrap">
-          <div className="sect-h"><h2>{t.phone.title}</h2><p>{t.phone.body}</p></div>
+      <section id="phone" className="sect dark phone">
+        <div className="wrap phone-in">
+          <div><h2>{t.phone.title}</h2><p>{t.phone.body}</p></div>
           <div className="phones">{t.phone.shots.map(([name, alt]) => <img key={name} src={`/shots/phone-${name}-${locale}.webp`} alt={alt} width="390" height="780" loading="lazy" />)}</div>
         </div>
       </section>
 
-      <section className="wrap sect">
-        <div className="sect-h"><h2>{t.functions.title}</h2><p>{t.functions.body} <a href={browsersPath(locale)}>{t.browsers.h1}</a></p></div>
-        <Table head={t.functions.head} rows={t.functions.rows} />
+      <section className="sect">
+        <div className="wrap">
+          <div className="sect-h"><h2>{t.functions.title}</h2><p>{t.functions.body} <a href={browsersPath(locale)}>{t.browsers.h1}</a></p></div>
+          <Table head={t.functions.head} rows={t.functions.rows} />
+        </div>
       </section>
-      <section id="privacy" className="wrap sect two">
-        <h2>{t.privacy.title}</h2>
-        <div className="prose">{t.privacy.body.map((text) => <p key={text}>{text}</p>)}</div>
+      <section id="privacy" className="sect dark privacy">
+        <div className="wrap two"><h2>{t.privacy.title}</h2><div className="prose">{t.privacy.body.map((text) => <p key={text}>{text}</p>)}</div></div>
       </section>
-      <section id="faq" className="wrap sect two"><h2>{t.faq.title}</h2><Faq items={t.faq.items} /></section>
+      <section id="faq" className="sect"><div className="wrap two"><h2>{t.faq.title}</h2><Faq items={t.faq.items} /></div></section>
       <Last locale={locale} href={editorPath(locale)} />
     </Page>
   );
@@ -108,7 +126,7 @@ export function Table({ head, rows }: { head: string[]; rows: string[][] }) {
     <div className="table" tabIndex={0} role="region" aria-label={head.join(', ')}>
       <table>
         <thead><tr>{head.map((cell) => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
-        <tbody>{rows.map((row) => <tr key={row[0]}>{row.map((cell, i) => (i ? <td key={cell} data-label={head[i]}>{cell}</td> : <th key={cell} scope="row">{cell}</th>))}</tr>)}</tbody>
+        <tbody>{rows.map((row) => <tr key={row[0]}>{row.map((cell, i) => (i ? <td key={i} data-label={head[i]}>{cell}</td> : <th key={i} scope="row">{cell}</th>))}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -117,8 +135,9 @@ export function Table({ head, rows }: { head: string[]; rows: string[][] }) {
 export function Last({ locale, href, label }: { locale: Locale; href: string; label?: string }) {
   const t = SITE_COPY[locale];
   return (
-    <section className="last">
-      <div className="wrap"><div><h2>{t.last.title}</h2><p>{t.last.body}</p></div><a className="b b-52 b-main" href={href}>{label ?? t.hero.cta}</a></div>
+    <section className="last dark">
+      <img src="/shots/frame-mirror.webp" alt="" width="1280" height="720" loading="lazy" />
+      <div className="wrap"><div><h2>{t.last.title}</h2><p>{t.last.body}</p><a className="b b-52 b-main" href={href}>{label ?? t.hero.cta}<Icon name="arrow" /></a></div></div>
     </section>
   );
 }

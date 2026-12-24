@@ -35,12 +35,12 @@ export function Live({ locale, t, words }: { locale: Locale; t: SiteCopy['live']
   }, []);
   const press = () => state === 'still' && start(true);
   return (
-    <div className="film" data-state={state}>
+    <div className="film dark" data-state={state}>
       {Demo && <Demo locale={locale} t={t} loud={loud} onReady={() => setState('on')} />}
       {state !== 'on' && (
         <div className="film-in film-still">
           <div className="film-pic">
-            <img src="/sample/film.webp" srcSet="/sample/film-m.webp 780w, /sample/film.webp 1280w" sizes="(max-width: 1023px) 100vw, 870px" alt={t.picture} width="1280" height="720" fetchPriority="high" onClick={press} />
+            <img src="/sample/film.webp" srcSet="/sample/film-m.webp 780w, /sample/film.webp 1280w" sizes="(max-width: 1023px) 100vw, 960px" alt={t.picture} width="1280" height="720" fetchPriority="high" onClick={press} />
             {state === 'still' && <button type="button" className="film-big" onClick={press}><Icon name="play" size={26} />{t.start}</button>}
             {state === 'loading' && <p className="film-snd" role="status"><i className="spin" />{t.loading}</p>}
             {state === 'failed' && <p className="film-snd" role="status">{t.failed}</p>}

@@ -181,6 +181,17 @@ for (const locale of ['en', 'pl']) {
       await frame(tall, `tall-${i + 1}`, { width: 540, quality: 0.8 });
     }
     await tall.context().close();
+    // Plain frames of the shots for the mosaic of functions and the end of the page, and one square frame with captions on it.
+    for (const [id, seconds] of [['talk', '12.4'], ['mirror', '4.6'], ['suits', '4.5'], ['stars', '3.8']]) {
+      execFileSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-ss', seconds, '-i', `public/sample/${id}.mp4`, '-frames:v', '1', join(work, `${id}.png`)]);
+      await webp(join(work, `${id}.png`), `frame-${id}`, { quality: 0.82 });
+    }
+    const square = await editor(locale, 'tool=captions', { width: 1800, height: 1200, scale: 2 });
+    await square.getByRole('button', { name: /Square/ }).first().click();
+    await square.locator('[role=group][aria-label=Style] .shot').nth(CAPTION_STYLE_IDS.indexOf('marker')).click();
+    await seek(square, 23.3);
+    await frame(square, 'frame-lift', { quality: 0.84 });
+    await square.context().close();
   }
   if (!what || what === 'loop') {
     // The three presses, filmed: the sample is tidied into a vertical film, and the film plays.
