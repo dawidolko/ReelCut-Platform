@@ -11,7 +11,7 @@ import { totalLength } from '../src/lib/timeline.ts';
 import { cutsIn, cutWords, findMarks, longPauses, restoreCut, spokenWords } from '../src/lib/transcript.ts';
 
 registerHooks({ resolve: (name, context, next) => next(name.startsWith('@/') ? new URL(`../src/${name.slice(2)}.ts`, import.meta.url).href : name, context) });
-const { SCENES, TALK, sampleProject } = await import('../src/editor/engine/sample.ts');
+const { OPENS_AT, SCENES, TALK, sampleProject } = await import('../src/editor/engine/sample.ts');
 
 const near = (a: number, b: number, by = 0.05) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
@@ -57,8 +57,26 @@ test('upright, the text is in the middle and the presenter stands on the lower e
   near(box.y + box.height / 2, frame.height, 1);
 });
 
+test('the presenter stands only on the plain ground, also after the film is tidied and turned', () => {
+  for (const aspect of ['wide', 'vertical'] as const) {
+    const whole = sampleProject('en', aspect);
+    const words = spokenWords(whole);
+    for (const project of [whole, standUp(whole), cutWords(whole, words, [2, 3, 40])]) {
+      const presenter = project.clips.find((c) => c.mediaId === 'sample-presenter')!;
+      const under = project.clips.filter((c) => c !== presenter && (c.kind === 'video' || c.kind === 'image') && c.start < presenter.start + presenter.length - 0.001 && c.start + c.length > presenter.start + 0.001);
+      assert.deepEqual(under.map((c) => c.mediaId), ['sample-ground']);
+      near(under[0].start, presenter.start, 0.001);
+      near(under[0].length, presenter.length, 0.001);
+    }
+  }
+});
+
+test('the sample opens before anything moves on the picture, on the first words', () => {
+  assert.ok(OPENS_AT > 0.3 && OPENS_AT < TALK.words[2].end);
+});
+
 test('every recording has its files and a complete credit in both languages', () => {
-  const files = [...SCENES.flatMap((id) => [`${id}.mp4`, `${id}.webm`, `${id}.webp`]), 'music.mp3', 'film.webp', 'film-m.webp'];
+  const files = [...SCENES.flatMap((id) => [`${id}.mp4`, `${id}.webm`, `${id}.webp`]), 'music.mp3', 'ground.webp', 'film.webp', 'film-m.webp'];
   assert.deepEqual(readdirSync('public/sample').sort(), files.sort());
   const size = (id: string) => statSync(`public/sample/${id}`).size;
   for (const type of ['mp4', 'webm']) assert.ok(['talk', 'stars', 'suits', 'lift'].reduce((sum, id) => sum + size(`${id}.${type}`), 0) < 4_000_000, type);

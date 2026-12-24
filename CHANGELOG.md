@@ -3,9 +3,10 @@
 ## 2.1.0 - 2026-12-24
 
 ### Changed
-- The sample project is a real recording: an interview about the Webb telescope, shots of the telescope, a presenter on a real green screen and a piano. The footage computed by shaders and the synthesised voice are gone. Projects saved with the old sample open with the new recordings in their place.
+- The sample project is a real recording: an interview about the Webb telescope, shots of the telescope, a presenter from a real green screen on a plain yellow ground, and a piano. The footage computed by shaders and the synthesised voice are gone. Projects saved with the old sample open with the new recordings in their place.
 - The home page starts with the film, large, and its words. A click on a word cuts it out of the picture and the sound, another click brings it back. It plays without sound until somebody asks for it.
-- Functions on the home page are shown with frames of the film instead of small pictures of the whole editor. All pictures, share cards and the film of three presses were taken again.
+- Functions on the home page are shown with frames of the film instead of small pictures of the whole editor. All pictures, share cards and the film of three presses were taken again. Share cards and the banner show the stars and the telescope, never a face.
+- The sample opens on a frame where the speaker looks at the viewer, and still plays from its first word.
 - The timeline is quieter: clips are grey and blue-grey with readable names, red is left for what is acted on.
 
 ### Added

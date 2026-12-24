@@ -54,7 +54,7 @@
 
 | Green screen | Vertical frame with a safe zone |
 | --- | --- |
-| ![A presenter keyed out of green and placed in front of the Webb telescope](docs/screenshots/greenscreen.webp) | ![A 9:16 frame with the TikTok safe zone](docs/screenshots/vertical.webp) |
+| ![A presenter keyed out of green and placed on a plain yellow ground](docs/screenshots/greenscreen.webp) | ![A 9:16 frame with the TikTok safe zone](docs/screenshots/vertical.webp) |
 
 | Home page with a film to cut | On a phone |
 | --- | --- |
@@ -142,7 +142,9 @@ Every recording in the sample project is real and in the public domain. What is 
 | `presenter` | [A presenter in front of a green screen](https://commons.wikimedia.org/wiki/File:All_of_this_filming_of_Anna_is_just_for_a_few_seconds_in_an_upcoming_video!.webm) | VOA Learning English, public domain |
 | `music` | [Erik Satie, Gymnopédie No. 1](https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg) | Robin Alciatore, Musopen, public domain |
 
-NASA, ESA, CSA, STScI, Voice of America, Musopen and the people in the recordings have no part in this project and do not recommend it.
+`ground` is a plain yellow picture made for the sample. The presenter was not at the telescope, so she is never shown in front of it.
+
+NASA, ESA, CSA, STScI, Voice of America and Musopen have no part in this project, and nobody in the recordings endorses it.
 
 ---
 

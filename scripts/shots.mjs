@@ -63,7 +63,7 @@ const clip = async (page, kind, index) => {
 };
 const tab = (page, index) => page.locator('.right [role=tab]').nth(index).click();
 
-/* Overlay clips come first: 0 stars, 1 suits, 2 lift, 3 presenter. Then the main row: 4, 5 and 6 the interview, 7 the mirror. */
+/* Overlay clips come first: 0 stars, 1 suits, 2 lift, 3 presenter. Then the main row: 4, 5 and 6 the interview, 7 the mirror. The ground is a picture, not a film. */
 const STATES = {
   words: ['tool=transcript', async (p) => { await seek(p, 5.8); await p.locator('.w', { hasText: /^filled$/ }).click(); await p.keyboard.down('Shift'); await p.locator('.w', { hasText: /^dust$/ }).click(); await p.keyboard.up('Shift'); }],
   clips: ['tool=clips&format=vertical', async (p) => { await seek(p, 1); await p.keyboard.press('Escape'); }],
@@ -71,10 +71,10 @@ const STATES = {
   trim: ['', async (p) => { await seek(p, 18.6); await clip(p, 'video', 5); }],
   merge: ['tool=transitions', async (p) => { await seek(p, 30.25); await clip(p, 'video', 7); }],
   silence: ['tool=silence', async (p) => { await seek(p, 3); await p.locator('.left input[type=range]').nth(0).fill('-30'); await p.locator('.left input[type=range]').nth(1).fill('0.3'); await p.waitForTimeout(400); }],
-  speed: ['', async (p) => { await seek(p, 24.4); await clip(p, 'video', 2); await tab(p, 2); await p.locator('#inspector .sw').first().click(); await p.locator('#inspector input[type=range]').last().fill('2.5'); }],
+  speed: ['', async (p) => { await seek(p, 23.4); await clip(p, 'video', 2); await tab(p, 2); await p.locator('#inspector .sw').first().click(); await p.locator('#inspector input[type=range]').last().fill('2.5'); }],
   crop: ['tool=templates&format=vertical', async (p) => { await seek(p, 3); await p.locator('.ends button').first().click(); await p.locator('[role=menuitem]').nth(1).click(); }],
   subtitles: ['tool=captions', async (p) => { await p.locator('[role=group][aria-label] .shot').nth(CAPTION_STYLE_IDS.indexOf('plate')).click(); await seek(p, 16.9); }],
-  greenscreen: ['', async (p) => { await seek(p, 32); await clip(p, 'video', 3); await tab(p, 1); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 9999)); }],
+  greenscreen: ['', async (p) => { await seek(p, 34.6); await clip(p, 'video', 3); await tab(p, 1); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 9999)); }],
   rotate: ['', async (p) => { await seek(p, 24.4); await clip(p, 'video', 2); await p.locator('#inspector input[type=range]').nth(3).fill('-8'); await p.locator('#inspector input[type=range]').nth(2).fill('0.8'); }],
   music: ['tool=sound', async (p) => { await seek(p, 18.6); await clip(p, 'music', 0); }],
   mute: ['', async (p) => { await seek(p, 9.4); await clip(p, 'video', 4); await tab(p, 3); await p.locator('#inspector .keyb').first().click(); await seek(p, 10); await p.locator('#inspector input[type=range]').first().fill('0.1'); await seek(p, 11.6); await p.locator('#inspector input[type=range]').first().fill('0.9'); await seek(p, 10.6); }],
@@ -92,6 +92,31 @@ const frame = async (page, name, options) => {
 };
 /* Which part of the picture the narrow version shows: x, y, width in the 1800 px file, always 4:3. */
 const PART = { words: [80, 60, 1100], clips: [80, 60, 1180], noise: [80, 60, 900], trim: [620, 430, 920], merge: [0, 60, 1000], silence: [0, 60, 1240], speed: [900, 60, 900], crop: [80, 60, 1200], subtitles: [70, 60, 1240], greenscreen: [560, 60, 1240], rotate: [560, 60, 1240], music: [0, 560, 756], mute: [560, 40, 1240], audio: [420, 150, 960], compress: [420, 100, 960], gif: [420, 150, 960], record: [0, 60, 1100] };
+
+/*
+ * Share cards stand for the product, so nobody's face is on them: the same tools, on a shot of the stars, the lift or the mirror.
+ * Seconds of the sample, and the panel at the left where the usual one shows the interview.
+ */
+const CARD = { editor: [6.6, 'transcript'], browsers: [6.6], words: [6.6], clips: [6.6], noise: [6.6], trim: [31.4, 'transcript'], merge: [31.4, 'text'], silence: [6.6], speed: [23.4, 'text'], crop: [31.4, 'transcript&format=vertical'], subtitles: [6.6], greenscreen: [31.4, 'text'], rotate: [24.4, 'text'], music: [6.6], mute: [6.6, 'text'], audio: [6.6], compress: [31.4], gif: [6.6], record: [6.6] };
+const cardShot = async (id, locale) => {
+  const [seconds, tool] = CARD[id];
+  const [query, act] = STATES[{ editor: 'trim', browsers: 'compress' }[id] ?? id];
+  const page = await editor(locale, tool ? `tool=${tool}` : query);
+  const inWindow = query.includes('export');
+  if (inWindow) {
+    await page.keyboard.press('Escape');
+    await page.locator('.rail button').nth(1).click(); // The transcript, behind the window.
+    await seek(page, seconds);
+    await page.locator('.top .b-main').click();
+    await page.locator('dialog .tabs button').nth({ gif: 2, audio: 4 }[id] ?? 0).click();
+  }
+  await act(page);
+  if (!inWindow) await seek(page, seconds);
+  await page.mouse.move(640, 30);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: join(work, `card-${id}-${locale}.png`) });
+  await page.context().close();
+};
 
 for (const locale of ['en', 'pl']) {
   if (!what || what === 'jobs') {
@@ -132,6 +157,12 @@ for (const locale of ['en', 'pl']) {
     for (const [i, name] of ['timeline', 'captions', 'export'].entries()) await webp(join(work, `p${i + 1}.png`), `phone-${name}-${locale}`, { width: 600 });
     await page.context().close();
   }
+  if (!what || what === 'frames') {
+    const page = await editor(locale, '', { width: 1800, height: 1200, scale: 2 });
+    await seek(page, 34.6);
+    await frame(page, `green-after-${locale}`, { quality: 0.82 });
+    await page.context().close();
+  }
   if ((!what || what === 'frames') && locale === 'en') {
     // The pictures of the home page are frames of the sample film, made by the editor and the same in both languages.
     const page = await editor(locale, 'tool=captions', { width: 1800, height: 1200, scale: 2 });
@@ -140,9 +171,6 @@ for (const locale of ['en', 'pl']) {
       await seek(page, seconds);
       await frame(page, `look-${id}`, { quality: 0.82 });
     }
-    await page.locator('[role=group][aria-label=Style] .shot').nth(CAPTION_STYLE_IDS.indexOf('subtitle')).click();
-    await seek(page, 32);
-    await frame(page, 'green-after', { quality: 0.82 });
     execFileSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-ss', '2.3', '-i', 'public/sample/presenter.mp4', '-frames:v', '1', join(work, 'green.png')]);
     await webp(join(work, 'green.png'), 'green-before', { quality: 0.82 });
     await page.context().close();
@@ -212,19 +240,21 @@ for (const locale of ['en', 'pl']) {
     execFileSync('ffmpeg', [...input, '-c:v', 'libvpx-vp9', '-crf', '38', '-b:v', '0', '-row-mt', '1', `public/shots/way-${locale}.webm`]);
     await page.context().close();
   }
-  if (!what || what === 'home') {
-    // The working film of the home page, for its share card and the README.
+  if (!what || what === 'home' || (what === 'og' && (!only || only === 'home'))) {
+    // The working film of the home page: on a shot of the stars for its share card, and as it is for the README.
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' });
     await context.addInitScript(() => localStorage.setItem('reelcut:theme', 'light'));
     const page = await context.newPage();
     await page.goto(`${BASE}/${locale === 'pl' ? 'pl/' : ''}`);
     await page.waitForSelector('.film[data-state=on]', { timeout: 60000 });
     await page.locator('.film-play').click();
-    await page.locator('.film-strip input').fill('2.8');
+    await page.locator('.film-strip input').fill('6.6');
     await page.waitForTimeout(900);
-    await page.locator('.film').screenshot({ path: join(work, 'home.png') });
-    await webp(join(work, 'home.png'), `home-${locale}`, { width: 1800 });
-    if (locale === 'en') {
+    const [film, row] = [await page.locator('.film').boundingBox(), await page.locator('.film-row').boundingBox()];
+    await page.screenshot({ path: join(work, `card-home-${locale}.png`), clip: { ...film, height: row.y - film.y } });
+    if (locale === 'en' && what !== 'og') {
+      await page.locator('.film-strip input').fill('2.8');
+      await page.waitForTimeout(900);
       await page.screenshot({ path: join(work, 'page.png') });
       await webp(join(work, 'page.png'), '../../docs/screenshots/home', { width: 1600 });
     }
@@ -235,12 +265,14 @@ for (const locale of ['en', 'pl']) {
     await page.goto(`${BASE}/robots.txt`);
     const cards = [['home', SITE_COPY[locale].hero.h1], ['editor', locale === 'pl' ? 'Edytor wideo online' : 'Online video editor'], ['browsers', SITE_COPY[locale].browsers.h1], ...JOB_IDS.map((id) => [id, JOBS[locale][id].h1])].filter(([id]) => !only || only === id);
     for (const [id, title] of cards) {
-      const shot = readFileSync(`public/shots/${id === 'editor' ? 'trim' : id === 'browsers' ? 'compress' : id}-${locale}.webp`).toString('base64');
+      if (id !== 'home') await cardShot(id, locale);
+      const shot = readFileSync(join(work, `card-${id}-${locale}.png`)).toString('base64');
       await page.setContent(`<base href="${BASE}/"><link rel="stylesheet" href="data:text/css,"><style>@font-face{font-family:S;font-weight:400 900;src:url(${BASE}/fonts/schibsted-latin.woff2);unicode-range:U+0000-00FF}@font-face{font-family:S;font-weight:400 900;src:url(${BASE}/fonts/schibsted-latin-ext.woff2);unicode-range:U+0100-02BA}
         body{margin:0;width:1200px;height:630px;overflow:hidden;background:#fff;color:#16181c;font-family:S}h1{margin:0;position:absolute;left:56px;top:48px;width:760px;font-size:62px;line-height:1.04;letter-spacing:-.035em;font-weight:800}
         img{position:absolute;left:56px;top:160px;width:1088px;border-radius:12px 12px 0 0;box-shadow:0 0 0 1px #16181c}svg{position:absolute;right:56px;top:46px}p{position:absolute;right:124px;top:52px;margin:0;font-size:34px;font-weight:800;letter-spacing:-.03em}</style>
-        <h1>${title}</h1><p>ReelCut</p><svg viewBox="0 0 32 32" width="56" height="56"><path d="M8 3h11.2L10.600 29H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#16181c"/><path d="M22.800 3H24a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-9.800Z" fill="#ff5a4f"/></svg><img src="data:image/webp;base64,${shot}">`);
+        <h1>${title}</h1><p>ReelCut</p><svg viewBox="0 0 32 32" width="56" height="56"><path d="M8 3h11.2L10.600 29H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#16181c"/><path d="M22.800 3H24a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-9.800Z" fill="#ff5a4f"/></svg><img src="data:image/png;base64,${shot}">`);
       await page.evaluate(() => Promise.all([document.fonts.load('800 50px S', 'Aą'), document.images[0].decode()]));
+      if (id === 'home') await page.addStyleTag({ content: 'img { top: auto !important; bottom: 0 }' });
       // A title of two lines is set smaller and moves the picture down.
       await page.evaluate(() => {
         const [head] = document.getElementsByTagName('h1');
@@ -258,7 +290,7 @@ if (!what || what === 'readme') {
   execFileSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-i', 'public/shots/way-en.mp4', '-vf', 'fps=8,scale=760:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4', 'docs/screenshots/way.gif']);
   const page = await browser.newPage({ viewport: { width: 1600, height: 500 } });
   await page.goto(`${BASE}/robots.txt`);
-  const film = readFileSync('public/sample/film.webp').toString('base64');
+  const film = readFileSync('public/shots/look-editorial.webp').toString('base64');
   await page.setContent(`<style>@font-face{font-family:S;font-weight:400 900;src:url(${BASE}/fonts/schibsted-latin.woff2)}
     body{margin:0;width:1600px;height:500px;overflow:hidden;background:#fff;color:#16181c;font-family:S}img{position:absolute;right:0;top:0;height:500px}h1{position:absolute;left:176px;top:136px;margin:0;font-size:82px;line-height:1;letter-spacing:-.04em;font-weight:800}
     p{position:absolute;left:80px;top:252px;width:540px;margin:0;font-size:33px;line-height:1.32}svg{position:absolute;left:78px;top:136px}</style>

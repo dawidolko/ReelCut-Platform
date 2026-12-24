@@ -21,7 +21,7 @@ test('every job has its own address and a share picture in both languages', () =
   assert.equal(new Set(slugs).size, slugs.length);
   for (const locale of ['en', 'pl']) {
     for (const card of ['home', 'editor', 'browsers', ...JOB_IDS]) assert.ok(existsSync(`public/og/${card}-${locale}.jpg`), `${card}-${locale}`);
-    for (const shot of ['home', 'way', ...JOB_IDS]) assert.ok(existsSync(`public/shots/${shot}-${locale}.webp`), `${shot}-${locale}`);
+    for (const shot of ['way', ...JOB_IDS]) assert.ok(existsSync(`public/shots/${shot}-${locale}.webp`), `${shot}-${locale}`);
     for (const [file] of SITE_COPY[locale as 'en'].features.flatMap((f) => f.shots)) assert.ok(existsSync(`public/shots/${file}.webp`), file);
   }
 });

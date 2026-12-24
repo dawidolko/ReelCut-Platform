@@ -23,7 +23,7 @@ export const SOURCES: Source[] = [
     changes: { en: 'The last 4.5 seconds, scaled to 720p.', pl: 'Ostatnie 4,5 sekundy, zmniejszone do 720p.' } },
   { files: 'presenter', title: 'All of this filming of Anna is just for a few seconds in an upcoming video!', author: 'VOA Learning English', url: `${COMMONS}All_of_this_filming_of_Anna_is_just_for_a_few_seconds_in_an_upcoming_video!.webm`, licence: 'Public domain (PD VOA)',
     shows: { en: 'A presenter with binoculars in front of a real green screen', pl: 'Prezenterka z lornetką przed prawdziwym zielonym tłem' },
-    changes: { en: 'Five seconds without sound, cropped to the person and the cloth.', pl: 'Pięć sekund bez dźwięku, wykadrowane do osoby i tła.' } },
+    changes: { en: 'Five seconds without sound, cropped to the person and the cloth. The yellow ground behind her in the sample was made for ReelCut.', pl: 'Pięć sekund bez dźwięku, wykadrowane do osoby i tła. Żółte tło, na którym stoi w przykładzie, powstało na potrzeby ReelCut.' } },
   { files: 'music', title: 'Erik Satie, Gymnopédie No. 1', author: 'Robin Alciatore (Musopen)', url: `${COMMONS}Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg`, origin: 'https://musopen.org/', licence: 'Public domain (PD author)',
     shows: { en: 'The piano under the voice', pl: 'Fortepian pod głosem' },
     changes: { en: 'The first 40 seconds with a fade at the end.', pl: 'Pierwsze 40 sekund z wyciszeniem na końcu.' } },

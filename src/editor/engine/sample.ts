@@ -1,6 +1,7 @@
 /*
  * The sample project: a real interview with an astrophysicist, real shots of the telescope they talk about, and a real piano.
  * Sources and licences are in src/content/credits.ts. The words are exactly what is said, with the times they are said at.
+ * The presenter stands on a plain ground of our own and never on a real place, because she was not there.
  */
 import { DEFAULT_TEXT, emptyProject, newClip, type Clip, type Locale, type Media, type Project, type Transcript } from '@/lib/project';
 import { CAPTION_STYLES } from '@/lib/caption-styles';
@@ -16,6 +17,7 @@ const FILES: Record<string, { duration: number; width: number; height: number; n
   lift: { duration: 5.5, width: 1280, height: 720, name: { en: 'Clean room, lift', pl: 'Hala montażu, podnośnik' } },
   mirror: { duration: 5.5, width: 1280, height: 720, name: { en: 'Gold mirror, close', pl: 'Złote zwierciadło z bliska' } },
   presenter: { duration: 5, width: 640, height: 654, name: { en: 'Presenter on green', pl: 'Prezenterka na zielonym tle' } },
+  ground: { duration: 0, width: 1280, height: 720, name: { en: 'Plain yellow ground', pl: 'Gładkie żółte tło' } },
   music: { duration: 40, width: 0, height: 0, name: { en: 'Gymnopédie No. 1, piano', pl: 'Gymnopedia nr 1, fortepian' } },
 };
 /** Projects saved with the first sample keep opening: each old scene has a new one in its place. */
@@ -40,6 +42,7 @@ export const TALK: Transcript = {
 /** Safari and most phones take H.264; browsers built without it get VP9. */
 export function sceneUrl(id: string): string {
   if (id === 'music') return '/sample/music.mp3';
+  if (id === 'ground') return '/sample/ground.webp';
   const h264 = document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"');
   return `/sample/${id}.${h264 ? 'mp4' : 'webm'}`;
 }
@@ -54,11 +57,13 @@ export const sampleName = (id: string, locale: Locale) => FILES[file(id)].name[l
 
 export function sampleMedia(id: string, locale: Locale): Media {
   const { duration, width, height } = FILES[file(id)];
-  return { id: `sample-${id}`, sample: id, name: sampleName(id, locale), kind: width ? 'video' : 'audio', size: 0, duration, width, height };
+  return { id: `sample-${id}`, sample: id, name: sampleName(id, locale), kind: !width ? 'audio' : duration ? 'video' : 'image', size: 0, duration, width, height };
 }
 
 /** Seconds at which the answers of the interview meet. The recording is one file; each answer is a clip of its own. */
 const ANSWERS = [0, 15.2667, 23.6, 29.9];
+/** The first moment with the eyes of the speaker open. The sample opens here and plays from its start. */
+export const OPENS_AT = 0.4;
 
 /** `short` leaves out the ending and the music, so the home page loads only what it shows. */
 export function sampleProject(locale: Locale, aspect: Project['format']['aspect'] = 'wide', short = false): Project {
@@ -66,7 +71,7 @@ export function sampleProject(locale: Locale, aspect: Project['format']['aspect'
   const tall = aspect === 'vertical';
   const project = emptyProject(pl ? 'Kolebka gwiazd' : 'Stellar nursery');
   const clip = (track: string, name: string, start: number, length: number, more: Partial<Clip> = {}) =>
-    newClip(track, name === 'music' ? 'audio' : 'video', { id: `sample-${name}-${start}`, mediaId: `sample-${name}`, start, length, ...more });
+    newClip(track, name === 'music' ? 'audio' : name === 'ground' ? 'image' : 'video', { id: `sample-${name}-${start}`, mediaId: `sample-${name}`, start, length, ...more });
   const cutaway = (name: string, start: number, length: number, from: number, zoom = 1.06) =>
     clip('overlay', name, start, length, { from, volume: 0, keys: { scale: [{ t: 0, v: 1, ease: 'inOut' }, { t: length, v: zoom, ease: 'inOut' }] } });
   const text = (start: number, length: number, more: Partial<Clip>, props: Partial<typeof DEFAULT_TEXT>) =>
@@ -79,15 +84,16 @@ export function sampleProject(locale: Locale, aspect: Project['format']['aspect'
   ];
   if (!short) {
     project.clips.push(
-      clip('video', 'mirror', 29.9, 4.1, { from: 0.6, transition: { kind: 'dissolve', length: 0.5 } }),
-      clip('overlay', 'presenter', 30.3, 3.7, { from: 0.6, fit: 'contain', ...(tall ? { scale: 1.1, x: 0.4, y: 0.684 } : { scale: 0.82, x: 0.22, y: 0.59 }), chroma: { color: '#2fdc52', range: 0.37, soft: 0.24, spill: 1 }, transition: { kind: 'dissolve', length: 0.3 } }),
+      clip('video', 'mirror', 29.9, 2.7, { from: 0.6, transition: { kind: 'dissolve', length: 0.5 } }),
+      clip('video', 'ground', 32.6, 4),
+      clip('overlay', 'presenter', 32.6, 4, { from: 0.6, fit: 'contain', ...(tall ? { scale: 1.1, x: 0.4, y: 0.684 } : { scale: 1, x: 0.24, y: 0.5 }), chroma: { color: '#2fdc52', range: 0.54, soft: 0.14, spill: 1 } }),
       text(0.6, 3.4, { x: tall ? 0.45 : 0.225, y: 0.1 }, { style: 'lower', size: 0.044, align: 'left', motionIn: 'slide', text: pl ? 'Rok z teleskopem Webba' : 'A year with the Webb telescope' }),
-      text(30.7, 3.2, { x: tall ? 0.5 : 0.66, y: 0.24 }, { style: 'title', size: 0.15, motionIn: 'rise', text: pl ? 'Spójrz w górę' : 'Look up' }),
-      clip('music', 'music', 0, 34, { volume: 0.55, fadeIn: 0.6, fadeOut: 2.5 }),
+      text(32.8, 3.8, { x: tall ? 0.5 : 0.67, y: tall ? 0.24 : 0.31 }, { style: 'box', accent: '#f7c331', size: 0.15, wide: tall ? 0.86 : 0.54, motionIn: 'rise', text: pl ? 'Dowolne tło' : 'Any background' }),
+      clip('music', 'music', 0, 36.6, { volume: 0.55, fadeIn: 0.6, fadeOut: 2.5 }),
     );
     project.markers = [{ id: 'sample-marker', t: 23.6, color: '#4c8dff' }];
   }
-  project.media = [...SCENES, 'music'].filter((id) => !short || project.clips.some((c) => c.mediaId === `sample-${id}`)).map((id) => sampleMedia(id, locale));
+  project.media = [...SCENES, 'ground', 'music'].filter((id) => !short || project.clips.some((c) => c.mediaId === `sample-${id}`)).map((id) => sampleMedia(id, locale));
   project.duck = 12;
   project.format = { ...project.format, aspect, resolution: 720 };
   project.transcripts = { 'sample-talk': TALK };

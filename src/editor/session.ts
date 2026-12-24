@@ -20,7 +20,7 @@ import { compose, layersAt, loadFonts } from './engine/compose';
 import { Grader } from './engine/gl';
 import { facesSupported, reframe, type Spot } from './engine/reframe';
 import { Player } from './engine/player';
-import { sampleBlob, sampleMedia, sampleProject } from './engine/sample';
+import { OPENS_AT, sampleBlob, sampleMedia, sampleProject } from './engine/sample';
 import { listProjects, readFile, saveFile, saveProject } from './engine/store';
 import type { Note } from '@/ui/ui';
 import { speak, type Key } from './strings';
@@ -404,13 +404,16 @@ export class Session {
   async toggle(rate = 1) {
     if (this.player.playing && rate === this.player.rate) this.player.pause();
     else {
-      if (rate > 0 && this.time >= totalLength(this.project) - 0.05) this.player.seek(0, this.project);
+      if (rate > 0 && (this.untouched || this.time >= totalLength(this.project) - 0.05)) this.player.seek(0, this.project);
+      this.untouched = false;
       await this.player.play(this.project, rate);
       this.loop();
     }
     this.changed();
   }
   private until: number | null = null;
+  /** The sample stands on a chosen frame until somebody plays it or moves the playhead. */
+  private untouched = false;
   /** Plays one stretch and stops at its end. */
   playRange(from: number, to: number) {
     this.pause();
@@ -425,6 +428,7 @@ export class Session {
     this.changed();
   }
   seek(time: number) {
+    this.untouched = false;
     this.player.seek(time, this.project);
     // Sliders bound to the clock learn the new time at once: an arrow key sends two events in a row, and the second would undo the first.
     for (const tick of this.clocks) tick();
@@ -513,6 +517,7 @@ export class Session {
     this.selected = [];
     this.silence = null;
     this.saved = 'yes';
+    this.untouched = false;
     this.player.seek(0, project);
     this.player.extra = 1;
     this.heard = null;
@@ -524,7 +529,12 @@ export class Session {
     void loadFonts().then(this.draw);
     const last = sample ? undefined : (await listProjects().catch(() => []))[0]?.project;
     this.ready = true;
-    await this.open(sample ? sampleProject(this.locale, aspect, short) : (last ?? emptyProject(this.say('untitled'))));
+    const opened = this.open(sample ? sampleProject(this.locale, aspect, short) : (last ?? emptyProject(this.say('untitled'))));
+    if (sample) {
+      this.seek(OPENS_AT);
+      this.untouched = true;
+    }
+    await opened;
   }
   async save() {
     const { project } = this;
