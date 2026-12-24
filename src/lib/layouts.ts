@@ -1,6 +1,7 @@
 /* Vertical layouts from one wide recording: two people above each other, and a screen with the face under it. */
 import { addTrack } from './timeline.ts';
-import { newId, type Clip, type Project } from './project.ts';
+import { clipBox } from './motion.ts';
+import { frameSize, newId, type Clip, type Project } from './project.ts';
 
 export type LayoutId = 'fill' | 'two' | 'screen';
 type Part = { crop: Clip['crop']; x: number; y: number };
@@ -54,4 +55,19 @@ export function clearLayout(project: Project, ids: string[]): Project {
       .filter((c) => !(c.layout && c.layout !== 'main' && ids.includes(c.layout)))
       .map((c) => (ids.includes(c.id) && c.layout === 'main' ? { ...c, layout: null, fit: 'cover', x: 0.5, y: 0.5, scale: 1, crop: WHOLE, keys: {} } : c)),
   };
+}
+
+/** Turns the frame upright. Text moves to the middle, since a wide film keeps it at the side, and a figure that stood on the lower edge stands on it again. */
+export function standUp(project: Project): Project {
+  const next: Project = { ...project, format: { ...project.format, aspect: 'vertical' } };
+  const [was, now] = [frameSize(project), frameSize(next)];
+  if (was.width <= now.width) return next;
+  const clips = project.clips.map((c) => {
+    if (c.kind === 'text') return c.keys.x ? c : { ...c, x: 0.5 };
+    const media = project.media.find((m) => m.id === c.mediaId);
+    if (!media?.width || c.fit !== 'contain' || c.keys.y) return c;
+    const [old, box] = [clipBox(c, 0, was, media), clipBox(c, 0, now, media)];
+    return Math.abs(old.y + old.height / 2 - was.height) > was.height * 0.02 ? c : { ...c, y: 1 - box.height / 2 / now.height };
+  });
+  return { ...next, clips };
 }

@@ -1,6 +1,7 @@
 'use client';
 
 /* Short clips out of a long recording: suggestions with their reasons, a preview of each, and export of several at once. */
+import { standUp } from '@/lib/layouts';
 import { useMemo, useState } from 'react';
 import { suggestClips, type Energy, type Suggestion } from '@/lib/highlights';
 import { sourceAt } from '@/lib/motion';
@@ -56,7 +57,7 @@ export function HighlightPanel() {
     session.pause();
     // The captions are made once, in the frame the clips will have, and each clip is a range of the same project.
     const before = session.project;
-    const framed: Project = vertical ? { ...before, format: { ...before.format, aspect: 'vertical' } } : before;
+    const framed: Project = vertical ? standUp(before) : before;
     const base = captions && list.length && !captionClips(before).length ? session.captioned(framed) : captions ? framed : { ...framed, clips: framed.clips.filter((c) => !c.caption) };
     session.send(chosen.map((s, i) => ({ ...base, name: `${before.name || say('part')} ${i + 1}`, range: { from: s.from, to: s.to } })));
     session.notify({ text: say('sentQueue') });

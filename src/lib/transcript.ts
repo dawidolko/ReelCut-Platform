@@ -86,6 +86,8 @@ export function findMarks(words: Pick<Spoken, 'text'>[], language: Locale): Map<
       if (same && !/[,.!?]$/.test(words[i + size - 1].text)) for (let k = 0; k < size; k += 1) marks.set(i + k, 'repeat');
     }
     const phrase = phrases.find((p) => p.every((word, k) => plain[i + k] === word));
+    // "a place like this" is a comparison; only "it was, like, huge" is a habit, and the commas tell them apart.
+    if (phrase?.[0] === 'like' && !/,$/.test(words[i].text) && !/,$/.test(words[i - 1]?.text ?? '')) continue;
     if (phrase && !marks.has(i)) phrase.forEach((_, k) => marks.set(i + k, 'phrase'));
   }
   return marks;

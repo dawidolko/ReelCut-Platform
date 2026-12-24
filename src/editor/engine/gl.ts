@@ -2,11 +2,13 @@
 import { hexRgb, mixGrade, wheelRgb } from '@/lib/grade';
 import type { Clip } from '@/lib/project';
 
+/* The key takes its own colour back out of the edges: near the backdrop to the mean of the other two, so hair is not left with a yellow rim. */
 const VERTEX = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
 const FRAGMENT = `precision highp float;varying vec2 v;uniform sampler2D s;uniform float exposure,contrast,saturation,temperature,tint,fade,vignette,keyOn,range,soft,spill;uniform vec3 shadows,midtones,highlights,key;
 vec2 uv(vec3 c){return vec2(-.169*c.r-.331*c.g+.5*c.b,.5*c.r-.419*c.g-.081*c.b);}
 void main(){vec4 p=texture2D(s,v);vec3 c=p.rgb;float a=p.a;
-if(keyOn>.5){float d=distance(uv(c),uv(key));a*=smoothstep(range*.5,range*.5+soft*.35+.004,d);float m=key.g>=key.b&&key.g>=key.r?c.g-max(c.r,c.b):key.b>=key.r?c.b-max(c.r,c.g):c.r-max(c.g,c.b);m=max(m,0.)*spill;if(key.g>=key.b&&key.g>=key.r)c.g-=m;else if(key.b>=key.r)c.b-=m;else c.r-=m;}
+if(keyOn>.5){float d=distance(uv(c),uv(key)),e=range*.5+soft*.35+.004,n=1.-smoothstep(e,e*2.2,d);a*=smoothstep(range*.5,e,d);
+if(key.g>=key.b&&key.g>=key.r)c.g-=max(c.g-mix(max(c.r,c.b),(c.r+c.b)*.5,n),0.)*spill;else if(key.b>=key.r)c.b-=max(c.b-mix(max(c.r,c.g),(c.r+c.g)*.5,n),0.)*spill;else c.r-=max(c.r-mix(max(c.g,c.b),(c.g+c.b)*.5,n),0.)*spill;}
 c*=pow(2.,exposure*1.6);c*=vec3(1.+temperature*.24,1.+tint*-.14,1.-temperature*.24);
 float l=dot(c,vec3(.2126,.7152,.0722));c+=shadows*.28*(1.-smoothstep(0.,.55,l))+highlights*.28*smoothstep(.45,1.,l);c=pow(max(c,0.),1./max(vec3(.2),1.+midtones*.7));
 c=(c-.5)*(1.+contrast)+.5;l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.+saturation);c=mix(c,c*.78+.14,fade);
