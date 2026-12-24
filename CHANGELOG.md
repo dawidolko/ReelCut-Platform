@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- Transcript panel: cut, correct, search and bring back words, marks for hesitations, repeats, empty phrases and pauses, speakers, SRT and VTT.
+- Make a clip: one press tidies, levels, reframes and captions a recording. The home page hands a chosen file straight to it.
+- Clips suggested from a long recording, with reasons, exported together.
+- Eighteen caption styles, four more typefaces, noise reduction, levelling to -14 LUFS, pictures cut on the beat, layouts, a frame that follows a chosen spot.
+- An interface for optional speech and person models (`docs/models.md`). No model files are included.
+- The live editor on the home page, a page about browsers with a check, three guides: edit by text, clips from a long video, noise. `scripts/check.mjs`.
 - A new editor with video, overlay, text, voice and music tracks, work on the picture with handles, keyframes, five transitions, speed ramps, colour wheels, looks, chroma key, stickers, noise gate, ducking, beat markers, voice, camera and screen recording, automatic reframing.
 - Export queue with H.264, HEVC, AV1 and VP9, WebM, M4A and WAV, presets and a size estimate.
 - Several projects with thumbnails and project files. Projects from the first version open on tracks.
