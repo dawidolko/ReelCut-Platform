@@ -15,6 +15,8 @@ export class Player {
   meter: AnalyserNode | null = null;
   /** Extra gain of the preview, so it is as loud as the file will be. */
   extra = 1;
+  /** Plays the picture alone. Without sound the browser needs no permission, so a page may start it by itself. */
+  silent = false;
   private context: AudioContext | null = null;
   private out: GainNode | null = null;
   private stopSound: (() => void) | null = null;
@@ -37,15 +39,15 @@ export class Player {
   }
 
   async play(project: Project, rate = 1): Promise<void> {
-    this.context ??= new AudioContext();
-    if (!this.out) {
+    if (!this.silent) this.context ??= new AudioContext();
+    if (this.context && !this.out) {
       this.out = this.context.createGain();
       this.meter = this.context.createAnalyser();
       this.meter.fftSize = 1024;
       this.out.connect(this.meter).connect(this.context.destination);
     }
     // A context waiting for permission would hang here, and the clock with it.
-    await Promise.race([this.context.resume(), new Promise((resolve) => setTimeout(resolve, 300))]);
+    if (this.context) await Promise.race([this.context.resume(), new Promise((resolve) => setTimeout(resolve, 300))]);
     const time = this.now(project);
     this.began = { clock: this.clock(), time };
     this.playing = true;
@@ -61,7 +63,7 @@ export class Player {
     const at = this.clock() + 0.03;
     this.began = { clock: at, time };
     // Shuttling faster or backwards is silent, as on a desk.
-    this.stopSound = this.rate === 1 && this.context && this.out ? schedule(this.context, this.out, project, this.assets, time, at, Infinity, this.extra) : null;
+    this.stopSound = this.rate === 1 && !this.silent && this.context && this.out ? schedule(this.context, this.out, project, this.assets, time, at, Infinity, this.extra) : null;
   }
 
   pause(): void {

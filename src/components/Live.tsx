@@ -1,19 +1,22 @@
 'use client';
 
 /*
- * The editor inside the home page. The still picture is what the page paints; the real editor replaces it in the same place,
- * on a computer once the page has settled, on a phone or a slow line only after a press.
+ * The film in the hero. A still frame, the words and a row of frames are in the page from the start; the working film takes
+ * their place by itself on a computer once the page has settled, and after a press on a phone or a slow line.
  */
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import type { SiteCopy } from '@/content/site';
 import type { Locale } from '@/lib/project';
 import { Icon } from '@/ui/Icon';
 
-export function Live({ locale, alt, t }: { locale: Locale; alt: string; t: SiteCopy['live'] }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [Demo, setDemo] = useState<ComponentType<{ locale: Locale; onReady: () => void }> | null>(null);
+type Film = ComponentType<{ locale: Locale; t: SiteCopy['live']; loud: boolean; onReady: () => void }>;
+
+export function Live({ locale, t, words }: { locale: Locale; t: SiteCopy['live']; words: ReactNode }) {
+  const [Demo, setDemo] = useState<Film | null>(null);
   const [state, setState] = useState<'still' | 'loading' | 'on' | 'failed'>('still');
-  const start = () => {
+  const [loud, setLoud] = useState(false);
+  const start = (sound: boolean) => {
+    setLoud(sound);
     setState('loading');
     import('@/editor/Demo').then((m) => setDemo(() => m.Demo), () => setState('failed'));
   };
@@ -21,7 +24,8 @@ export function Live({ locale, alt, t }: { locale: Locale; alt: string; t: SiteC
     const { connection } = navigator as { connection?: { saveData?: boolean; effectiveType?: string } };
     if (!matchMedia('(min-width: 1024px) and (pointer: fine)').matches || connection?.saveData || /2g|3g/.test(connection?.effectiveType ?? '')) return;
     let id = 0;
-    const wait = () => (id = window.setTimeout(() => (window.requestIdleCallback ?? window.setTimeout)(start), 1500));
+    const begin = () => setState((now) => (now === 'still' ? (start(false), 'loading') : now));
+    const wait = () => (id = window.setTimeout(() => (window.requestIdleCallback ?? window.setTimeout)(begin), 1200));
     if (document.readyState === 'complete') wait();
     else addEventListener('load', wait, { once: true });
     return () => {
@@ -29,28 +33,30 @@ export function Live({ locale, alt, t }: { locale: Locale; alt: string; t: SiteC
       removeEventListener('load', wait);
     };
   }, []);
+  const press = () => state === 'still' && start(true);
   return (
-    <>
-      <div ref={box} className="live" data-state={state}>
-        {Demo && <Demo locale={locale} onReady={() => setState('on')} />}
-        {state !== 'on' && (
-          <>
-            {/* One for each theme. The hidden one is lazy, so a light page never loads the dark picture. */}
-            <picture className="in-light">
-              <source media="(max-width: 700px)" srcSet={`/shots/home-${locale}-m.webp`} />
-              <img src={`/shots/home-${locale}.webp`} alt={alt} width="1240" height="720" fetchPriority="high" />
-            </picture>
-            <picture className="in-dark">
-              <source media="(max-width: 700px)" srcSet={`/shots/home-${locale}-dark-m.webp`} />
-              <img src={`/shots/home-${locale}-dark.webp`} alt={alt} width="1240" height="720" loading="lazy" />
-            </picture>
-          </>
-        )}
-        {state === 'still' && <button type="button" className="b b-44 live-b" onClick={start}><Icon name="play" />{t.start}</button>}
-        {state === 'loading' && <p className="live-b live-n" role="status"><i className="spin" />{t.loading}</p>}
-        {state === 'failed' && <p className="live-b live-n" role="status">{t.failed}</p>}
-      </div>
-      <p className="live-t">{t.lead} <a href={`${locale === 'pl' ? '/pl/edytor/' : '/editor/'}?sample=1&tool=transcript`}>{t.open}</a></p>
-    </>
+    <div className="film" data-state={state}>
+      {Demo && <Demo locale={locale} t={t} loud={loud} onReady={() => setState('on')} />}
+      {state !== 'on' && (
+        <div className="film-in film-still">
+          <div className="film-pic">
+            <img src="/sample/film.webp" srcSet="/sample/film-m.webp 780w, /sample/film.webp 1280w" sizes="(max-width: 1023px) 100vw, 870px" alt={t.picture} width="1280" height="720" fetchPriority="high" onClick={press} />
+            {state === 'still' && <button type="button" className="film-big" onClick={press}><Icon name="play" size={26} />{t.start}</button>}
+            {state === 'loading' && <p className="film-snd" role="status"><i className="spin" />{t.loading}</p>}
+            {state === 'failed' && <p className="film-snd" role="status">{t.failed}</p>}
+          </div>
+          <section className="film-words" aria-label={t.title}>
+            <h2>{t.title}</h2>
+            <div className="film-text" lang="en" onClick={press}>{words}</div>
+            <div className="film-do"><button type="button" className="b b-44 b-main" disabled={state !== 'still'} onClick={press}><Icon name="split" />{t.cutAll}</button></div>
+          </section>
+          <div className="film-row">
+            <button type="button" className="film-play" aria-label={t.play} disabled={state !== 'still'} onClick={press}><Icon name="play" size={22} /></button>
+            <div className="film-strip" aria-hidden="true">{['talk', 'stars', 'talk', 'talk', 'suits', 'talk', 'lift', 'talk'].map((name, i) => <img key={i} src={`/sample/${name}.webp`} alt="" width="512" height="288" loading="lazy" />)}</div>
+            <p className="film-t num"><b>0:00</b> / 0:30</p>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

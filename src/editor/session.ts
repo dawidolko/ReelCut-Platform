@@ -7,6 +7,7 @@ import { cutRanges, DEFAULT_SILENCE, silenceIn, type Range, type SilenceSettings
 import { emptyProject, frameSize, newClip, newId, type Clip, type Locale, type Media, type Project, type TrackKind } from '@/lib/project';
 import { addClip, endOf, mapClips, paste, removeClips, rippleDelete, split, totalLength } from '@/lib/timeline';
 import { alignText, captionWords, cutsIn, cutWords, findMarks, longPauses, spokenWords, transcriptFrom, type MarkKind, type Spoken } from '@/lib/transcript';
+import { standUp } from '@/lib/layouts';
 import { sourceSpan } from '@/lib/motion';
 import { loudnessOf } from '@/lib/loudness';
 import { cover, loadAsset, type Asset, type Assets } from './engine/assets';
@@ -322,7 +323,7 @@ export class Session {
       if (this.halted) return false;
     }
     if (chores.vertical) {
-      this.edit((p) => ({ ...p, format: { ...p.format, aspect: 'vertical' } }));
+      this.edit(standUp);
       const faces = await facesSupported();
       // A separate voice recording has no picture, so the frame follows whatever is on the picture tracks.
       const main = new Set(this.project.tracks.filter((t) => t.kind === 'video').map((t) => t.id));
@@ -425,6 +426,8 @@ export class Session {
   }
   seek(time: number) {
     this.player.seek(time, this.project);
+    // Sliders bound to the clock learn the new time at once: an arrow key sends two events in a row, and the second would undo the first.
+    for (const tick of this.clocks) tick();
     this.draw();
   }
   private loop = () => {
@@ -490,7 +493,7 @@ export class Session {
       this.loading += 1;
       this.changed();
       try {
-        const blob = media.sample ? await sampleBlob(media.sample, this.locale) : await readFile(media.id);
+        const blob = media.sample ? await sampleBlob(media.sample) : await readFile(media.id);
         if (!blob) throw new Error('missing');
         const { asset } = await loadAsset(blob, media.name, media.id);
         this.assets.set(media.id, asset);
@@ -517,11 +520,11 @@ export class Session {
     this.draw();
     return this.fill(project.media).then(() => void cleanAll(project, this.assets).catch(() => undefined));
   }
-  async begin(sample: boolean, aspect?: Project['format']['aspect']) {
+  async begin(sample: boolean, aspect?: Project['format']['aspect'], short = false) {
     void loadFonts().then(this.draw);
     const last = sample ? undefined : (await listProjects().catch(() => []))[0]?.project;
     this.ready = true;
-    await this.open(sample ? sampleProject(this.locale, aspect) : (last ?? emptyProject(this.say('untitled'))));
+    await this.open(sample ? sampleProject(this.locale, aspect, short) : (last ?? emptyProject(this.say('untitled'))));
   }
   async save() {
     const { project } = this;

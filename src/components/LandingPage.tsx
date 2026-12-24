@@ -1,14 +1,28 @@
 /* The home page: the working product first, then what it does, on what, and with which limits. */
 import { JOBS } from '@/content/jobs';
-import { browsersPath, editorLink, editorPath, home, JOB_GROUPS, JOB_ROUTES, jobPath, SITE, type GroupId, type JobId } from '@/content/routes';
+import { browsersPath, creditsPath, editorLink, editorPath, home, JOB_GROUPS, JOB_ROUTES, jobPath, SITE, type GroupId, type JobId } from '@/content/routes';
 import { SITE_COPY } from '@/content/site';
+import { TALK } from '@/editor/engine/sample';
 import type { Locale } from '@/lib/project';
+import { findMarks } from '@/lib/transcript';
 import { Icon } from '@/ui/Icon';
 import { Faq, faqData } from './Faq';
 import { Live } from './Live';
 import { Loop } from './Loop';
 import { JsonLd, Page } from './Page';
 import { Start } from './Start';
+
+/** Natural sizes of the pictures of each function, so the page never jumps. */
+const SIZES: Record<string, [number, number]> = { subtitles: [1280, 720], clips: [540, 960], greenscreen: [1280, 720] };
+
+/** The words of the interview as they stand before the film has loaded. */
+function Said() {
+  const marks = findMarks(TALK.words, 'en');
+  return TALK.words.map((word, i) => {
+    const pause = TALK.words[i + 1] ? TALK.words[i + 1].start - word.end : 0;
+    return <span key={word.id}><span className={`fw${marks.has(i) ? ' mark' : ''}`}>{word.text}</span> {pause >= 0.7 && <i className="film-gap num">{pause.toFixed(1)} s</i>} </span>;
+  });
+}
 
 export function LandingPage({ locale }: { locale: Locale }) {
   const t = SITE_COPY[locale];
@@ -23,21 +37,21 @@ export function LandingPage({ locale }: { locale: Locale }) {
           faqData(t.faq.items),
         ],
       }} />
-      <section className="hero wrap">
-        <h1>{t.hero.h1}</h1>
-        <div className="hero-side">
+      <div className="wrap hero">
+        <section className="hero-h">
+          <h1>{t.hero.h1}</h1>
           <p className="lead">{t.hero.lead}</p>
           <div className="cta"><Start locale={locale} choose={t.hero.choose} drop={t.hero.drop} /><a className="b b-52 b-line" href={editorPath(locale)}>{t.hero.cta}</a></div>
+        </section>
+        <div className="hero-f">
+          <Live locale={locale} t={t.live} words={<Said />} />
+          <p className="film-n">{t.live.credit} <a href={creditsPath(locale)}>{t.live.sources}</a> <a href={editorLink(locale, 'sample=1&tool=transcript')}>{t.live.open}</a></p>
         </div>
-      </section>
-      <div className="wrap hero-shot"><Live locale={locale} alt={t.hero.alt} t={t.live} /></div>
+      </div>
 
       <section className="wrap sect way">
-        <div>
-          <h2>{t.way.title}</h2>
-          <p className="way-b">{t.way.body}</p>
-          <ol className="steps">{t.way.steps.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ol>
-        </div>
+        <div className="sect-h"><h2>{t.way.title}</h2><p>{t.way.body}</p></div>
+        <ol className="way-s">{t.way.steps.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ol>
         <Loop name={`way-${locale}`} alt={t.way.alt} pause={t.way.pause} play={t.way.play} />
       </section>
 
@@ -53,21 +67,25 @@ export function LandingPage({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      {t.features.map((feature, i) => (
-        <section key={feature.job} className={`wrap feat${i % 2 ? ' turn' : ''}`}>
-          <div>
+      {t.features.map((feature) => (
+        <section key={feature.job} className={`wrap sect feat-${feature.job}`}>
+          <div className="sect-h">
             <h2>{feature.title}</h2>
-            <p>{feature.body}</p>
-            <p className="feat-l"><a href={jobPath(locale, feature.job)}>{feature.link}</a><a href={editorLink(locale, `${JOB_ROUTES[feature.job].open}&sample=1`)}>{t.hero.cta}</a></p>
+            <div>
+              <p>{feature.body}</p>
+              <p className="feat-l"><a href={jobPath(locale, feature.job)}>{feature.link}</a><a href={editorLink(locale, `${JOB_ROUTES[feature.job].open}&sample=1`)}>{t.hero.cta}</a></p>
+            </div>
           </div>
-          <img src={`/shots/${feature.job}-${locale}.webp`} alt={feature.alt} width="1200" height="750" loading="lazy" />
+          <a className="pics" href={jobPath(locale, feature.job)} tabIndex={-1}>
+            {feature.shots.map(([name, alt]) => <span key={name}><img src={`/shots/${name}.webp`} alt={alt} width={SIZES[feature.job][0]} height={SIZES[feature.job][1]} loading="lazy" /></span>)}
+          </a>
         </section>
       ))}
 
       <section id="phone" className="band">
-        <div className="wrap phones">
-          <div><h2>{t.phone.title}</h2><p>{t.phone.body}</p></div>
-          {t.phone.shots.map(([name, alt]) => <img key={name} src={`/shots/phone-${name}-${locale}.webp`} alt={alt} width="390" height="780" loading="lazy" />)}
+        <div className="wrap">
+          <div className="sect-h"><h2>{t.phone.title}</h2><p>{t.phone.body}</p></div>
+          <div className="phones">{t.phone.shots.map(([name, alt]) => <img key={name} src={`/shots/phone-${name}-${locale}.webp`} alt={alt} width="390" height="780" loading="lazy" />)}</div>
         </div>
       </section>
 

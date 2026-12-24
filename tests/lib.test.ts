@@ -13,7 +13,6 @@ import { alignBox, clipBox, insideBox, removeKey, setKey, setValue, sourceAt, so
 import { DEFAULT_TEXT, emptyProject, frameCode, NEUTRAL, newClip, outputSize, timecode, type Clip, type Project } from '../src/lib/project.ts';
 import { cutRanges, detectSilence, envelope, silenceIn } from '../src/lib/silence.ts';
 import { duckCurve, gainCurve, speechCurve } from '../src/lib/sound.ts';
-import { musicBed, spokenLines } from '../src/lib/synth.ts';
 import { addClip, closeGaps, endOf, freeStart, moveClips, paste, removeTime, rippleDelete, setSpeed, snap, split, stepClip, totalLength, trim } from '../src/lib/timeline.ts';
 import { wavBytes } from '../src/lib/wav.ts';
 
@@ -256,8 +255,7 @@ test('codecs, bitrate and size', async () => {
   assert.ok(bitrateFor(1920, 1080, 30, 'balanced', 60, 0, 0.55) < bitrateFor(1920, 1080, 30, 'balanced', 60));
 });
 
-test('sample sound stays within range and WAV headers match', () => {
-  for (const sound of [musicBed(4, 8000), spokenLines([{ start: 0.5, end: 2, text: 'Hello there' }], 3, 8000)]) assert.ok(sound.every((v) => Math.abs(v) < 1.6));
+test('WAV headers match', () => {
   const wav = new DataView(wavBytes([new Float32Array(10), new Float32Array(10)], 48000));
   assert.equal(wav.getUint16(22, true), 2);
   assert.equal(wav.byteLength, 44 + 40);

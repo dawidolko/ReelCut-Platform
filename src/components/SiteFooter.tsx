@@ -1,6 +1,6 @@
 /* The footer: every page of the site, the author, support and the install button. */
 import { JOBS } from '@/content/jobs';
-import { browsersPath, editorPath, home, JOB_GROUPS, jobPath, type GroupId, type JobId } from '@/content/routes';
+import { browsersPath, creditsPath, editorPath, home, JOB_GROUPS, jobPath, type GroupId, type JobId } from '@/content/routes';
 import { SITE_COPY } from '@/content/site';
 import type { Locale } from '@/lib/project';
 import { Logo } from './Logo';
@@ -31,6 +31,7 @@ export function SiteFooter({ locale, altPath }: { locale: Locale; altPath: strin
           <ul>
             <li><a href={editorPath(locale)}>{t.open}</a></li>
             <li><a href={browsersPath(locale)}>{t.browsers}</a></li>
+            <li><a href={creditsPath(locale)}>{SITE_COPY[locale].live.sources}</a></li>
             <li><a href="https://github.com/dawidolko/ReelCut-Platform">{t.code}</a></li>
             <li><a href={altPath} hrefLang={t.other.code} lang={t.other.code}>{t.other.label}</a></li>
           </ul>

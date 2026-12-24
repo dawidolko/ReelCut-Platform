@@ -2,14 +2,14 @@
 import type { Locale } from '../lib/project.ts';
 import type { GroupId, JobId } from './routes.ts';
 
-type Feature = { job: JobId; title: string; body: string; link: string; alt: string };
+type Feature = { job: JobId; title: string; body: string; link: string; shots: [file: string, alt: string][] };
 export type SiteCopy = {
   meta: { title: string; description: string };
   chrome: Record<'skip' | 'nav' | 'tools' | 'allTools' | 'phone' | 'privacy' | 'faq' | 'open' | 'openShort' | 'menu' | 'close' | 'toLight' | 'toDark' | 'footerLine' | 'product' | 'author' | 'code' | 'rights' | 'home' | 'theme' | 'browsers' | 'language', string> & { other: { code: Locale; label: string }; support: { label: string; lead: string; install: string; newTab: string; hint: string; gh: string; bc: string } };
   groups: Record<GroupId, string>;
   hero: Record<'h1' | 'lead' | 'cta' | 'choose' | 'drop' | 'alt', string>;
-  /** The editor running in the page. */
-  live: Record<'lead' | 'start' | 'open' | 'loading' | 'failed' | 'again', string>;
+  /** The film of the hero, which runs on the engine of the editor. */
+  live: Record<'title' | 'words' | 'picture' | 'start' | 'hear' | 'hush' | 'play' | 'pause' | 'position' | 'cutAll' | 'reset' | 'back' | 'gone' | 'loading' | 'failed' | 'open' | 'credit' | 'sources', string>;
   way: { title: string; body: string; steps: [string, string][]; alt: string; pause: string; play: string };
   functions: { title: string; body: string; head: [string, string, string]; rows: [string, string, string][] };
   browsers: { meta: { title: string; description: string }; name: string; h1: string; lead: string; here: string; hereNote: string; checks: Record<'mp4' | 'webm' | 'aac' | 'colour' | 'screen' | 'faces' | 'offline', string>; yes: string; no: string; table: { title: string; head: string[]; rows: string[][] }; notes: [string, string][] };
@@ -39,7 +39,12 @@ const en: SiteCopy = {
     lead: 'Choose a recording. ReelCut cuts the pauses, takes off noise, levels the sound and frames it for a phone, then puts everything on a real timeline. It works in this browser and the file stays with you.',
     cta: 'Open the editor', choose: 'Choose a recording', drop: 'or drop it anywhere on this page', alt: 'The ReelCut editor with the words of a recording on the left, the picture in the middle and the timeline below',
   },
-  live: { lead: 'This is the editor itself with a sample project. Click a word and press Delete, or cut everything that is marked. The voice is a computed stand-in, not a person.', start: 'Try it here', open: 'Open this project in the editor', loading: 'Starting the editor', failed: 'The editor could not start here.', again: 'Start again' },
+  live: {
+    title: 'Click a word to cut it out of the film', words: 'Words of the interview', picture: 'Astrophysicist Amber Straughn talks to the camera, with captions under the picture',
+    start: 'Play with sound', hear: 'Turn the sound on', hush: 'Turn the sound off', play: 'Play', pause: 'Pause', position: 'Position in the film',
+    cutAll: 'Cut what is marked', reset: 'Put it all back', back: 'Bring back', gone: 'Cut out', loading: 'Loading the film', failed: 'The film could not start here.', open: 'Open this project in the editor',
+    credit: 'A real interview about the Webb telescope, used as an example. NASA made the recording and has no part in ReelCut.', sources: 'Sources of the recordings',
+  },
   way: {
     title: 'Three presses from a raw recording', body: 'You see each step and can undo it. Nothing is final until you export.',
     steps: [['Choose a recording', 'From your phone, camera or a meeting. It opens in place, whatever its size.'], ['Press "Do it"', 'Pauses, noise, loudness and the vertical frame are done at once. With the words pasted in or opened from subtitles, hesitations go too and captions appear.'], ['Export', 'An MP4 made on your device, with no watermark.']],
@@ -64,9 +69,9 @@ const en: SiteCopy = {
   },
   tools: { title: 'What do you need to do?', body: 'Each page explains one job, with the settings that matter, and opens the editor ready for it.' },
   features: [
-    { job: 'subtitles', title: 'Captions with a look of their own', body: 'Eighteen styles, from a quiet film subtitle to one large word at a time. Words light up as they are spoken, a press accents the one that matters, and short words never hang at the end of a line. Save your own style for the next film.', link: 'How to add subtitles', alt: 'The captions panel with styles and a list of timed lines next to the video' },
-    { job: 'clips', title: 'Short clips out of a long talk', body: 'ReelCut looks for whole statements that stand on their own and tells you why it picked them: a question at the start, a number, livelier speech, a clean end. Play them, keep the good ones and export all of them as vertical files.', link: 'How to make short clips', alt: 'Suggested clips with their length and reasons next to the picture' },
-    { job: 'greenscreen', title: 'A green screen without a studio program', body: 'Pick the colour behind your subject and it is gone, with a soft edge and the green cleaned off the outline. Put the result over any other clip, move it with the mouse and animate it with keyframes.', link: 'How to key out a background', alt: 'A toy boat filmed on green placed on top of a shot of the open sea' },
+    { job: 'subtitles', title: 'Captions with a look of their own', body: 'Eighteen styles, from a quiet film subtitle to one large word at a time. Words light up as they are spoken, a press accents the one that matters, and short words never hang at the end of a line. Save your own style for the next film.', link: 'How to add subtitles', shots: [['look-plate', 'The interview with captions in the Plate style, the spoken word on a red plate'], ['look-loud', 'The mirror of the telescope with large narrow capitals'], ['look-editorial', 'A nebula with captions in a serif']] },
+    { job: 'clips', title: 'Short clips out of a long talk', body: 'ReelCut looks for whole statements that stand on their own and tells you why it picked them: a question at the start, a number, livelier speech, a clean end. Play them, keep the good ones and export all of them as vertical files.', link: 'How to make short clips', shots: [['tall-1', 'A vertical clip of the interview with captions'], ['tall-2', 'The same clip a moment later, with the telescope in the frame'], ['tall-3', 'A second vertical clip from the same recording']] },
+    { job: 'greenscreen', title: 'A green screen without a studio program', body: 'Pick the colour behind your subject and it is gone, with a soft edge and the green cleaned off the outline. Put the result over any other clip, move it with the mouse and animate it with keyframes.', link: 'How to key out a background', shots: [['green-before', 'A presenter with binoculars filmed in front of a green cloth'], ['green-after', 'The same presenter placed in front of the gold mirror of the Webb telescope']] },
   ],
   phone: { title: 'The same project on a phone', body: 'Tools sit in a bar under your thumb, handles are large enough for a finger, and the preview fills the screen when you want to watch. It installs like an app and opens without a network connection.', shots: [['timeline', 'The phone layout with preview, timeline and tool bar'], ['captions', 'Editing captions in a sheet on a phone'], ['export', 'Export settings on a phone']] },
   limits: {
@@ -131,7 +136,12 @@ const pl: SiteCopy = {
     lead: 'Wybierz nagranie. ReelCut wytnie pauzy, zmniejszy szum, wyrówna dźwięk i wykadruje obraz na telefon, a potem ułoży wszystko na prawdziwej osi czasu. Działa w tej przeglądarce, a plik zostaje u Ciebie.',
     cta: 'Otwórz edytor', choose: 'Wybierz nagranie', drop: 'albo upuść je w dowolnym miejscu strony', alt: 'Edytor ReelCut: po lewej słowa z nagrania, w środku obraz, pod spodem oś czasu',
   },
-  live: { lead: 'To jest sam edytor z przykładowym projektem. Kliknij słowo i naciśnij Delete albo wytnij wszystko, co zaznaczone. Głos jest wyliczony przez komputer i tylko zastępuje człowieka.', start: 'Wypróbuj tutaj', open: 'Otwórz ten projekt w edytorze', loading: 'Uruchamiam edytor', failed: 'Edytor nie uruchomił się w tym miejscu.', again: 'Zacznij od nowa' },
+  live: {
+    title: 'Kliknij słowo, a zniknie z filmu', words: 'Słowa wywiadu, po angielsku', picture: 'Astrofizyczka Amber Straughn mówi do kamery, pod obrazem biegną napisy',
+    start: 'Odtwórz z dźwiękiem', hear: 'Włącz dźwięk', hush: 'Wyłącz dźwięk', play: 'Odtwórz', pause: 'Zatrzymaj', position: 'Miejsce w filmie',
+    cutAll: 'Wytnij zaznaczone', reset: 'Przywróć wszystko', back: 'Przywróć', gone: 'Wycięte', loading: 'Wczytuję film', failed: 'Film nie uruchomił się w tym miejscu.', open: 'Otwórz ten projekt w edytorze',
+    credit: 'Prawdziwy wywiad o teleskopie Webba, po angielsku, użyty jako przykład. Nagrała go NASA, która nie ma związku z ReelCut.', sources: 'Źródła nagrań',
+  },
   way: {
     title: 'Trzy kliknięcia od surowego nagrania', body: 'Widzisz każdy krok i możesz go cofnąć. Nic nie jest ostateczne, dopóki nie wyeksportujesz.',
     steps: [['Wybierz nagranie', 'Z telefonu, kamery albo ze spotkania. Otwiera się na miejscu, niezależnie od rozmiaru.'], ['Naciśnij „Zrób to”', 'Pauzy, szum, głośność i pionowy kadr załatwisz naraz. Gdy wkleisz tekst lub otworzysz napisy, znikną też zająknięcia, a w kadrze pojawią się napisy.'], ['Wyeksportuj', 'Plik MP4 powstaje na Twoim urządzeniu, bez znaku wodnego.']],
@@ -156,9 +166,9 @@ const pl: SiteCopy = {
   },
   tools: { title: 'Co chcesz zrobić?', body: 'Każda strona tłumaczy jedno zadanie, podaje ustawienia, które mają znaczenie, i otwiera edytor gotowy do pracy.' },
   features: [
-    { job: 'subtitles', title: 'Napisy z własnym charakterem', body: 'Osiemnaście stylów, od spokojnego napisu filmowego po jedno duże słowo naraz. Słowa podświetlają się w chwili, gdy padają, jedno kliknięcie wyróżnia to najważniejsze, a krótkie spójniki nie wiszą na końcu wiersza. Własny styl zapiszesz na następny film.', link: 'Jak dodać napisy do filmu', alt: 'Panel napisów ze stylami i listą wierszy z czasami obok filmu' },
-    { job: 'clips', title: 'Krótkie klipy z długiej rozmowy', body: 'ReelCut szuka całych wypowiedzi, które bronią się same, i mówi, dlaczego je wybrał: pytanie na początku, liczba, żywsza mowa, czyste zakończenie. Odtwórz je, zostaw dobre i zapisz wszystkie jako pionowe pliki.', link: 'Jak zrobić krótkie klipy', alt: 'Proponowane fragmenty z długością i powodami obok obrazu' },
-    { job: 'greenscreen', title: 'Zielone tło bez programu ze studia', body: 'Wskaż kolor za postacią, a zniknie, z miękką krawędzią i bez zielonej poświaty na konturze. Połóż wynik na innym ujęciu, przesuń go myszą i ożyw klatkami kluczowymi.', link: 'Jak usunąć zielone tło', alt: 'Zabawkowa łódka nagrana na zielonym tle nałożona na ujęcie otwartego morza' },
+    { job: 'subtitles', title: 'Napisy z własnym charakterem', body: 'Osiemnaście stylów, od spokojnego napisu filmowego po jedno duże słowo naraz. Słowa podświetlają się w chwili, gdy padają, jedno kliknięcie wyróżnia to najważniejsze, a krótkie spójniki nie wiszą na końcu wiersza. Własny styl zapiszesz na następny film.', link: 'Jak dodać napisy do filmu', shots: [['look-plate', 'Wywiad z napisami, w których wypowiadane słowo leży na czerwonej płytce'], ['look-loud', 'Zwierciadło teleskopu z dużymi, wąskimi wersalikami'], ['look-editorial', 'Mgławica z napisem krojem szeryfowym']] },
+    { job: 'clips', title: 'Krótkie klipy z długiej rozmowy', body: 'ReelCut szuka całych wypowiedzi, które bronią się same, i mówi, dlaczego je wybrał: pytanie na początku, liczba, żywsza mowa, czyste zakończenie. Odtwórz je, zostaw dobre i zapisz wszystkie jako pionowe pliki.', link: 'Jak zrobić krótkie klipy', shots: [['tall-1', 'Pionowy klip z wywiadu z napisami'], ['tall-2', 'Ten sam klip chwilę później, z teleskopem w kadrze'], ['tall-3', 'Drugi pionowy klip z tego samego nagrania']] },
+    { job: 'greenscreen', title: 'Zielone tło bez programu ze studia', body: 'Wskaż kolor za postacią, a zniknie, z miękką krawędzią i bez zielonej poświaty na konturze. Połóż wynik na innym ujęciu, przesuń go myszą i ożyw klatkami kluczowymi.', link: 'Jak usunąć zielone tło', shots: [['green-before', 'Prezenterka z lornetką nagrana na tle zielonej tkaniny'], ['green-after', 'Ta sama prezenterka na tle złotego zwierciadła teleskopu Webba']] },
   ],
   phone: { title: 'Ten sam projekt na telefonie', body: 'Narzędzia leżą w pasku pod kciukiem, uchwyty mieszczą się pod palcem, a podgląd wypełnia ekran, gdy chcesz obejrzeć całość. ReelCut instaluje się jak aplikacja i otwiera się bez sieci.', shots: [['timeline', 'Układ na telefon: podgląd, oś czasu i pasek narzędzi'], ['captions', 'Poprawianie napisów w wysuwanym panelu na telefonie'], ['export', 'Ustawienia eksportu na telefonie']] },
   limits: {

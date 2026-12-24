@@ -10,6 +10,7 @@ import { DEFAULT_TEXT, newClip, timecode, type AspectId, type Clip, type Project
 import { addClip, endOf, mapClips } from '@/lib/timeline';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Button, Menu, Segments, Slider, Swatches, Switch } from '@/ui/ui';
+import { creditsPath } from '@/content/routes';
 import { SCENES, sampleName } from './engine/sample';
 import { CaptionPanel } from './Captions';
 import { HighlightPanel } from './Highlights';
@@ -48,8 +49,8 @@ function SampleCards({ ids, sound }: { ids: readonly string[]; sound?: boolean }
   return (
     <div className="grid2">
       {ids.map((id) => (
-        <button key={id} type="button" className="shot" onClick={() => void session.addSample(id, id === 'boat' ? 'overlay' : id === 'voice' ? 'voice' : undefined)}>
-          {sound ? <span className="shot-s"><Icon name={id === 'voice' ? 'mic' : 'music'} /></span> : <img src={`/sample/${id}.jpg`} alt="" width="256" height="144" loading="lazy" />}
+        <button key={id} type="button" className="shot" onClick={() => void session.addSample(id, id === 'presenter' ? 'overlay' : undefined)}>
+          {sound ? <span className="shot-s"><Icon name="music" /></span> : <img src={`/sample/${id}.webp`} alt="" width="256" height="144" loading="lazy" />}
           <span>{sampleName(id, session.locale)}</span>
         </button>
       ))}
@@ -84,7 +85,7 @@ function MediaPanel({ onFiles }: { onFiles: () => void }) {
       )}
       <h3>{say('tryScene')}</h3>
       <SampleCards ids={SCENES} />
-      <p className="note">{say('sampleNote')}</p>
+      <p className="note">{say('sampleNote')} <a href={creditsPath(session.locale)}>{say('sampleFrom')}</a></p>
     </>
   );
 }
@@ -131,7 +132,7 @@ function SoundPanel({ onFiles }: { onFiles: () => void }) {
     <>
       <Button look="main" size={40} wide icon="plus" onClick={onFiles}>{say('import')}</Button>
       <h3>{say('tryScene')}</h3>
-      <SampleCards ids={['music', 'waves', 'voice']} sound />
+      <SampleCards ids={['music']} sound />
       <div className="group">
         <Switch label={say('duck')} on={project.duck > 0} onChange={(on) => session.edit((p) => ({ ...p, duck: on ? 12 : 0 }))} />
         {project.duck > 0 && <Slider label={say('duckBy')} value={project.duck} min={3} max={30} step={1} unit=" dB" onChange={(duck) => session.edit((p) => ({ ...p, duck }), 'duck')} />}
@@ -223,7 +224,7 @@ function TransitionPanel() {
       <div className="grid2">
         {KINDS.map((kind) => (
           <button key={kind} type="button" className={`shot tr-${kind}`} disabled={!seen.length} aria-pressed={now?.kind === kind} onClick={() => session.editClips((c) => ({ ...c, transition: { ...c.transition, kind } }))}>
-            <span className="shot-x" aria-hidden="true"><img src="/sample/sea.jpg" alt="" width="256" height="144" /><img src="/sample/cup.jpg" alt="" width="256" height="144" /></span>
+            <span className="shot-x" aria-hidden="true"><img src="/sample/talk.webp" alt="" width="256" height="144" /><img src="/sample/lift.webp" alt="" width="256" height="144" /></span>
             <span>{say(`k_${kind}`)}</span>
           </button>
         ))}
@@ -309,8 +310,8 @@ function FormatPanel() {
       <div className="grid2">
         {STARTERS.map((starter, i) => (
           <button key={starter.id} type="button" className="shot" onClick={() => apply(starter)}>
-            <span className={`shot-p a-${starter.aspect}`}><span style={{ backgroundImage: `url(/sample/${['cup', 'peaks', 'sea', 'rain', 'peaks', 'cup'][i]}.jpg)` }}>
-              {starter.id === 'react' && <em style={{ backgroundImage: 'url(/sample/cup.jpg)' }} />}
+            <span className={`shot-p a-${starter.aspect}`}><span style={{ backgroundImage: `url(/sample/${['talk', 'mirror', 'stars', 'lift', 'suits', 'talk'][i]}.webp)` }}>
+              {starter.id === 'react' && <em style={{ backgroundImage: 'url(/sample/suits.webp)' }} />}
               {starter.texts.map((t) => <b key={t.key} className={`pv-${t.text.style}`} style={{ top: `${(t.values.y ?? 0.5) * 100}%` }}>{say(t.key)}</b>)}
             </span></span>
             <span>{say(`p_${starter.id}`)}</span>
