@@ -55,7 +55,7 @@ function Film({ clip, asset, width, height }: { clip: Clip; asset: Asset | undef
       const bars = Math.max(1, Math.floor(w / 3));
       const tops = peaks(asset.sound.channels[0], asset.sound.sampleRate, clip.from, sourceAt(clip, clip.length), bars);
       const middle = film + wave / 2;
-      ctx.fillStyle = 'rgba(8, 12, 16, .55)';
+      ctx.fillStyle = 'rgba(236, 242, 247, .62)';
       tops.forEach((v, i) => {
         const h = Math.max(1, v * wave * 0.92);
         ctx.fillRect(i * 3, middle - h / 2, 2, h);
