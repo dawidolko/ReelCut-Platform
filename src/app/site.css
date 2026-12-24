@@ -324,14 +324,16 @@ tbody tr:hover { background: var(--page-2); }
 .foot-end ul { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .foot-big { display: flex; justify-content: center; align-items: stretch; margin: 40px 0 -.1em; font-size: 20.4vw; font-weight: 900; line-height: .84; letter-spacing: -.05em; color: #23262c; user-select: none; white-space: nowrap; }
 .foot-big i { width: .055em; margin: .09em .075em .09em .1em; background: var(--action); transform: skewX(calc(-1 * var(--cut))); }
-.missing { display: grid; place-content: center; min-height: 100dvh; padding: 24px; }
-.missing p { margin: 12px 0 24px; font-size: 18px; }
-.missing h1 { font-size: clamp(36px, 6vw, 72px); }
+.missing .wrap { min-height: 100dvh; }
+.missing .wrap > div { max-width: 640px; }
+.missing .nav-logo { margin-bottom: 40px; }
+.missing h1 { font-size: clamp(39px, 6vw, 88px); }
+.missing .cta { flex-wrap: wrap; }
 
 @media (max-width: 1240px) {
   .hero-film .cta { position: relative; flex-direction: row; align-items: center; width: auto; }
   .hero-film .cta .b-line { color: var(--text); --text: inherit; }
-  .start-n { color: var(--muted); }
+  .start-n { max-width: 170px; color: var(--muted); line-height: 1.25; text-align: left; }
   .film-in { grid-template-columns: minmax(0, 60%) minmax(0, 1fr); }
   .film-text { font-size: 17px; }
   .tile-subtitles b { font-size: 36px; }
@@ -358,6 +360,7 @@ tbody tr:hover { background: var(--page-2); }
   .film-in { grid-template: 'pic' auto 'row' auto 'words' auto / minmax(0, 1fr); }
   .film-words { contain: none; padding: 20px 12px 16px 20px; }
   .film-text { max-height: 8.9em; }
+  .film-big { left: auto; right: 16px; }
 }
 @media (max-width: 900px) {
   /* Narrow: the cut stays with the heading, the film goes from edge to edge, and what the page is for follows it. */

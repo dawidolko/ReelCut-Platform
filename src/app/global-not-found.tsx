@@ -5,6 +5,7 @@ import '@/ui/ui.css';
 import './site.css';
 import { CONTENT_SECURITY_POLICY } from './csp';
 import { Extras } from '@/components/Extras';
+import { Logo } from '@/components/Logo';
 import { THEME_INIT_SCRIPT } from '@/components/ThemeToggle';
 
 export const metadata: Metadata = {
@@ -22,12 +23,18 @@ export default function GlobalNotFound() {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        <main id="main-content" className="missing">
-          <h1>Page not found</h1>
-          <p>The address may be mistyped, or the page may have moved.</p>
-          <div className="cta">
-            <a href="/" className="b b-44 b-main">Go to the home page</a>
-            <a href="/pl/" lang="pl" hrefLang="pl" className="b b-44 b-line">Strona główna po polsku</a>
+        <main id="main-content" className="last missing">
+          <img src="/shots/frame-mirror.webp" alt="" width="1280" height="720" />
+          <div className="wrap">
+            <div>
+              <a href="/" className="nav-logo"><Logo /></a>
+              <h1>Page not found</h1>
+              <p>The address may be mistyped, or the page may have moved.</p>
+              <div className="cta">
+                <a href="/" className="b b-52 b-main">Go to the home page</a>
+                <a href="/pl/" lang="pl" hrefLang="pl" className="b b-52 b-line">Strona główna po polsku</a>
+              </div>
+            </div>
           </div>
         </main>
         <Extras />
