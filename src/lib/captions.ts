@@ -62,6 +62,13 @@ export function cueClips(words: { id: string; text: string; at: number; until: n
       groups.push(next);
     } else group.push(word);
   }
+  // One word left over on its own shares the words with the caption before it.
+  groups.forEach((group, i) => {
+    const before = groups[i - 1];
+    if (group.length !== 1 || !before || before.length < 3 || rules.words < 3 || /[.!?…]$/.test(before.at(-1)!.text) || group[0].at - before.at(-1)!.until > rules.gap) return;
+    while (before.length > group.length + 1) group.unshift(before.pop()!);
+    while (before.length > 1 && sticksToNext(before.at(-1)!.text)) group.unshift(before.pop()!);
+  });
   return groups.map((group, i) => {
     const start = group[0].at;
     const next = groups[i + 1]?.[0].at ?? Infinity;

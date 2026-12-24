@@ -175,8 +175,8 @@ function BeatCuts() {
   return (
     <div className="group">
       <h3>{say('cutToBeat')}</h3>
-      <Segments label={say('cutToBeat')} value={every} onChange={setEvery} options={([1, 2, 4] as const).map((value) => ({ value, label: value === 1 ? say('everyBeat') : `${say('every')} ${value}.` }))} />
-      <Button icon="split" onClick={cut}>{say('doTidy')}</Button>
+      <Segments label={say('cutToBeat')} value={every} onChange={setEvery} options={([1, 2, 4] as const).map((value) => ({ value, label: say(`beat${value}`) }))} />
+      <Button icon="split" onClick={cut}>{say('cutWord')}</Button>
     </div>
   );
 }

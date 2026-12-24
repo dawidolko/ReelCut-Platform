@@ -313,7 +313,9 @@ function Suite() {
 
 /** The edge between the picture and the timeline: drag it, or use the arrow keys. */
 function Resizer({ label, onSize }: { label: string; onSize: (height: number) => void }) {
-  const [height, setHeight] = useState(0);
+  const [height, setHeight] = useState(190);
+  // The first height comes from the style sheet, so it is measured once the timeline stands.
+  useEffect(() => setHeight(Math.round(document.querySelector('.tl')?.getBoundingClientRect().height ?? 190)), []);
   const put = (next: number) => {
     const clamped = Math.round(Math.max(190, Math.min(innerHeight * 0.7, next)));
     setHeight(clamped);
@@ -321,7 +323,7 @@ function Resizer({ label, onSize }: { label: string; onSize: (height: number) =>
   };
   const now = () => document.querySelector('.tl')!.getBoundingClientRect().height;
   return (
-    <div className="resizer" role="separator" aria-orientation="horizontal" aria-label={label} tabIndex={0} aria-valuemin={190} aria-valuenow={height || undefined} title={label}
+    <div className="resizer" role="separator" aria-orientation="horizontal" aria-label={label} tabIndex={0} aria-valuemin={190} aria-valuemax={1400} aria-valuenow={height} title={label}
       onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
       onPointerMove={(event) => event.buttons && put(innerHeight - event.clientY)}
       onKeyDown={(event) => {

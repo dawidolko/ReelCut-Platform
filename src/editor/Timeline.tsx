@@ -313,16 +313,17 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
                     const on = selected.includes(clip.id);
                     const width = Math.max(4, clip.length * scale);
                     const name = clipName(session, clip);
+                    const moving = clip.transition.kind !== 'cut' && clip.kind !== 'audio' ? Math.min(clip.transition.length, clip.length) * scale : 0;
                     const asset = clip.mediaId ? session.assets.get(clip.mediaId) : undefined;
                     const times = [...new Set((Object.keys(clip.keys) as Prop[]).flatMap((prop) => clip.keys[prop]!.map((key) => key.t)))].filter((t) => t >= -0.01 && t <= clip.length + 0.01);
                     return (
                       <div key={clip.id} data-clip={clip.id} className={`clip k-${track.kind === 'voice' ? 'sound' : track.kind === 'music' ? 'music' : clip.kind}${on ? ' on' : ''}${clip.enabled ? '' : ' dim'}`} style={{ left: PAD + clip.start * scale, width }} onPointerDown={(e) => pressClip(e, clip)} onDoubleClick={onEdit}>
                         {asset && <Film clip={clip} asset={asset} width={width} height={height - 6} />}
                         <button type="button" className="clip-b" aria-pressed={on} aria-label={`${name}, ${frameCode(clip.start, fps)}, ${clip.length.toFixed(1)} s`} onClick={(e) => e.detail === 0 && session.select([clip.id], e.shiftKey)}>
-                          {width > 34 && <span>{name}{clip.speed !== 1 || clip.speedEnd !== 1 ? ` · ${clip.speed.toFixed(2).replace(/0$/, '')}x` : ''}</span>}
+                          {width > 34 && <span style={moving && width - moving > 60 ? { marginLeft: moving + 8, maxWidth: width - moving - 12 } : undefined}>{name}{clip.speed !== 1 || clip.speedEnd !== 1 ? ` · ${clip.speed.toFixed(2).replace(/0$/, '')}x` : ''}</span>}
                         </button>
-                        {clip.transition.kind !== 'cut' && clip.kind !== 'audio' && (
-                          <i className="trans" style={{ width: Math.min(clip.transition.length, clip.length) * scale }}><b onPointerDown={(e) => pressTransition(e, clip)} title={say('transitionLength')} /></i>
+                        {moving > 0 && (
+                          <i className="trans" style={{ width: moving }}><b onPointerDown={(e) => pressTransition(e, clip)} title={say('transitionLength')} /></i>
                         )}
                         {(clip.fadeIn > 0 || clip.fadeOut > 0) && clip.kind === 'audio' && <svg className="fades" viewBox={`0 0 ${clip.length} 1`} preserveAspectRatio="none" aria-hidden="true"><path d={`M0 0H${clip.fadeIn}L0 1zM${clip.length} 0H${clip.length - clip.fadeOut}L${clip.length} 1z`} /></svg>}
                         {on && times.map((t) => <i key={t} className="dia" style={{ left: t * scale }} onPointerDown={(e) => (e.stopPropagation(), session.seek(clip.start + t))} />)}

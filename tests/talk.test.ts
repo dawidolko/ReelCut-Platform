@@ -196,6 +196,9 @@ test('clips are suggested from whole sentences, without overlaps, with reasons',
   const best = [...found].sort((a, b) => b.score - a.score)[0];
   assert.ok(best.title.startsWith('Dlaczego') && best.reasons.includes('question') && best.reasons.includes('numbers'));
   found.forEach((f, i) => assert.ok(f.to - f.from >= 12 && f.to - f.from <= 25 && (!i || f.from >= found[i - 1].from)));
+  // Titles leave out fillers and words said twice.
+  const messy = { ...talk(words(...'yyy czemu czemu to działa tak dobrze w domu?'.split(' ').map((w, i) => [w, i * 0.5, i * 0.5 + 0.4] as [string, number, number]))) };
+  assert.equal(suggestClips(spokenWords(messy), new Set([0]), energy, 6, { least: 3, most: 6, count: 1 })[0]?.title, 'Czemu to działa tak dobrze w domu?');
   // Without words the pauses in the sound are used.
   const waves = { step: 0.1, values: Float32Array.from({ length: 600 }, (_, i) => (i % 100 < 85 ? 0.2 : 0)) };
   assert.ok(suggestClips([], new Set(), waves, 60, { least: 8, most: 20, count: 5 }).length >= 2);

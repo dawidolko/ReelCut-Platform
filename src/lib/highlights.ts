@@ -6,7 +6,7 @@ export type Reason = 'opens' | 'question' | 'numbers' | 'energy' | 'pace' | 'cle
 export type Suggestion = Range & { score: number; reasons: Reason[]; title: string };
 export type Wanted = { least: number; most: number; count: number };
 
-type Sentence = Range & { text: string; words: number; fillers: number };
+type Sentence = Range & { text: string; title: string; words: number; fillers: number };
 
 /** Loudness of the film every 0.1 s, on the clock of the timeline. */
 export type Energy = { step: number; values: Float32Array };
@@ -18,6 +18,13 @@ const average = (energy: Energy, from: number, to: number) => {
   return sum / Math.max(1, b - a);
 };
 
+/** The words of a sentence as a title: without fillers and words said twice in a row. */
+function tidyTitle(words: string[]): string {
+  const bare = (word = '') => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const text = words.filter((word, i) => !bare(word) || bare(word) !== bare(words[i + 1])).join(' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function sentences(words: Spoken[], fillers: Set<number>): Sentence[] {
   const out: Sentence[] = [];
   let first = 0;
@@ -25,7 +32,7 @@ function sentences(words: Spoken[], fillers: Set<number>): Sentence[] {
     const next = words[i + 1];
     if (next && !/[.!?…]["”']?$/.test(word.text) && next.at - word.until < 0.9) return;
     const own = words.slice(first, i + 1);
-    out.push({ from: own[0].at, to: word.until, text: own.map((w) => w.text).join(' '), words: own.length, fillers: own.filter((_, k) => fillers.has(first + k)).length });
+    out.push({ from: own[0].at, to: word.until, text: own.map((w) => w.text).join(' '), title: tidyTitle(own.filter((_, k) => !fillers.has(first + k)).map((w) => w.text)), words: own.length, fillers: own.filter((_, k) => fillers.has(first + k)).length });
     first = i + 1;
   });
   return out;
@@ -43,7 +50,7 @@ function stretches(energy: Energy, total: number): Sentence[] {
       if (start < 0) start = i;
       quiet = 0;
     } else if (start >= 0 && ((quiet += 1) >= 5 || i >= energy.values.length)) {
-      out.push({ from: start * energy.step, to: Math.min(total, (i - quiet + 1) * energy.step), text: '', words: 0, fillers: 0 });
+      out.push({ from: start * energy.step, to: Math.min(total, (i - quiet + 1) * energy.step), text: '', title: '', words: 0, fillers: 0 });
       start = -1;
       quiet = 0;
     }
@@ -92,7 +99,7 @@ export function suggestClips(words: Spoken[], fillers: Set<number>, energy: Ener
       if (gap > 0.6) add('ends', 0.5);
       // Lengths near the middle of what was asked for are slightly better than the extremes.
       score -= Math.abs(length - (wanted.least + wanted.most) / 2) / (wanted.most - wanted.least + 1) / 2;
-      all.push({ ...range, score, reasons, title: rows[a].text });
+      all.push({ ...range, score, reasons, title: rows[a].title || rows[a].text });
     }
   }
   all.sort((x, y) => y.score - x.score);

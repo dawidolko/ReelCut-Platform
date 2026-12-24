@@ -13,7 +13,7 @@ export function WorkBar() {
   return (
     <div className="work">
       <p><b role="status">{say(work.name)}</b><span className="num">{work.share === null ? '' : `${Math.round(work.share * 100)}%`}{time && `, ${time} ${say('timeLeft')}`}</span></p>
-      <div className="bar" data-open={work.share === null} role="progressbar" aria-label={say(work.name)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={work.share === null ? undefined : Math.round(work.share * 100)}><i style={{ width: `${(work.share ?? 0.3) * 100}%` }} /></div>
+      <div className="bar" data-open={work.share === null} role="progressbar" aria-label={say(work.name)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={work.share === null ? undefined : Math.round(work.share * 100)}><i key={work.name} style={{ width: `${(work.share ?? 0.3) * 100}%` }} /></div>
       {work.name === 'listening' && time === null && <p className="note">{say('firstPart')}</p>}
       {work.stop && <Button size={32} onClick={work.stop}>{say('cancel')}</Button>}
     </div>

@@ -259,8 +259,8 @@ export function Slider({ label, value, min, max, step = 0.01, unit = '', scale =
     setDraft(null);
   };
   const share = (v: number) => clamp(((v - min) / (max - min)) * 100, 0, 100);
-  // The filled part starts at zero when the scale has both signs.
-  const zero = min < 0 && max > 0 ? share(0) : 0;
+  // The filled part starts at the usual value when the scale has both signs, so an untouched slider shows no fill.
+  const zero = min < 0 && max > 0 ? share(reset ?? 0) : 0;
   const here = share(value);
   return (
     <div className="sld">

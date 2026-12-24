@@ -251,8 +251,9 @@ export function TalkPanel() {
         ]} />
       </div>
       <div className="talk-tidy" role="group" aria-label={say('tidyTitle')}>
-        {kinds.map(({ id, name, n }) => <button key={id} type="button" className={`chip m-${id}`} disabled={!n} aria-pressed={n > 0 && !off.includes(id)} onClick={() => setOff((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]))}>{say(name)} <b className="num">{n}</b></button>)}
-        <Button size={32} look={marked ? 'main' : 'plain'} icon="split" disabled={!marked} onClick={cutAll}>{say('cutMarked')}</Button>
+        {kinds.every((k) => !k.n) && <p className="note">{say('nothingMarked')}</p>}
+        {kinds.filter((k) => k.n).map(({ id, name, n }) => <button key={id} type="button" className={`chip m-${id}`} aria-pressed={!off.includes(id)} onClick={() => setOff((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]))}>{say(name)} <b className="num">{n}</b></button>)}
+        {kinds.some((k) => k.n) && <Button size={32} look={marked ? 'main' : 'plain'} icon="split" disabled={!marked} onClick={cutAll}>{say('cutMarked')}</Button>}
       </div>
       {!off.includes('phrase') && count('phrase') > 0 && <p className="note">{say('readFirst')}</p>}
       {transcript.timing === 'estimated' && <p className="note">{say('estimatedNote')}</p>}

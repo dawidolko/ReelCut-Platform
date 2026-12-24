@@ -48,6 +48,8 @@ export class Session {
   loading = 0;
   saved: 'yes' | 'busy' | 'no' = 'yes';
   ready = false;
+  /** False where the project is only a demonstration and must not be stored. */
+  keeps = true;
   snapping = true;
   guide: number | null = null;
   safe: 'none' | 'tiktok' | 'reels' | 'shorts' = 'none';
@@ -523,7 +525,7 @@ export class Session {
   }
   async save() {
     const { project } = this;
-    if (!project.clips.length && !project.media.length) return void ((this.saved = 'yes'), this.changed());
+    if (!this.keeps || (!project.clips.length && !project.media.length)) return void ((this.saved = 'yes'), this.changed());
     try {
       await saveProject({ id: project.id, name: project.name, updated: Date.now(), length: totalLength(project), thumb: this.thumb(), project });
       this.saved = 'yes';
