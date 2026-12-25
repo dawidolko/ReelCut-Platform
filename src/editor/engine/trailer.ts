@@ -19,7 +19,7 @@ const SHOTS: Shot[] = [
   { name: 'tower', start: 15.5, length: 1.5, from: 0.5, look: 0.36 },
   { name: 'hall', start: 17, length: 3, from: 2.4, look: 0.6 },
 ];
-const WIDTH = 1280 / 534;
+const WIDTH = 1920 / 800;
 export const TITLE_AT = 20;
 export const TRAILER_LENGTH = 24;
 /** The robot is in the frame: the picture the trailer opens on. */
@@ -52,6 +52,6 @@ export function trailerProject(locale: Locale, aspect: Project['format']['aspect
   ];
   project.markers = [{ id: 'sample-hit', t: TITLE_AT, color: '#4c8dff' }];
   project.media = [...FILM, 'score'].map((id) => sampleMedia(id, locale));
-  project.format = { ...project.format, aspect, resolution: 720, fps: 24 };
+  project.format = { ...project.format, aspect, resolution: 1080, fps: 24 };
   return project;
 }

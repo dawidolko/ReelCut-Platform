@@ -11,7 +11,7 @@ import { Icon } from '@/ui/Icon';
 import { boxOf, layersAt } from './engine/compose';
 import { useSession, useTime } from './session';
 
-export function Stage({ onFiles, onTidy }: { onFiles: () => void; onTidy?: () => void }) {
+export function Stage({ onFiles, onTidy, onTour }: { onFiles: () => void; onTidy?: () => void; onTour?: () => void }) {
   const session = useSession();
   const { project, say } = session;
   const room = useRef<HTMLDivElement>(null);
@@ -146,8 +146,9 @@ export function Stage({ onFiles, onTidy }: { onFiles: () => void; onTidy?: () =>
               {onTidy && <Button look="main" size={44} icon="wand" onClick={onTidy}>{say('tidy')}</Button>}
               <Button size={44} icon="plus" onClick={onFiles}>{say('import')}</Button>
             </div>
+            {onTour && <button type="button" className="blank-t" onClick={onTour}><img src="/sample/count.webp" alt="" width="512" height="288" /><span><b>{say('tour')}</b>{say('tourLead')}</span><Icon name="arrow" /></button>}
             <div className="blank-two">
-              {([['film', 'canal', 'openTrailer'], [true, 'talk', 'openSample']] as const).map(([which, picture, label]) => (
+              {([['film', 'canal', 'openTrailer'], [true, 'climb', 'openSample'], ['green', 'presenter', 'openGreen']] as const).map(([which, picture, label]) => (
                 <button key={label} type="button" className="blank-s" onClick={() => void session.begin(which)}><img src={`/sample/${picture}.webp`} alt="" width="512" height="288" /><b>{say(label)}</b><Icon name="arrow" /></button>
               ))}
             </div>

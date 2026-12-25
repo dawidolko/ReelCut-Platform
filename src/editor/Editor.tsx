@@ -22,6 +22,7 @@ import { Session, SessionContext, useSession, useTime, type PanelId } from './se
 import { Stage } from './Stage';
 import { Tidy } from './Tidy';
 import { Timeline } from './Timeline';
+import { Tour, TourInvite, tourSeen } from './Tour';
 
 /** Where a `?tool=` address leads. The older names keep working. */
 const TOOLS: Record<string, PanelId | 'export' | 'speed'> = { media: 'media', cut: 'media', silence: 'silence', crop: 'templates', captions: 'captions', music: 'sound', sound: 'sound', adjust: 'looks', looks: 'looks', text: 'text', stickers: 'stickers', transitions: 'transitions', record: 'record', templates: 'templates', export: 'export', speed: 'speed', transcript: 'transcript', words: 'transcript', clips: 'clips', highlights: 'clips', noise: 'sound' };
@@ -49,7 +50,8 @@ export function Editor({ locale }: { locale: Locale }) {
     void (async () => {
       // A recording dropped on another page starts a project of its own.
       const waiting = wanted.has('tidy') ? await takeInbox() : [];
-      await session.begin(wanted.get('sample') === 'film' ? 'film' : wanted.has('sample'), aspect === 'vertical' || aspect === 'square' || aspect === 'portrait' ? aspect : undefined);
+      const sample = wanted.get('sample');
+      await session.begin(sample === 'film' || sample === 'green' ? sample : sample !== null || wanted.has('tour'), aspect === 'vertical' || aspect === 'square' || aspect === 'portrait' ? aspect : undefined);
       if (waiting.length) {
         await session.open(emptyProject(waiting[0].name.replace(/\.[^.]+$/, '')));
         await session.addFiles(waiting);
@@ -81,6 +83,7 @@ function Suite() {
   const [edit, setEdit] = useState(false);
   const [over, setOver] = useState(false);
   const [light, setLight] = useState(false);
+  const [tour, setTour] = useState<'ask' | 'on' | null>(null);
   const queue = useQueue();
   session.notify = setNote;
   session.send = (projects) => (setDialog('export'), void sendAll(queue, session, projects));
@@ -94,6 +97,8 @@ function Suite() {
       setDialog('export');
     }
     if (wanted.has('tidy')) setDialog('tidy');
+    if (wanted.has('tour')) setTour('on');
+    else if (wanted.has('sample') && !tourSeen()) setTour('ask');
   }, []);
   // Choosing a spot happens on the picture, so the sheet in front of it goes away.
   useEffect(() => {
@@ -116,10 +121,15 @@ function Suite() {
       /* Private mode: the choice lasts until the page is closed. */
     }
   };
-  const fresh = async (sample: boolean | 'film') => {
+  const fresh = async (sample: boolean | 'film' | 'green') => {
     await session.save();
     if (sample) await session.begin(sample);
     else await session.open(emptyProject(say('untitled')));
+  };
+  const learn = async () => {
+    setDialog(null);
+    await fresh(true);
+    setTour('on');
   };
   const pack = () => {
     const blobs = new Map(project.media.filter((m) => !m.sample).flatMap((m) => (session.assets.has(m.id) ? [[m.id, session.assets.get(m.id)!.blob] as const] : [])));
@@ -222,9 +232,11 @@ function Suite() {
     { label: say('newProject'), icon: 'plus', onPick: () => void fresh(false) },
     { label: say('openSample'), icon: 'media', onPick: () => void fresh(true) },
     { label: say('openTrailer'), icon: 'media', onPick: () => void fresh('film') },
+    { label: say('openGreen'), icon: 'media', onPick: () => void fresh('green') },
     { label: say('openFile'), icon: 'upload', onPick: () => projectFile.current?.click() },
     { label: say('saveFile'), icon: 'download', onPick: pack, disabled: !project.clips.length },
     'line',
+    { label: say('tour'), icon: 'help', onPick: () => void learn() },
     { label: say('shortcuts'), icon: 'keyboard', keys: '?', onPick: () => setDialog('keys') },
     { label: say('accessibility'), icon: 'access', onPick: () => setTimeout(() => document.querySelector<HTMLButtonElement>('.a11yp__toggle')?.click()) },
     { label: say(light ? 'dark' : 'light'), icon: light ? 'moon' : 'sun', onPick: theme },
@@ -238,7 +250,7 @@ function Suite() {
   const running = queue.running;
   const stage = (
     <div ref={view} className={`viewer${big ? ' big' : ''}`}>
-      <Stage onFiles={files} onTidy={() => setDialog('tidy')} />
+      <Stage onFiles={files} onTidy={() => setDialog('tidy')} onTour={() => void learn()} />
       <Transport narrow={narrow} onFull={() => (big ? setBig(false) : void full())} />
     </div>
   );
@@ -263,7 +275,7 @@ function Suite() {
         <IconButton size={36} icon="undo" label={say('undo')} keys="Ctrl Z" disabled={!session.history.past.length} onClick={() => session.undo()} />
         <IconButton size={36} icon="redo" label={say('redo')} keys="Ctrl Shift Z" disabled={!session.history.future.length} onClick={() => session.redo()} />
         {!narrow && <i className="vr" />}
-        {!narrow && <Button size={36} icon="wand" onClick={() => setDialog('tidy')}>{say('tidy')}</Button>}
+        {!narrow && <Button size={36} icon="wand" data-tool="tidy" onClick={() => setDialog('tidy')}>{say('tidy')}</Button>}
         <Button look="main" size={36} onClick={() => setDialog('export')}>{running ? <span className="num">{Math.round(running.share * 100)}%</span> : say('export')}</Button>
       </header>
 
@@ -307,6 +319,8 @@ function Suite() {
         <Projects onOpen={async (saved) => { setDialog(null); await session.save(); await session.open(saved.project); }} onNew={() => (setDialog(null), void fresh(false))} />
       </Dialog>
       <Dialog title={say('shortcuts')} close={say('close')} open={dialog === 'keys'} onClose={() => setDialog(null)} width={640}><Keys /></Dialog>
+      {tour === 'on' && session.ready && !session.loading && <Tour narrow={narrow} onPanel={openPanel} onClose={() => setTour(null)} />}
+      {tour === 'ask' && !dialog && <TourInvite onStart={() => setTour('on')} onLater={() => setTour(null)} />}
       <Toast note={note} close={say('close')} onClose={() => setNote(null)} />
       {over && <div className="drop"><p>{say('dropHere')}</p></div>}
     </main>
@@ -369,7 +383,7 @@ function PhoneBar({ onPanel, onEdit, onTidy }: { onPanel: (id: PanelId) => void;
   const session = useSession();
   const { say, clips } = session;
   const one = clips.length === 1 ? clips[0] : null;
-  const item = (icon: IconName, label: string, run: () => void) => <button key={label} type="button" onClick={run}><Icon name={icon} />{label}</button>;
+  const item = (icon: IconName, label: string, run: () => void, tool?: string) => <button key={label} type="button" data-tool={tool} onClick={run}><Icon name={icon} />{label}</button>;
   return (
     <nav className="dock" aria-label={say(clips.length ? 'edit' : 'tools')}>
       {clips.length ? (
@@ -385,7 +399,7 @@ function PhoneBar({ onPanel, onEdit, onTidy }: { onPanel: (id: PanelId) => void;
           {item('eye', say('hide'), () => session.edit((p) => mapClips(p, session.selected, (c) => ({ ...c, enabled: !c.enabled }))))}
           {item('ripple', say('delete'), () => session.remove(true))}
         </>
-      ) : <>{item('wand', say('tidy'), onTidy)}{PANELS.map(({ id, icon }) => item(icon, say(id), () => onPanel(id)))}</>}
+      ) : <>{item('wand', say('tidy'), onTidy, 'tidy')}{PANELS.map(({ id, icon }) => item(icon, say(id), () => onPanel(id), id))}</>}
     </nav>
   );
 }

@@ -38,12 +38,12 @@ async function webp(input, name, { crop, width, quality = 0.8 } = {}) {
   writeFileSync(`public/shots/${name}.webp`, Buffer.from(data, 'base64'));
 }
 
-async function editor(locale, query, { width = 1200, height = 750, scale = 1.5, touch = false, film = false } = {}) {
+async function editor(locale, query, { width = 1200, height = 750, scale = 1.5, touch = false, film = false, green = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });
-  await context.addInitScript(() => localStorage.setItem('reelcut:theme', 'dark'));
+  await context.addInitScript(() => (localStorage.setItem('reelcut:theme', 'dark'), localStorage.setItem('reelcut:tour', '1')));
   const page = await context.newPage();
-  await page.goto(`${BASE}/${locale === 'pl' ? 'pl/edytor' : 'editor'}/?sample=${film ? 'film' : 1}${query ? `&${query}` : ''}`);
-  await page.waitForFunction(() => document.querySelectorAll('[data-clip] canvas').length >= 8 && !document.querySelector('.busy'), null, { timeout: 60000 });
+  await page.goto(`${BASE}/${locale === 'pl' ? 'pl/edytor' : 'editor'}/?sample=${film ? 'film' : green ? 'green' : 1}${query ? `&${query}` : ''}`);
+  await page.waitForFunction((least) => document.querySelectorAll('[data-clip] canvas').length >= least && !document.querySelector('.busy'), green ? 2 : 8, { timeout: 60000 });
   return page;
 }
 const seek = async (page, seconds) => {
@@ -64,26 +64,26 @@ const clip = async (page, kind, index) => {
 };
 const tab = (page, index) => page.locator('.right [role=tab]').nth(index).click();
 
-/* Overlay clips come first: 0 stars, 1 suits, 2 lift, 3 presenter. Then the main row: 4, 5 and 6 the interview, 7 the mirror. The ground is a picture, not a film.
+/* Overlay clips come first: 0 the crew, 1 the pad, 2 the climb. Then the main row: 3, 4 and 5 the countdown and the liftoff, 6 the Moon. The green screen has one film clip, 0 the presenter.
  * The trailer has one row: its nine shots in order, 0 the engines to 8 the hall. FILM_JOBS says which jobs are shown on it. */
 const STATES = {
-  words: ['tool=transcript', async (p) => { await seek(p, 5.8); await p.locator('.w', { hasText: /^filled$/ }).click(); await p.keyboard.down('Shift'); await p.locator('.w', { hasText: /^dust$/ }).click(); await p.keyboard.up('Shift'); }],
-  clips: ['tool=clips&format=vertical', async (p) => { await seek(p, 1); await p.keyboard.press('Escape'); }],
-  noise: ['tool=sound', async (p) => { await seek(p, 3); await p.locator('.left .sw input').nth(1).click(); await p.waitForTimeout(3000); await p.locator('.left .side-b').evaluate((n) => n.scrollTo(0, 9999)); await clip(p, 'video', 4); await tab(p, 3); await p.locator('#inspector .tabs button').nth(2).click(); await p.waitForTimeout(2500); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 300)); }],
+  words: ['tool=transcript', async (p) => { await seek(p, 4.6); await p.locator('.w', { hasText: /^brave$/ }).click(); await p.keyboard.down('Shift'); await p.locator('.w', { hasText: /^ride$/ }).click(); await p.keyboard.up('Shift'); }],
+  clips: ['tool=clips&format=vertical', async (p) => { await seek(p, 33.4); await p.keyboard.press('Escape'); }],
+  noise: ['tool=sound', async (p) => { await seek(p, 33.4); await p.locator('.left .sw input').nth(1).click(); await p.waitForTimeout(3000); await p.locator('.left .side-b').evaluate((n) => n.scrollTo(0, 9999)); await clip(p, 'video', 5); await tab(p, 3); await p.locator('#inspector .tabs button').nth(2).click(); await p.waitForTimeout(2500); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 300)); }],
   trim: ['', async (p) => { await seek(p, 12.5); await clip(p, 'video', 5); }],
   merge: ['tool=transitions', async (p) => { await seek(p, 2.2); await clip(p, 'video', 1); }],
-  silence: ['tool=silence', async (p) => { await seek(p, 3); await p.locator('.left input[type=range]').nth(0).fill('-30'); await p.locator('.left input[type=range]').nth(1).fill('0.3'); await p.waitForTimeout(400); }],
+  silence: ['tool=silence', async (p) => { await seek(p, 26.5); await p.locator('.left input[type=range]').nth(0).fill('-30'); await p.locator('.left input[type=range]').nth(1).fill('0.3'); await p.waitForTimeout(400); }],
   speed: ['', async (p) => { await seek(p, 8.9); await clip(p, 'video', 4); await tab(p, 2); await p.locator('#inspector .sw').first().click(); await p.locator('#inspector input[type=range]').last().fill('2.5'); }],
   crop: ['tool=templates&format=vertical', async (p) => { await seek(p, 12.6); await p.locator('.ends button').first().click(); await p.locator('[role=menuitem]').nth(1).click(); }],
-  subtitles: ['tool=captions', async (p) => { await p.locator('[role=group][aria-label] .shot').nth(CAPTION_STYLE_IDS.indexOf('plate')).click(); await seek(p, 16.9); }],
-  greenscreen: ['', async (p) => { await seek(p, 34.6); await clip(p, 'video', 3); await tab(p, 1); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 9999)); }],
+  subtitles: ['tool=captions', async (p) => { await p.locator('[role=group][aria-label] .shot').nth(CAPTION_STYLE_IDS.indexOf('plate')).click(); await seek(p, 33.4); }],
+  greenscreen: ['', async (p) => { await seek(p, 2.5); await clip(p, 'video', 0); await tab(p, 1); await p.locator('.right .side-b').evaluate((n) => n.scrollTo(0, 9999)); }],
   rotate: ['', async (p) => { await seek(p, 12.8); await clip(p, 'video', 5); await p.locator('#inspector input[type=range]').nth(3).fill('-8'); await p.locator('#inspector input[type=range]').nth(2).fill('0.8'); }],
-  music: ['tool=sound', async (p) => { await seek(p, 18.6); await clip(p, 'music', 0); await p.locator('.tl-body').evaluate((n) => n.scrollTo(0, 9999)); }],
-  mute: ['', async (p) => { await seek(p, 9.4); await clip(p, 'video', 4); await tab(p, 3); await p.locator('#inspector .keyb').first().click(); await seek(p, 10); await p.locator('#inspector input[type=range]').first().fill('0.1'); await seek(p, 11.6); await p.locator('#inspector input[type=range]').first().fill('0.9'); await seek(p, 10.6); }],
+  music: ['tool=sound', async (p) => { await seek(p, 37.4); await clip(p, 'music', 0); await p.locator('.tl-body').evaluate((n) => n.scrollTo(0, 9999)); }],
+  mute: ['', async (p) => { await seek(p, 30.4); await clip(p, 'video', 5); await tab(p, 3); await p.locator('#inspector .keyb').first().click(); await seek(p, 31); await p.locator('#inspector input[type=range]').first().fill('0.1'); await seek(p, 34.6); await p.locator('#inspector input[type=range]').first().fill('0.9'); await seek(p, 33.4); }],
   audio: ['tool=export&as=sound', async () => {}],
   compress: ['tool=export', async (p) => { await p.locator('dialog .cols .inp').fill('16'); }],
   gif: ['tool=export&as=gif', async () => {}],
-  record: ['tool=record', async (p) => { await seek(p, 18.6); await p.locator('.left .tabs button').nth(2).click(); }],
+  record: ['tool=record', async (p) => { await seek(p, 33.4); await p.locator('.left .tabs button').nth(2).click(); }],
 };
 /** The frame of the film itself, at full size, without the editor around it. */
 const frame = async (page, name, options) => {
@@ -96,14 +96,14 @@ const frame = async (page, name, options) => {
 const PART = { words: [126, 81, 1100], clips: [126, 81, 1180], noise: [126, 81, 900], trim: [620, 430, 920], merge: [0, 81, 1000], silence: [0, 81, 1240], speed: [880, 81, 920], crop: [126, 81, 1200], subtitles: [126, 81, 1240], greenscreen: [560, 81, 1240], rotate: [560, 81, 1240], music: [0, 465, 880], mute: [560, 81, 1240], audio: [420, 150, 960], compress: [420, 100, 960], gif: [420, 150, 960], record: [0, 81, 1100] };
 
 /*
- * Share cards stand for the product, so nobody's face is on them: the same tools, on a shot of the stars, the mirror or the robot of the trailer.
- * Seconds of the sample, and the panel at the left where the usual one shows the interview.
+ * Share cards stand for the product, so nobody's face is on them: the same tools, on a shot of the rocket, its engines or the robot of the trailer.
+ * Seconds of the sample, and the panel at the left where the usual one shows a face.
  */
-const CARD = { editor: [12.5, 'text'], browsers: [6.6], words: [6.6], clips: [6.6], noise: [6.6], trim: [12.5, 'text'], merge: [2.2], silence: [6.6], speed: [8.9, 'text'], crop: [12.6, 'text&format=vertical'], subtitles: [6.6], greenscreen: [31.4, 'text'], rotate: [12.8, 'text'], music: [6.6], mute: [6.6, 'text'], audio: [6.6], compress: [12.5], gif: [12.5], record: [6.6] };
+const CARD = { editor: [12.5, 'text'], browsers: [33.4], words: [33.4], clips: [33.4], noise: [33.4], trim: [12.5, 'text'], merge: [2.2], silence: [26.5], speed: [8.9, 'text'], crop: [12.6, 'text&format=vertical'], subtitles: [33.4], greenscreen: [12.5, 'text'], rotate: [12.8, 'text'], music: [37.4], mute: [33.4, 'text'], audio: [33.4], compress: [12.5], gif: [12.5], record: [33.4] };
 const cardShot = async (id, locale) => {
   const [seconds, tool] = CARD[id];
   const [query, act] = STATES[{ editor: 'trim', browsers: 'compress' }[id] ?? id];
-  const film = id === 'editor' || FILM_JOBS.includes(id);
+  const film = id === 'editor' || id === 'greenscreen' || FILM_JOBS.includes(id);
   const page = await editor(locale, tool ? `tool=${tool}` : query, { film });
   const inWindow = query.includes('export');
   if (inWindow) {
@@ -125,7 +125,7 @@ for (const locale of ['en', 'pl']) {
   if (!what || what === 'jobs') {
     for (const id of JOB_IDS.filter((one) => !only || only === one)) {
       const [query, act] = STATES[id];
-      const page = await editor(locale, query, { film: FILM_JOBS.includes(id) });
+      const page = await editor(locale, query, { film: FILM_JOBS.includes(id), green: id === 'greenscreen' });
       try {
         await page.waitForTimeout(500);
         await act(page);
@@ -161,15 +161,15 @@ for (const locale of ['en', 'pl']) {
     await page.context().close();
   }
   if (!what || what === 'frames') {
-    const page = await editor(locale, '', { width: 1800, height: 1200, scale: 2 });
-    await seek(page, 34.6);
+    const page = await editor(locale, '', { width: 1800, height: 1200, scale: 2, green: true });
+    await seek(page, 2.5);
     await frame(page, `green-after-${locale}`, { quality: 0.82 });
     await page.context().close();
   }
   if ((!what || what === 'frames') && locale === 'en') {
     // The pictures of the home page are frames of the sample film, made by the editor and the same in both languages.
     const page = await editor(locale, 'tool=captions', { width: 1800, height: 1200, scale: 2 });
-    for (const [id, seconds] of [['plate', 16.9], ['loud', 13.9], ['editorial', 7.2]]) {
+    for (const [id, seconds] of [['plate', 33.4], ['loud', 26.5], ['editorial', 4.6]]) {
       await page.locator('[role=group][aria-label=Style] .shot').nth(CAPTION_STYLE_IDS.indexOf(id)).click();
       await seek(page, seconds);
       await frame(page, `look-${id}`, { quality: 0.82 });
@@ -179,21 +179,21 @@ for (const locale of ['en', 'pl']) {
     await page.context().close();
     const tall = await editor(locale, 'tool=captions&format=vertical', { width: 1800, height: 1200, scale: 2 });
     await tall.locator('[role=group][aria-label=Style] .shot').nth(CAPTION_STYLE_IDS.indexOf('plate')).click();
-    for (const [i, seconds] of [16.9, 14.2, 28.3].entries()) {
+    for (const [i, seconds] of [33.4, 37.4, 26.5].entries()) {
       await seek(tall, seconds);
       await frame(tall, `tall-${i + 1}`, { width: 540, quality: 0.8 });
     }
     await tall.context().close();
     // Plain frames of the shots for the mosaic of functions and the end of the page, and one square frame with captions on it.
-    for (const [id, seconds] of [['talk', '12.4'], ['launch', '1.5'], ['dome', '0.5'], ['canal', '5']]) {
+    for (const [id, seconds] of [['crew', '3'], ['launch', '1.5'], ['dome', '0.5'], ['canal', '5']]) {
       execFileSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-ss', seconds, '-i', `public/sample/${id}.mp4`, '-frames:v', '1', join(work, `${id}.png`)]);
       await webp(join(work, `${id}.png`), `frame-${id}`, { quality: 0.82 });
     }
     const square = await editor(locale, 'tool=captions', { width: 1800, height: 1200, scale: 2 });
     await square.getByRole('button', { name: /Square/ }).first().click();
     await square.locator('[role=group][aria-label=Style] .shot').nth(CAPTION_STYLE_IDS.indexOf('marker')).click();
-    await seek(square, 23.3);
-    await frame(square, 'frame-lift', { quality: 0.84 });
+    await seek(square, 33.4);
+    await frame(square, 'frame-count', { quality: 0.84 });
     await square.context().close();
   }
   if (!what || what === 'trailer') {
@@ -204,7 +204,7 @@ for (const locale of ['en', 'pl']) {
     const [file] = await Promise.all([page.waitForEvent('download'), page.locator('.queue li .b').first().click()]);
     const raw = join(work, `trailer-${locale}`);
     await file.saveAs(raw);
-    const input = ['-nostdin', '-y', '-loglevel', 'error', '-i', raw, '-vf', 'crop=1280:534:0:93'];
+    const input = ['-nostdin', '-y', '-loglevel', 'error', '-i', raw, '-vf', 'crop=1920:800:0:140'];
     execFileSync('ffmpeg', [...input, '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', `public/shots/trailer-${locale}.mp4`]);
     execFileSync('ffmpeg', [...input, '-c:v', 'libvpx-vp9', '-crf', '37', '-b:v', '0', '-row-mt', '1', '-c:a', 'libopus', '-b:a', '96k', `public/shots/trailer-${locale}.webm`]);
     execFileSync('ffmpeg', [...input.slice(0, 4), '-ss', '12.8', ...input.slice(4), '-frames:v', '1', '-c:v', 'png', join(work, `trailer-${locale}.png`)]);
@@ -270,19 +270,19 @@ for (const locale of ['en', 'pl']) {
     await page.context().close();
   }
   if (!what || what === 'home' || (what === 'og' && (!only || only === 'home'))) {
-    // The working film of the home page: on a shot of the stars for its share card, and as it is for the README.
+    // The working film of the home page: on the liftoff for its share card, and as it is for the README.
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' });
     await context.addInitScript(() => localStorage.setItem('reelcut:theme', 'light'));
     const page = await context.newPage();
     await page.goto(`${BASE}/${locale === 'pl' ? 'pl/' : ''}`);
     await page.waitForSelector('.film[data-state=on]', { timeout: 60000 });
     await page.locator('.film-play').click();
-    await page.locator('.film-strip input').fill('6.6');
+    await page.locator('.film-strip input').fill('33.4');
     await page.waitForTimeout(900);
     const [film, row] = [await page.locator('.film').boundingBox(), await page.locator('.film-row').boundingBox()];
     await page.screenshot({ path: join(work, `card-home-${locale}.png`), clip: { ...film, height: row.y - film.y } });
     if (locale === 'en' && what !== 'og') {
-      await page.locator('.film-strip input').fill('2.8');
+      await page.locator('.film-strip input').fill('33.4');
       await page.waitForTimeout(900);
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
       await page.waitForTimeout(500);

@@ -157,7 +157,7 @@ button.fw.gone:hover { background: var(--control-2); color: var(--text); text-de
 .tile a:hover em { background: var(--action); color: var(--on-action); box-shadow: none; }
 .tile-subtitles { grid-column: span 6; grid-row: span 2; }
 .tile-clips { grid-column: span 3; grid-row: span 2; }
-.tile-clips img { object-position: 50% 100%; }
+.tile-clips img, .tile-subtitles img, .pics img { object-position: 50% 100%; }
 .tile-subtitles a::after, .tile-clips a::after { inset: 0 0 45%; background: linear-gradient(rgba(6, 7, 8, .88), transparent); }
 .tile-subtitles span, .tile-clips span { top: 20px; bottom: auto; }
 .tile-subtitles em, .tile-clips em { top: 18px; bottom: auto; }
@@ -196,12 +196,14 @@ button.fw.gone:hover { background: var(--control-2); color: var(--text); text-de
 .way-s h3 { font-size: 21px; }
 .way-s p { margin-top: 4px; }
 .loop { position: relative; border-radius: 6px; overflow: hidden; background: #1b1d21; aspect-ratio: 1200/750; }
-.loop img, .loop video { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.loop img, .way-l { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 32px; }
+.way-l span { flex: 1 1 220px; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.loop video { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .loop video { position: absolute; inset: 0; opacity: 0; }
 .loop video.seen { opacity: 1; }
 .loop .b { position: absolute; right: 12px; bottom: 12px; background: #fff; color: #0c0d0f; }
 .loop .b:hover { background: var(--action); }
-.loop-film { aspect-ratio: 1280/534; background: #000; }
+.loop-film { aspect-ratio: 1920/800; background: #000; }
 .trailer { padding-bottom: 0; }
 .trailer .film-n p:first-child { max-width: 66ch; }
 
@@ -365,6 +367,7 @@ tbody tr:hover { background: var(--page-2); }
   .film-text { max-height: 8.9em; }
   .film-big { left: auto; right: 16px; }
 }
+@media (max-width: 900px) { .strip-in li:nth-child(4) { display: none; } }
 @media (max-width: 900px) {
   /* Narrow: the cut stays with the heading, the film goes from edge to edge, and what the page is for follows it. */
   .hero { padding-bottom: 56px; }
@@ -425,7 +428,7 @@ tbody tr:hover { background: var(--page-2); }
   .way-s li::before { position: absolute; left: 0; top: 12px; font-size: 44px; }
   .loop { margin-inline: -16px; border-radius: 0; aspect-ratio: 1; }
   .loop img, .loop video { object-position: 34% 0; }
-  .loop-film { aspect-ratio: 1280/534; }
+  .loop-film { aspect-ratio: 1920/800; }
   .loop-film .film-snd { right: 64px; top: auto; bottom: 10px; width: 44px; padding: 0; justify-content: center; }
   .loop-film .film-snd span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .trailer .film-n { margin-inline: 0; }

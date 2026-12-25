@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.0 - 2026-12-25
+
+### Added
+- A tutorial inside the editor: seven steps on a real project, with a light on the control a step is about. A step is ticked when it has really been done. It opens from the empty editor, the menu, the home page and `?tour=1`, and is offered once on a first visit.
+- A third sample project: a presenter filmed in front of a green cloth, on a plain ground.
+
+### Changed
+- The first sample is the launch of Artemis II, with the live voice of the commentator, the crew, the rocket, the flight seen from a drone and Earth setting behind the Moon. All of it is 1920 by 1080. The interview about the telescope is gone. Projects saved with it open with the new recordings in their place.
+- The shots of the film trailer are 1920 pixels wide instead of 1280, and samples export in 1080p.
+- The empty editor offers the tutorial first, then the three samples side by side.
+- All pictures of the editor, share cards, the trailer and the film of three presses were taken again.
+
 ## 2.3.0 - 2026-12-24
 
 ### Added

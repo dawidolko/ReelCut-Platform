@@ -40,7 +40,7 @@ export function Live({ locale, t, words }: { locale: Locale; t: SiteCopy['live']
       {state !== 'on' && (
         <div className="film-in film-still">
           <div className="film-pic">
-            <img src="/sample/film.webp" srcSet="/sample/film-m.webp 780w, /sample/film.webp 1280w" sizes="(max-width: 1023px) 100vw, 960px" alt={t.picture} width="1280" height="720" fetchPriority="high" onClick={press} />
+            <img src="/sample/film.webp" srcSet="/sample/film-m.webp 780w, /sample/film.webp 1920w" sizes="(max-width: 1023px) 100vw, 960px" alt={t.picture} width="1920" height="1080" fetchPriority="high" onClick={press} />
             {state === 'still' && <button type="button" className="film-big" onClick={press}><Icon name="play" size={26} />{t.start}</button>}
             {state === 'loading' && <p className="film-snd" role="status"><i className="spin" />{t.loading}</p>}
             {state === 'failed' && <p className="film-snd" role="status">{t.failed}</p>}
@@ -52,8 +52,8 @@ export function Live({ locale, t, words }: { locale: Locale; t: SiteCopy['live']
           </section>
           <div className="film-row">
             <button type="button" className="film-play" aria-label={t.play} disabled={state !== 'still'} onClick={press}><Icon name="play" size={22} /></button>
-            <div className="film-strip" aria-hidden="true">{['talk', 'stars', 'talk', 'talk', 'suits', 'talk', 'lift', 'talk'].map((name, i) => <img key={i} src={`/sample/${name}.webp`} alt="" width="512" height="288" loading="lazy" />)}</div>
-            <p className="film-t num"><b>0:00</b> / 0:30</p>
+            <div className="film-strip" aria-hidden="true">{['crew', 'pad', 'pad', 'pad', 'count', 'count', 'count', 'climb'].map((name, i) => <img key={i} src={`/sample/${name}.webp`} alt="" width="512" height="288" loading="lazy" />)}</div>
+            <p className="film-t num"><b>0:00</b> / 0:40</p>
           </div>
         </div>
       )}

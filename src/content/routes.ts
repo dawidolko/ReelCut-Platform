@@ -3,7 +3,7 @@ import type { Locale } from '../lib/project.ts';
 
 export const SITE = 'https://reelcut.dawidolko.pl';
 /** Date of the last change to the texts, for the sitemap. */
-export const UPDATED = '2026-12-24';
+export const UPDATED = '2026-12-25';
 
 export const JOB_GROUPS = {
   talk: ['words', 'clips', 'subtitles', 'silence'],
@@ -38,8 +38,10 @@ export const JOB_ROUTES: Record<JobId, { open: string; slug: Record<Locale, stri
 
 export const home = (locale: Locale) => (locale === 'pl' ? '/pl/' : '/');
 export const editorPath = (locale: Locale) => (locale === 'pl' ? '/pl/edytor/' : '/editor/');
-/** Jobs about the picture are shown and tried on the trailer, jobs about speech and sound on the interview. */
+/** Jobs about the picture are shown and tried on the trailer, jobs about speech and sound on the rocket launch. */
 export const FILM_JOBS: readonly JobId[] = ['trim', 'merge', 'speed', 'crop', 'rotate', 'compress', 'gif'];
+/** The sample a guide is tried on: the trailer, the green screen or the rocket launch. */
+export const sampleOf = (id: JobId) => (id === 'greenscreen' ? 'green' : FILM_JOBS.includes(id) ? 'film' : '1');
 export const jobPath = (locale: Locale, id: JobId) => `${home(locale)}${JOB_ROUTES[id].slug[locale]}/`;
 export const browsersPath = (locale: Locale) => (locale === 'pl' ? '/pl/przegladarki/' : '/browsers/');
 export const creditsPath = (locale: Locale) => (locale === 'pl' ? '/pl/zrodla/' : '/credits/');

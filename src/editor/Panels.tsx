@@ -316,8 +316,8 @@ function FormatPanel() {
       <div className="grid2">
         {STARTERS.map((starter, i) => (
           <button key={starter.id} type="button" className="shot" onClick={() => apply(starter)}>
-            <span className={`shot-p a-${starter.aspect}`}><span style={{ backgroundImage: `url(/sample/${['talk', 'canal', 'launch', 'hall', 'lab', 'talk'][i]}.webp)` }}>
-              {starter.id === 'react' && <em style={{ backgroundImage: 'url(/sample/suits.webp)' }} />}
+            <span className={`shot-p a-${starter.aspect}`}><span style={{ backgroundImage: `url(/sample/${['climb', 'canal', 'launch', 'hall', 'lab', 'pad'][i]}.webp)` }}>
+              {starter.id === 'react' && <em style={{ backgroundImage: 'url(/sample/crew.webp)' }} />}
               {starter.texts.map((t) => <b key={t.key} className={`pv-${t.text.style}`} style={{ top: `${(t.values.y ?? 0.5) * 100}%` }}>{say(t.key)}</b>)}
             </span></span>
             <span>{say(`p_${starter.id}`)}</span>

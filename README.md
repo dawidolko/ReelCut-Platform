@@ -118,21 +118,23 @@ The home page starts with the film itself. Its words stand next to it, and a cli
 
 ## Sample recordings
 
-There are two sample projects. The interview is made of real recordings in the public domain, and what is said is transcribed word by word. The trailer is cut from an open film that asks for one thing, the names of its makers. Full credits with the changes made are on the page [Sources](https://reelcut.dawidolko.pl/credits/) and in `src/content/credits.ts`.
+There are three sample projects: a rocket launch, a film trailer and a green screen. The launch and the green screen are made of recordings in the public domain, and what the commentator says is transcribed word by word. The trailer is cut from an open film that asks for one thing, the names of its makers. Films are 1920 pixels wide. Full credits with the changes made are on the page [Sources](https://reelcut.dawidolko.pl/credits/) and in `src/content/credits.ts`.
 
 | Files in `public/sample` | Recording | Made by |
 | --- | --- | --- |
-| `talk` | [First answer](https://commons.wikimedia.org/wiki/File:NASA_Interview_Opportunity-_Celebrate_the_James_Webb_Space_Telescope%E2%80%99s_First_Year_Of_Amazing_Science_With_a_New_Observation_Live_Shots_%28SVS14349_-_Amber_Straughn_new_image%29.webm) and [second answer](https://commons.wikimedia.org/wiki/File:NASA_Interview_Opportunity-_Celebrate_the_James_Webb_Space_Telescope%E2%80%99s_First_Year_Of_Amazing_Science_With_a_New_Observation_Live_Shots_%28SVS14349_-_Amber_Straughn_Canned_Interview_JWST_2023%29.webm) of an interview with Dr. Amber Straughn | NASA's Scientific Visualization Studio, public domain |
-| `suits`, `lift`, `mirror` | [The Webb telescope in the clean room](https://commons.wikimedia.org/wiki/File:NASA_Interview_Opportunity-_Celebrate_the_James_Webb_Space_Telescope%E2%80%99s_First_Year_Of_Amazing_Science_With_a_New_Observation_Live_Shots_%28SVS14349_-_JWSTAnniversary_B-roll%29.webm) | NASA's Scientific Visualization Studio, public domain |
-| `stars` | [Rho Ophiuchi, the first anniversary image](https://commons.wikimedia.org/wiki/File:NASA_Interview_Opportunity-_Celebrate_the_James_Webb_Space_Telescope%E2%80%99s_First_Year_Of_Amazing_Science_With_a_New_Observation_Live_Shots_%28SVS14349_-_New%29.webm) | NASA, ESA, CSA, STScI, Klaus Pontoppidan (STScI), public domain |
+| `count` | The launch of Artemis II on 1 April 2026: [live coverage](https://images.nasa.gov/details/KSC-20260401-VP-JCR01-0001-Artemis_II_Live_Launch_Coverage_1080p-Part1of2-M19183) with the voice of the commentator, and [highlights](https://images.nasa.gov/details/KSC-20260401-VP-MWC01-001-ARTEMISII-LAUNCH-HIGHLIGHTS-1080) for the picture of the last seconds | NASA, Kennedy Space Center, public domain |
+| `crew` | [The crew walks out to the launch](https://images.nasa.gov/details/KSC-20260401-MH-AJN01-0001-Artemis_II_Launch_ISO_C7_Exit_Walkout_4K) | NASA, Kennedy Space Center, public domain |
+| `pad` | [The rocket on the pad at sunset](https://images.nasa.gov/details/SLS_KSC_01282026_ART%20II%20at%20Pad%20sunset%20anamorphic) | NASA, public domain |
+| `climb` | [The launch seen from a drone](https://images.nasa.gov/details/KSC-20260401-MH-JMB01-0001-Artemis_II_Launch_UAS_4K-M19183) | NASA, Kennedy Space Center, public domain |
+| `moon` | [Earth sets behind the Moon](https://images.nasa.gov/details/art002m1200962241_Goodnight-Earth), filmed from Orion | NASA, public domain |
 | `presenter` | [A presenter in front of a green screen](https://commons.wikimedia.org/wiki/File:All_of_this_filming_of_Anna_is_just_for_a_few_seconds_in_an_upcoming_video!.webm) | VOA Learning English, public domain |
 | `music` | [Erik Satie, Gymnopédie No. 1](https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg) | Robin Alciatore, Musopen, public domain |
 | `engines`, `launch`, `eye`, `lab`, `dome`, `canal`, `arm`, `tower`, `hall` | [Tears of Steel](https://mango.blender.org/), nine shots without their sound | (CC) Blender Foundation, mango.blender.org, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | `score` | [A Mission](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100343), 26 seconds | Kevin MacLeod (incompetech.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-`ground` is a plain yellow picture made for the sample. The presenter was not at the telescope, so she is never shown in front of it.
+`ground` is a plain yellow picture made for the sample. The presenter is never shown in front of a real place, because she was not there.
 
-NASA, ESA, CSA, STScI, Voice of America, Musopen, the Blender Foundation and Kevin MacLeod have no part in this project, and nobody in the recordings endorses it.
+NASA, Voice of America, Musopen, the Blender Foundation and Kevin MacLeod have no part in this project, and nobody in the recordings endorses it.
 
 ## Accessibility
 

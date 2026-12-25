@@ -16,7 +16,7 @@ const width = Number(process.argv[2] ?? 1440);
 const phone = width < 860;
 mkdirSync(OUT, { recursive: true });
 
-const recording = process.env.RECORDING ?? 'public/sample/talk.mp4';
+const recording = process.env.RECORDING ?? 'public/sample/count.mp4';
 
 let failed = 0;
 const check = (name, ok, more = '') => {
@@ -25,9 +25,9 @@ const check = (name, ok, more = '') => {
 };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--autoplay-policy=no-user-gesture-required'] });
-async function open(query, { models = false, locale = 'en' } = {}) {
+async function open(query, { models = false, locale = 'en', fresh = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, hasTouch: phone, isMobile: phone, acceptDownloads: true, serviceWorkers: 'block' });
-  await context.addInitScript(() => localStorage.setItem('reelcut:theme', 'dark'));
+  await context.addInitScript((seen) => (localStorage.setItem('reelcut:theme', 'dark'), seen && localStorage.setItem('reelcut:tour', '1')), !fresh);
   if (models) {
     await context.route('**/models/**', (route) => {
       const path = new URL(route.request().url()).pathname.replace('/models/', '');
@@ -117,7 +117,7 @@ for (const codec of ['mp4', 'webm']) {
   }
   const loud = await home.evaluate(async () => {
     let most = 0;
-    for (let i = 0; i < 20; i += 1) {
+    for (let i = 0; i < 100 && most <= 0.02; i += 1) {
       const wave = new Float32Array(window.ear.fftSize);
       window.ear.getFloatTimeDomainData(wave);
       most = Math.max(most, ...wave.map(Math.abs));
@@ -126,15 +126,15 @@ for (const codec of ['mp4', 'webm']) {
     return most;
   });
   check(`${codec}: the voice is heard`, loud > 0.02, loud.toFixed(3));
-  await home.locator('button.fw', { hasText: /^cosmic$/ }).click();
+  await home.locator('button.fw', { hasText: /^powerful$/ }).click();
   await home.waitForTimeout(500);
-  check(`${codec}: a click cuts the word out`, (await home.locator('.fw.gone').textContent()) === 'cosmic' && (await total()) < 30, await total());
+  check(`${codec}: a click cuts the word out`, (await home.locator('.fw.gone').textContent()) === 'powerful' && (await total()) < 40, await total());
   await home.locator('.fw.gone').click();
   await home.waitForTimeout(300);
-  check(`${codec}: another click brings it back`, !(await home.locator('.fw.gone').count()) && (await total()) === 30, await total());
+  check(`${codec}: another click brings it back`, !(await home.locator('.fw.gone').count()) && (await total()) === 40, await total());
   await home.getByRole('button', { name: 'Cut what is marked' }).click();
   await home.waitForTimeout(500);
-  check(`${codec}: the repeat, the phrase and the pause go at once`, (await home.locator('.fw.gone').allTextContents()).join() === 'really,sort of' && !(await home.locator('button.fw.mark, .film-gap').count()), await home.locator('.fw.gone').allTextContents());
+  check(`${codec}: the pauses go at once`, (await total()) < 34 && !(await home.locator('button.fw.mark, .film-gap').count()), await total());
   await home.screenshot({ path: join(OUT, `${width}-home-${codec}.png`) });
   check(`${codec}: no errors on the home page`, !wrong.length, wrong);
   await context.close();
@@ -157,6 +157,45 @@ for (const codec of ['mp4', 'webm']) {
   await shot(page, 'trailer');
   check('no errors in the trailer', !page.errors.length, page.errors);
   await page.context().close();
+}
+
+/* The tutorial: offered once on a sample, opened by an address, every step ticked by the real thing. */
+{
+  const page = await open('?sample=green', { fresh: true });
+  await loaded(page);
+  check('the green screen opens in the editor', (await page.locator('.clip.k-image').count()) === 1 && (await page.locator('.clip.k-video').count()) === 1);
+  check('the tutorial is offered on a first visit', await page.locator('.tour-ask').isVisible());
+  await page.getByRole('button', { name: 'No, thanks' }).click();
+  await page.reload();
+  await loaded(page);
+  check('and only once', !(await page.locator('.tour-ask').count()));
+  await page.context().close();
+  const tour = await open('?tour=1', { fresh: true });
+  await loaded(tour);
+  const card = tour.locator('.tour-card');
+  const doing = {
+    play: () => tour.locator('.transport .play').click(),
+    word: async () => (await tour.locator('.w', { hasText: /^brave$/ }).click(), await tour.keyboard.press('Delete')),
+    pause: () => tour.getByRole('button', { name: 'Cut the marked' }).click(),
+    split: async () => (await tour.locator('.clip.k-video .clip-b').nth(4).dispatchEvent('click', { detail: 0 }), await tour.keyboard.press('s')),
+    looks: async () => (phone && (await tour.locator('.dock [data-tool=captions]').click()), await tour.locator('[role=group][aria-label=Style] .shot').nth(3).click(), phone && (await tour.locator('dialog .dlg-h button').click())),
+    make: async () => (await tour.locator('[data-tool=tidy]').click(), await tour.waitForTimeout(300), await tour.locator('dialog[open] .dlg-h button').click()),
+    export: async () => (await tour.locator('.top .b-main').click(), await tour.waitForTimeout(300), await tour.locator('dialog[open] .dlg-h button').click()),
+  };
+  for (const [i, [id, act]] of Object.entries(doing).entries()) {
+    await tour.waitForTimeout(600);
+    const [own, light] = [await card.boundingBox(), await tour.locator('.tour-light').boundingBox()];
+    check(`tutorial ${id}: the card is on the screen`, own.x >= 0 && own.y >= 0 && own.x + own.width <= width && own.y + own.height <= (phone ? 844 : 900), own);
+    await shot(tour, `tour-${i + 1}-${id}`);
+    let slip = '';
+    await act().catch((error) => (slip = String(error).split('\n')[0]));
+    await tour.waitForTimeout(400);
+    check(`tutorial ${id}: ticked when it is done`, !slip && (await card.locator('.tour-do[data-done]').count()) === 1 && light.width > 0, slip);
+    await card.locator('.tour-n .b').last().click();
+  }
+  check('the tutorial ends', !(await card.count()));
+  check('no errors in the tutorial', !tour.errors.length, tour.errors);
+  await tour.context().close();
 }
 
 /* 1. No model files: the editor says so and takes the words from the user. */

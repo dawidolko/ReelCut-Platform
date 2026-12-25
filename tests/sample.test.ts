@@ -13,34 +13,35 @@ import { cutsIn, cutWords, findMarks, longPauses, restoreCut, spokenWords } from
 registerHooks({ resolve: (name, context, next) => next(name.startsWith('@/') ? new URL(`../src/${name.slice(2)}.ts`, import.meta.url).href : name, context) });
 const { FILM, OPENS_AT, SCENES, TALK, sampleMedia, sampleProject } = await import('../src/editor/engine/sample.ts');
 const { TITLE_AT, TRAILER_LENGTH, trailerProject } = await import('../src/editor/engine/trailer.ts');
+const { greenProject } = await import('../src/editor/engine/green.ts');
 
 const near = (a: number, b: number, by = 0.05) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 
 test('the transcript is in order and inside the recording', () => {
-  assert.equal(TALK.words.length, 90);
+  assert.equal(TALK.words.length, 58);
   TALK.words.forEach((word, i) => {
     assert.ok(word.end > word.start, word.text);
     assert.ok(i === 0 || word.start >= TALK.words[i - 1].end - 0.001, word.text);
   });
-  assert.ok(TALK.words.at(-1)!.end < 29.9);
+  assert.ok(TALK.words.at(-1)!.end < sampleMedia('count', 'en').duration);
 });
 
 test('what is marked is really in the recording', () => {
   const words = spokenWords(sampleProject('en'));
   assert.equal(words.length, TALK.words.length);
   const marked = [...findMarks(words, 'en')].map(([i, kind]) => `${words[i].text} ${kind}`);
-  assert.deepEqual(marked, ['really repeat', 'sort phrase', 'of phrase']);
-  assert.equal(longPauses(words).length, 1);
+  assert.deepEqual(marked, []);
+  assert.equal(longPauses(words).length, 8);
 });
 
 test('cutting a word shortens the film, the voice and the captions, and it can come back', () => {
   for (const short of [true, false]) {
     const project = sampleProject('pl', 'wide', short);
     const words = spokenWords(project);
-    const i = words.findIndex((w) => w.text === 'cosmic');
+    const i = words.findIndex((w) => w.text === 'powerful');
     const cut = cutWords(project, words, [i]);
-    assert.ok(!spokenWords(cut).some((w) => w.text === 'cosmic'));
-    assert.ok(!cut.clips.some((c) => c.text?.text.includes('cosmic')), 'the captions follow');
+    assert.ok(!spokenWords(cut).some((w) => w.text === 'powerful'));
+    assert.ok(!cut.clips.some((c) => c.text?.text.includes('powerful')), 'the captions follow');
     if (short) assert.ok(totalLength(cut) < totalLength(project) - 0.3);
     const back = restoreCut(cut, cutsIn(cut)[0]);
     assert.equal(spokenWords(back).length, words.length);
@@ -49,25 +50,33 @@ test('cutting a word shortens the film, the voice and the captions, and it can c
 });
 
 test('upright, the text is in the middle and the presenter stands on the lower edge', () => {
-  const project = standUp(sampleProject('en'));
+  assert.ok(standUp(sampleProject('en')).clips.filter((c) => c.kind === 'text').every((c) => c.x === 0.5));
+  const project = standUp(greenProject('en'));
   assert.equal(project.format.aspect, 'vertical');
-  assert.ok(project.clips.filter((c) => c.kind === 'text').every((c) => c.x === 0.5));
   const presenter = project.clips.find((c) => c.mediaId === 'sample-presenter')!;
   const frame = frameSize(project);
   const box = clipBox(presenter, 0, frame, project.media.find((m) => m.id === 'sample-presenter')!);
   near(box.y + box.height / 2, frame.height, 1);
 });
 
-test('the presenter stands only on the plain ground, also after the film is tidied and turned', () => {
+test('the presenter stands only on the plain ground and is in no other sample', () => {
   for (const aspect of ['wide', 'vertical'] as const) {
-    const whole = sampleProject('en', aspect);
-    const words = spokenWords(whole);
-    for (const project of [whole, standUp(whole), cutWords(whole, words, [2, 3, 40])]) {
+    assert.ok(!sampleProject('en', aspect).clips.some((c) => c.mediaId === 'sample-presenter'));
+    for (const project of [greenProject('en', aspect), standUp(greenProject('en', aspect))]) {
       const presenter = project.clips.find((c) => c.mediaId === 'sample-presenter')!;
-      const under = project.clips.filter((c) => c !== presenter && (c.kind === 'video' || c.kind === 'image') && c.start < presenter.start + presenter.length - 0.001 && c.start + c.length > presenter.start + 0.001);
+      const under = project.clips.filter((c) => c !== presenter && (c.kind === 'video' || c.kind === 'image'));
       assert.deepEqual(under.map((c) => c.mediaId), ['sample-ground']);
       near(under[0].start, presenter.start, 0.001);
       near(under[0].length, presenter.length, 0.001);
+    }
+  }
+});
+
+test('every shot of the launch stays inside its recording', () => {
+  for (const project of [sampleProject('pl'), sampleProject('en', 'vertical', true), greenProject('en')]) {
+    for (const clip of project.clips.filter((c) => c.kind === 'video' || c.kind === 'audio')) {
+      const media = sampleMedia(clip.mediaId!.slice(7), 'en');
+      assert.ok(clip.from + clip.length <= media.duration + 0.001, clip.id);
     }
   }
 });
@@ -80,8 +89,8 @@ test('every recording has its files and a complete credit in both languages', ()
   const files = [...[...SCENES, ...FILM].flatMap((id) => [`${id}.mp4`, `${id}.webm`, `${id}.webp`]), 'music.mp3', 'score.mp3', 'ground.webp', 'film.webp', 'film-m.webp'];
   assert.deepEqual(readdirSync('public/sample').sort(), files.sort());
   const size = (id: string) => statSync(`public/sample/${id}`).size;
-  for (const type of ['mp4', 'webm']) assert.ok(['talk', 'stars', 'suits', 'lift'].reduce((sum, id) => sum + size(`${id}.${type}`), 0) < 4_000_000, type);
-  for (const type of ['mp4', 'webm']) assert.ok(FILM.reduce((sum, id) => sum + size(`${id}.${type}`), 0) < 9_000_000, type);
+  for (const type of ['mp4', 'webm']) assert.ok(['count', 'crew', 'pad', 'climb'].reduce((sum, id) => sum + size(`${id}.${type}`), 0) < 18_000_000, type);
+  for (const type of ['mp4', 'webm']) assert.ok(FILM.reduce((sum, id) => sum + size(`${id}.${type}`), 0) < 22_000_000, type);
   for (const id of [...SCENES, ...FILM, 'music', 'score']) assert.ok(SOURCES.some((s) => s.files.split(', ').includes(id)), id);
   for (const source of SOURCES) {
     // Either nobody has to be named, or the page names them and links to the terms.
