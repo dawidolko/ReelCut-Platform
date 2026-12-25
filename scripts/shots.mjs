@@ -2,6 +2,8 @@
  * Takes every product picture of the site from the real editor: job pages, menu, phone, share cards, the frames, the trailer and the film of the home page, and the README.
  * Usage: npm run build, serve out/ on BASE, then
  * PLAYWRIGHT=/path/to/playwright-core/index.mjs CHROME=/path/to/chrome BASE=http://localhost:3000 node scripts/shots.mjs [jobs|phone|frames|trailer|loop|home|og|readme] [job]
+ * The share cards of `og` land in the temporary folder reelcut-shots/share. public/og holds them with the band of all projects at the bottom:
+ * standard/share in github.com/dawidolko/dawidolko adds it to each card.
  */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,7 +20,8 @@ const what = process.argv[2];
 const only = process.argv[3];
 const work = join(tmpdir(), 'reelcut-shots');
 const WIDE = [['wide-latin', 'U+0000-00FF'], ['wide-latin-ext', 'U+0100-02BA']].map(([file, range]) => `@font-face{font-family:W;font-weight:700 900;src:url(${BASE}/fonts/${file}.woff2);unicode-range:${range}}`).join('');
-mkdirSync(work, { recursive: true });
+const CARDS = join(work, 'share');
+mkdirSync(CARDS, { recursive: true });
 mkdirSync('public/shots', { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
 const lab = await browser.newPage();
@@ -312,7 +315,7 @@ for (const locale of ['en', 'pl']) {
         head.style.fontSize = '46px';
         if (head.offsetHeight > 70) document.images[0].style.top = '172px';
       });
-      await page.screenshot({ path: `public/og/${id}-${locale}.jpg`, type: 'jpeg', quality: 82 });
+      await page.screenshot({ path: `${CARDS}/${id}-${locale}.jpg`, type: 'jpeg', quality: 92 });
     }
     await page.close();
   }

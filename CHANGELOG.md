@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The pictures of shared links keep the title and the editor and stand above a band with the logo, the name and the address.
+
 ## 2.4.0 - 2026-12-25
 
 ### Added
