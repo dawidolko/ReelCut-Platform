@@ -1,4 +1,9 @@
-/* The compositor: draws one moment of the project. Preview, file, GIF and still all come from here. */
+/* The compositor: draws one moment of the project. Preview, file, GIF and still all come from here.
+   loadFonts: Loads the faces text can be drawn with: a canvas does not wait for them the way a page does.
+   layersAt: Visible clips from the bottom up. During a transition the earlier clip is still there,
+   underneath.
+   cutPerson: The person alone, or the person sharp in front of a blurred room. Returns a canvas valid until
+   the next call. */
 import { drawSticker, drawText, FONTS, layoutText, stickerSize, type Frame } from '@/lib/draw-text';
 import { needsShader } from '@/lib/grade';
 import { clipBox, EASES, sourceAt, valueAt, type Box } from '@/lib/motion';
@@ -11,7 +16,6 @@ export type Picture = { image: HTMLVideoElement | HTMLImageElement | ImageBitmap
 export type Pick = (clip: Clip) => Picture | null;
 
 const FACES = Object.values(FONTS).map(({ family, weight }) => `${weight} 40px ${family.split(',')[0]}`);
-/** Loads the faces text can be drawn with: a canvas does not wait for them the way a page does. */
 export async function loadFonts(): Promise<void> {
   await Promise.all([...FACES, `700 40px ${FONTS.grotesk.family}`].map((face) => document.fonts.load(face, 'Aąż').catch(() => undefined)));
 }
@@ -24,7 +28,6 @@ export function shown(project: Project, track: Track): boolean {
 
 export type Layer = { clip: Clip; before: Clip | null; share: number };
 
-/** Visible clips from the bottom up. During a transition the earlier clip is still there, underneath. */
 export function layersAt(project: Project, time: number): Layer[] {
   const out: Layer[] = [];
   for (const track of project.tracks) {
@@ -50,7 +53,6 @@ export function boxOf(project: Project, clip: Clip, time: number, frame: Frame):
 }
 
 let cut: CanvasRenderingContext2D | null = null;
-/** The person alone, or the person sharp in front of a blurred room. Returns a canvas valid until the next call. */
 function cutPerson(image: CanvasImageSource, width: number, height: number, masks: Masks, matte: Matte, source: number): HTMLCanvasElement {
   cut ??= document.createElement('canvas').getContext('2d')!;
   const { canvas } = cut;
@@ -62,7 +64,6 @@ function cutPerson(image: CanvasImageSource, width: number, height: number, mask
   cut.globalCompositeOperation = 'source-in';
   cut.drawImage(image, 0, 0, w, h);
   if (matte.mode === 'blur') {
-    // Drawn small and large again: a blur that also works where canvas filters are missing.
     const small = 1 / (2 + matte.amount * 26);
     room ??= document.createElement('canvas').getContext('2d')!;
     room.canvas.width = Math.max(2, Math.round(w * small));

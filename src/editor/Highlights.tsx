@@ -1,6 +1,9 @@
 'use client';
 
-/* Short clips out of a long recording: suggestions with their reasons, a preview of each, and export of several at once. */
+/* Short clips out of a long recording: suggestions with their reasons, a preview of each, and export of several at once.
+   `list` changes with every edit of the timeline, `loaded` when the sound arrives.
+   before: The captions are made once, in the frame the clips will have, and each clip is a range of the same
+   project. */
 import { standUp } from '@/lib/layouts';
 import { useMemo, useState } from 'react';
 import { suggestClips, type Energy, type Suggestion } from '@/lib/highlights';
@@ -12,7 +15,6 @@ import { endOf, totalLength } from '@/lib/timeline';
 import { Button, Checkbox, IconButton, Segments, Switch } from '@/ui/ui';
 import { useSession, type Session } from './session';
 
-/** Loudness of the speech along the timeline. */
 function energyOf(session: Session): Energy {
   const { project } = session;
   const values = new Float32Array(Math.ceil(totalLength(project) * 10) + 1);
@@ -47,7 +49,6 @@ export function HighlightPanel() {
     const [least, most] = LENGTHS[length];
     const fillers = new Set([...marks].filter(([, k]) => k !== 'phrase').map(([i]) => i));
     return suggestClips(list, fillers, energyOf(session), total, { least, most, count: 8 });
-    // `list` changes with every edit of the timeline, `loaded` when the sound arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, length, total, loaded]);
   if (!session.talking()) return <><p className="note">{say('highLead')}</p><p className="note">{say('noSoundYet')}</p></>;
@@ -55,7 +56,6 @@ export function HighlightPanel() {
   const chosen = found.filter((s) => !out.includes(key(s)));
   const send = () => {
     session.pause();
-    // The captions are made once, in the frame the clips will have, and each clip is a range of the same project.
     const before = session.project;
     const framed: Project = vertical ? standUp(before) : before;
     const base = captions && list.length && !captionClips(before).length ? session.captioned(framed) : captions ? framed : { ...framed, clips: framed.clips.filter((c) => !c.caption) };

@@ -1,4 +1,6 @@
-/* Writes public/llms.txt and docs/seo.md from the page texts, so neither can drift from the site. Usage: node scripts/seo-files.mjs */
+/* Writes public/llms.txt and docs/seo.md from the page texts, so neither can drift from the site. Usage: node scripts/seo-files.mjs
+   PHRASES: Phrases are grouped by what the person wants, from our own knowledge of the field. No search
+   volumes were measured. */
 import { writeFileSync } from 'node:fs';
 import { JOBS } from '../src/content/jobs.ts';
 import { browsersPath, creditsPath, editorPath, home, JOB_IDS, jobPath, SITE } from '../src/content/routes.ts';
@@ -36,7 +38,6 @@ ${list('pl')}
 - [Code on GitHub, MIT licence](https://github.com/dawidolko/ReelCut-Platform)
 `);
 
-/* Phrases are grouped by what the person wants, from our own knowledge of the field. No search volumes were measured. */
 const PHRASES = {
   home: ['video editor online no upload, free online video editor, edit video in browser', 'montaż filmów online, edytor wideo online, darmowy program do montażu bez instalacji'],
   words: ['edit video by text, edit video by deleting words, transcript video editor', 'montaż filmu przez tekst, edycja wideo przez usuwanie słów, montaż z transkrypcji'],

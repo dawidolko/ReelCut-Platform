@@ -1,4 +1,7 @@
-/* Short clips suggested from a long recording: whole sentences of a wanted length, scored by things that can be heard and named. */
+/* Short clips suggested from a long recording: whole sentences of a wanted length, scored by things that can be heard and named.
+   Energy: Loudness of the film every 0.1 s, on the clock of the timeline.
+   tidyTitle: The words of a sentence as a title: without fillers and words said twice in a row.
+   stretches: Without a transcript, stretches between pauses stand in for sentences. */
 import type { Range } from './silence.ts';
 import type { Spoken } from './transcript.ts';
 
@@ -8,7 +11,6 @@ export type Wanted = { least: number; most: number; count: number };
 
 type Sentence = Range & { text: string; title: string; words: number; fillers: number };
 
-/** Loudness of the film every 0.1 s, on the clock of the timeline. */
 export type Energy = { step: number; values: Float32Array };
 
 const average = (energy: Energy, from: number, to: number) => {
@@ -18,7 +20,6 @@ const average = (energy: Energy, from: number, to: number) => {
   return sum / Math.max(1, b - a);
 };
 
-/** The words of a sentence as a title: without fillers and words said twice in a row. */
 function tidyTitle(words: string[]): string {
   const bare = (word = '') => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   const text = words.filter((word, i) => !bare(word) || bare(word) !== bare(words[i + 1])).join(' ');
@@ -38,7 +39,6 @@ function sentences(words: Spoken[], fillers: Set<number>): Sentence[] {
   return out;
 }
 
-/** Without a transcript, stretches between pauses stand in for sentences. */
 function stretches(energy: Energy, total: number): Sentence[] {
   const peak = energy.values.reduce((max, v) => Math.max(max, v), 0);
   const out: Sentence[] = [];
@@ -94,10 +94,8 @@ export function suggestClips(words: Spoken[], fillers: Set<number>, energy: Ener
       }
       const rise = average(energy, range.from, range.to) / loud;
       if (rise > 1.12) add('energy', Math.min(1, (rise - 1) * 2));
-      // A pause after the last sentence is a natural place to stop.
       const gap = (rows[b + 1]?.from ?? total + 1) - rows[b].to;
       if (gap > 0.6) add('ends', 0.5);
-      // Lengths near the middle of what was asked for are slightly better than the extremes.
       score -= Math.abs(length - (wanted.least + wanted.most) / 2) / (wanted.most - wanted.least + 1) / 2;
       all.push({ ...range, score, reasons, title: rows[a].title || rows[a].text });
     }

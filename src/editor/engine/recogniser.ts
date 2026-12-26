@@ -1,22 +1,23 @@
-/* The way to a model: the editor talks to these two small interfaces and does not care what answers. */
+/* The way to a model: the editor talks to these two small interfaces and does not care what answers.
+   Without: `Omit` that keeps the members of a union apart.
+   mono16k: One stretch of a recording as 16 kHz mono, which is what speech models listen to.
+   transcribe: Writes down a whole recording, stretch by stretch. The time left is measured on this device,
+   never guessed: it is null until the first stretch is done. */
 import { stretchesOf, tidyHeard, type Heard, type Manifest, type Model } from '@/lib/models';
 import { newId, type Locale, type Transcript } from '@/lib/project';
 import type { Sound } from '@/lib/audio';
 import { WINDOW } from '@/lib/silence';
 import type { Answer, Ask } from './model.worker';
 
-/** `Omit` that keeps the members of a union apart. */
 type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 export interface Recogniser {
   device: 'webgpu' | 'wasm';
-  /** Words in one stretch of 16 kHz sound, with times from its beginning. */
   hear(samples: Float32Array, language: Locale): Promise<Heard[]>;
   close(): void;
 }
 export interface PersonFinder {
   device: 'webgpu' | 'wasm';
-  /** Opacity of the person, one byte per pixel. */
   mask(image: ImageData): Promise<Uint8Array>;
   close(): void;
 }
@@ -66,7 +67,6 @@ export async function openModel(manifest: Manifest, model: Model): Promise<Recog
   }
 }
 
-/** One stretch of a recording as 16 kHz mono, which is what speech models listen to. */
 async function mono16k(sound: Sound, from: number, to: number): Promise<Float32Array> {
   const first = Math.floor(from * sound.sampleRate);
   const count = Math.max(1, Math.floor((to - from) * sound.sampleRate));
@@ -80,7 +80,6 @@ async function mono16k(sound: Sound, from: number, to: number): Promise<Float32A
   return (await context.startRendering()).getChannelData(0).slice();
 }
 
-/** Writes down a whole recording, stretch by stretch. The time left is measured on this device, never guessed: it is null until the first stretch is done. */
 export async function transcribe(recogniser: Recogniser, sound: Sound, levels: Float32Array, language: Locale, signal: AbortSignal, onProgress: (share: number, left: number | null) => void): Promise<Transcript> {
   const stop = () => recogniser.close();
   signal.addEventListener('abort', stop, { once: true });

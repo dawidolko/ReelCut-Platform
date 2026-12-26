@@ -1,4 +1,6 @@
-/* The sound graph: the same clips, gains and speeds scheduled on a live context for preview and an offline one for export. */
+/* The sound graph: the same clips, gains and speeds scheduled on a live context for preview and an offline one for export.
+   bufferFor: The clip's own stretch of sound at its own speed. Cached, because keeping the pitch takes work.
+   clip: The tail plays on past the cut while the next piece fades in. */
 import { stretch, type Sound } from '@/lib/audio';
 import { sourceSpan } from '@/lib/motion';
 import type { Clip, Project } from '@/lib/project';
@@ -11,9 +13,7 @@ export const RATE = 48000;
 
 const paced = new Map<string, AudioBuffer>();
 
-/** The clip's own stretch of sound at its own speed. Cached, because keeping the pitch takes work. */
 function bufferFor(whole: Clip, sound: Sound, tail: number): AudioBuffer {
-  // The tail plays on past the cut while the next piece fades in.
   const clip = tail ? { ...whole, length: whole.length + tail } : whole;
   const key = [clip.mediaId, clip.from, clip.length, clip.speed, clip.speedEnd, clip.keepPitch, clip.clean].join();
   const known = paced.get(key);
@@ -43,7 +43,6 @@ function bufferFor(whole: Clip, sound: Sound, tail: number): AudioBuffer {
 
 export type Playing = { stop: () => void; levels: AnalyserNode[] };
 
-/** Schedules everything from `from` on; `at` is the context time that stands for that moment. */
 export function schedule(context: BaseAudioContext, out: AudioNode, project: Project, assets: Assets, from: number, at: number, until = Infinity, extra = 1): () => void {
   const levels = new Map([...assets].flatMap(([id, asset]) => (asset.levels ? [[id, asset.levels] as const] : [])));
   const duck = project.duck > 0 ? duckCurve(speechCurve(project, levels, totalLength(project)), project.duck) : null;
@@ -87,7 +86,6 @@ export function schedule(context: BaseAudioContext, out: AudioNode, project: Pro
   };
 }
 
-/** The finished soundtrack between two moments, as two channels. */
 export async function renderSound(project: Project, assets: Assets, from: number, to: number): Promise<Float32Array[]> {
   const context = new OfflineAudioContext(2, Math.max(1, Math.round((to - from) * RATE)), RATE);
   schedule(context, context.destination, project, assets, from, 0, to);

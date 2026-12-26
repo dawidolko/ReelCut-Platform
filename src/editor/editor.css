@@ -1,5 +1,7 @@
-/* The editing suite. Graphite surfaces and quiet clips: colour belongs to the pictures, red to what is acted on. */
-/* Faces for captions and titles, loaded when a style that uses them is shown. */
+/* The editing suite. Graphite surfaces and quiet clips: colour belongs to the pictures, red to what is acted on.
+   @font-face: Faces for captions and titles, loaded when a style that uses them is shown.
+   .blank-t: The tutorial: a light on the control a step is about, a card beside it, and the invitation on a
+   first visit. */
 @font-face { font-family: 'ReelCut Narrow'; font-weight: 500 900; font-display: swap; src: url('/fonts/caption-narrow.woff2') format('woff2'); }
 @font-face { font-family: 'ReelCut Serif'; font-weight: 700; font-display: swap; src: url('/fonts/caption-serif.woff2') format('woff2'); }
 @font-face { font-family: 'ReelCut Slant'; font-weight: 900; font-display: swap; src: url('/fonts/caption-slant.woff2') format('woff2'); }
@@ -107,7 +109,6 @@ body:has(.suite) .supb, body:has(.suite) .a11yp > .a11yp__toggle { display: none
 @media (max-height: 520px) and (orientation: landscape) { .narrow { grid-template: 'top top' 44px 'view tl' minmax(0, 1fr) 'dock dock' auto / minmax(0, 1fr) minmax(0, 1fr); } .dock button { min-height: 44px; flex-direction: row; } .narrow .top .b { --h: 40px; } }
 .row2.first { grid-template-columns: 1fr auto; }
 
-/* The tutorial: a light on the control a step is about, a card beside it, and the invitation on a first visit. */
 .blank-t { display: flex; align-items: center; gap: 16px; width: min(660px, 100%); margin-top: 18px; padding: 8px 20px 8px 8px; border-radius: 6px; background: var(--action); color: #16181c; font-size: 15px; text-align: left; } .blank-t img { width: 128px; height: 72px; object-fit: cover; border-radius: 3px; } .blank-t span { flex: 1; min-width: 0; line-height: 1.4; } .blank-t b { display: block; font-family: var(--wide); font-size: 19px; font-weight: 900; letter-spacing: -.02em; } .blank-t svg { transition: transform .15s; } .blank-t:hover svg { transform: translateX(3px); }
 .blank-two .blank-s { gap: 10px; padding: 6px 10px 6px 6px; } .blank-two .blank-s img { width: 72px; height: 44px; } .blank-two .blank-s b { min-width: 0; line-height: 1.25; font-size: 13px; } .blank-two .blank-s svg { display: none; }
 .tour { position: fixed; inset: 0; z-index: 70; pointer-events: none; } .tour-light { position: absolute; left: 0; top: 0; border-radius: 8px; box-shadow: 0 0 0 3px var(--action), 0 0 0 200vmax rgba(8, 9, 11, .56); transition: transform .28s cubic-bezier(.2, .7, .2, 1), width .28s, height .28s; }

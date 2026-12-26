@@ -4,7 +4,6 @@ import type { Locale } from '../lib/project.ts';
 type Source = { files: string; picture?: string; terms?: string; title: string; author: string; url: string; origin?: string; licence: string; changes: Record<Locale, string>; shows: Record<Locale, string> };
 
 const COMMONS = 'https://commons.wikimedia.org/wiki/File:';
-/** A page of the image and video library of NASA. */
 const NASA = (id: string) => `https://images.nasa.gov/details/${encodeURIComponent(id)}`;
 const PD = 'Public domain (PD NASA)';
 

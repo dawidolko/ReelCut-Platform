@@ -1,4 +1,9 @@
-/* Editing by text, captions with word times, sound clean-up, suggestions and layouts. */
+/* Editing by text, captions with word times, sound clean-up, suggestions and layouts.
+   The gap that is left is shorter than the one with the word in it, and no word is clipped.
+   Making them again replaces them instead of adding a second set.
+   marked: Accents survive when the lines are made again.
+   tone: A 997 Hz sine at -23 dBFS in both channels is -23 LUFS by definition of the scale.
+   waves: Without words the pauses in the sound are used. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { packProject, unpackProject } from '../src/lib/archive.ts';
@@ -22,7 +27,6 @@ import { breakRows, sticksToNext } from '../src/lib/typography.ts';
 const near = (a: number, b: number, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 const words = (...list: [string, number, number][]): Word[] => list.map(([text, start, end], i) => ({ id: `w${i}`, text, start, end }));
 
-/** A ten second recording with music under it. */
 function talk(list = words(['Dzisiaj', 0.5, 1], ['yyy', 1.2, 1.7], ['jedziemy', 1.8, 2.4], ['w', 2.5, 2.6], ['góry.', 2.7, 3.2], ['Na', 5, 5.2], ['długo.', 5.3, 6])): Project {
   const project = emptyProject('Talk');
   project.media = [{ id: 'm', name: 'talk.mp4', kind: 'video', size: 1, duration: 10, width: 1920, height: 1080 }, { id: 's', name: 'song', kind: 'audio', size: 1, duration: 30, width: 0, height: 0 }];
@@ -44,7 +48,6 @@ test('deleting a word cuts picture and sound, keeps the music and the rest of th
   const after = spokenWords(next);
   assert.deepEqual(after.map((w) => w.text), ['Dzisiaj', 'jedziemy', 'w', 'góry.', 'Na', 'długo.']);
   assert.ok(totalLength(next) < 10 && totalLength(next) > 9.2);
-  // The gap that is left is shorter than the one with the word in it, and no word is clipped.
   assert.ok(after[1].at > after[0].until && after[1].at - after[0].until < 0.3);
   near(after[1].until - after[1].at, 0.6, 0.02);
   assert.equal(next.clips.filter((c) => c.trackId === 'music').length, 1);
@@ -86,7 +89,6 @@ test('captions carry word times, break where people breathe and never leave "w" 
   const lines = captionClips(next);
   assert.ok(lines.every((c) => !sticksToNext(c.text!.text.split(' ').at(-1)!)), lines.map((c) => c.text!.text).join('|'));
   assert.ok(lines.every((c, i) => i === 0 || c.start >= lines[i - 1].start + lines[i - 1].length - 1e-6));
-  // Making them again replaces them instead of adding a second set.
   assert.equal(captionClips(captionsFromWords(next, spokenWords(next), { ...DEFAULT_TEXT, size: 0.1 }, 0.7)).length, lines.length);
   assert.ok(captionRules({ ...DEFAULT_TEXT, words: 'single' }).words < captionRules({ ...DEFAULT_TEXT, size: 0.05 }).words);
 });
@@ -98,7 +100,6 @@ test('a caption loses the word that was cut and keeps the times of the others', 
   assert.equal(line.text!.text, 'Dzisiaj jedziemy w góry.');
   const heard = spokenWords(next);
   line.cues!.forEach((cue, i) => near(line.start + cue.t, heard[i].at, 0.03));
-  // Accents survive when the lines are made again.
   const marked = refreshCaptions({ ...next, clips: next.clips.map((c) => (c.id === line.id ? toggleAccent(c, 1) : c)) });
   assert.equal(captionClips(marked)[0].cues!.find((c) => c.accent)!.text, 'jedziemy');
 });
@@ -127,7 +128,6 @@ test('every caption style is different and can be told from the others', () => {
 });
 
 test('pasted text lands on the loud parts and stays in order', () => {
-  // Two seconds of speech, one of silence, two of speech.
   const levels = Float32Array.from({ length: 250 }, (_, i) => (i < 100 || i >= 150 ? 0.2 : 0.0005));
   const made = alignText('Pierwsze zdanie jest tutaj. Drugie zdanie jest tam.', levels, 'pl');
   assert.equal(made.words.length, 8);
@@ -152,7 +152,6 @@ test('cuts cross over, plain splits run straight on', () => {
 
 test('loudness: a known tone, a target that is met, and peaks under the ceiling', () => {
   const rate = 48000;
-  // A 997 Hz sine at -23 dBFS in both channels is -23 LUFS by definition of the scale.
   const tone = (db: number, seconds = 5) => Float32Array.from({ length: rate * seconds }, (_, i) => 10 ** (db / 20) * Math.sin((2 * Math.PI * 997 * i) / rate));
   near(loudnessOf([tone(-23), tone(-23)], rate)!, -23, 0.1);
   const quiet = [tone(-30), tone(-30)];
@@ -196,10 +195,8 @@ test('clips are suggested from whole sentences, without overlaps, with reasons',
   const best = [...found].sort((a, b) => b.score - a.score)[0];
   assert.ok(best.title.startsWith('Dlaczego') && best.reasons.includes('question') && best.reasons.includes('numbers'));
   found.forEach((f, i) => assert.ok(f.to - f.from >= 12 && f.to - f.from <= 25 && (!i || f.from >= found[i - 1].from)));
-  // Titles leave out fillers and words said twice.
   const messy = { ...talk(words(...'yyy czemu czemu to działa tak dobrze w domu?'.split(' ').map((w, i) => [w, i * 0.5, i * 0.5 + 0.4] as [string, number, number]))) };
   assert.equal(suggestClips(spokenWords(messy), new Set([0]), energy, 6, { least: 3, most: 6, count: 1 })[0]?.title, 'Czemu to działa tak dobrze w domu?');
-  // Without words the pauses in the sound are used.
   const waves = { step: 0.1, values: Float32Array.from({ length: 600 }, (_, i) => (i % 100 < 85 ? 0.2 : 0)) };
   assert.ok(suggestClips([], new Set(), waves, 60, { least: 8, most: 20, count: 5 }).length >= 2);
 });

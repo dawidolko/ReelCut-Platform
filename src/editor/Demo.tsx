@@ -3,6 +3,14 @@
 /*
  * The film of the home page: the engine of the editor with a short project, and three things to do with it. A press on a word
  * cuts it out of the picture and the sound, a press on a cut word brings it back, and the strip below shows what is left.
+ * `onReady` is a new function on every render and is only needed once.
+ * rest: Out of sight it rests, so the page never keeps talking from below; a silent film goes on when it is
+ * seen again.
+ * again: Without sound it starts over at the end. With sound it stops, as a player does.
+ * room: The words follow the voice inside their own box; the page itself never moves.
+ * show: Plays on from just before the change, so the result is seen and heard at once.
+ * Strip: The film as frames, side by side. A cut shows as a thin gap, and the frames that went are no longer
+ * there.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { SiteCopy } from '@/content/site';
@@ -21,7 +29,6 @@ const short = (seconds: number) => timecode(seconds).replace(/\.\d$/, '');
 export function Demo({ locale, t, loud, onReady }: Props) {
   const session = useMemo(() => new Session(locale), [locale]);
   useEffect(() => {
-    // Nothing done here is written among the projects of the visitor.
     session.keeps = false;
     session.player.silent = !loud;
     void session.begin(true, 'wide', true).then(() => {
@@ -29,7 +36,6 @@ export function Demo({ locale, t, loud, onReady }: Props) {
       if (!session.player.playing && (loud || !matchMedia('(prefers-reduced-motion: reduce)').matches)) void session.toggle();
     });
     return () => session.player.destroy();
-    // `onReady` is a new function on every render and is only needed once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
   return <SessionContext value={session}><Film t={t} /></SessionContext>;
@@ -42,7 +48,6 @@ function Film({ t }: { t: Props['t'] }) {
   const { playing, silent } = session.player;
   useEffect(() => {
     session.show(screen.current);
-    // Out of sight it rests, so the page never keeps talking from below; a silent film goes on when it is seen again.
     let rest = false;
     const watch = new IntersectionObserver(([entry]) => {
       const { player } = session;
@@ -50,7 +55,6 @@ function Film({ t }: { t: Props['t'] }) {
       else if (entry.isIntersecting && rest) (rest = false), void session.toggle();
     }, { threshold: 0.2 });
     watch.observe(box.current!);
-    // Without sound it starts over at the end. With sound it stops, as a player does.
     const again = session.watchTime(() => {
       if (session.player.silent && session.player.playing && session.time >= totalLength(session.project) - 0.06) session.seek(0);
     });
@@ -113,7 +117,6 @@ function Words({ t }: { t: Props['t'] }) {
       last?.classList.remove('say');
       node?.classList.add('say');
       last = node;
-      // The words follow the voice inside their own box; the page itself never moves.
       const room = area.current;
       if (!node || !room || room.scrollHeight <= room.clientHeight + 4) return;
       const top = (node as HTMLElement).offsetTop - room.offsetTop;
@@ -123,7 +126,6 @@ function Words({ t }: { t: Props['t'] }) {
     return session.watchTime(mark);
   }, [session, list]);
 
-  /** Plays on from just before the change, so the result is seen and heard at once. */
   const show = (from: number) => {
     session.pause();
     session.seek(Math.max(0, from - 1.4));
@@ -185,7 +187,6 @@ function Words({ t }: { t: Props['t'] }) {
 
 const frameOf = (asset: Asset | undefined, share: number) => asset?.thumbs[Math.min(asset.thumbs.length - 1, Math.max(0, Math.floor(share * asset.thumbs.length)))];
 
-/** The film as frames, side by side. A cut shows as a thin gap, and the frames that went are no longer there. */
 function Strip({ t }: { t: Props['t'] }) {
   const session = useSession();
   const { project, loading } = session;

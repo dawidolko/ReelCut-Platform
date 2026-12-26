@@ -1,6 +1,9 @@
 /*
  * The site: a light field and a black one, parted by the cut of the logo, wide heavy headings, real frames of the film from edge to edge, one coral action.
  * Order: colours of a black field, buttons of the site, frame of the page, first screen, film, sections of the home page, inner pages, end of the page, narrow windows.
+ * .hero: Narrow: the cut stays with the heading, the film goes from edge to edge, and what the page is for
+ * follows it.
+ * .supb: On a phone support lives in the menu and the footer, so only one round button floats.
  */
 .dark {
   --page: #0c0d0f; --page-2: #17191c; --text: #f4f5f7; --muted: #b6bcc6; --line: #2c3036; --line-2: #7b838f; --control: #22252a; --control-2: #31353c; --link: #ff8a80; --focus: #ffffff; --chevron: #b6bcc6; --good: #6fcf80;
@@ -369,7 +372,6 @@ tbody tr:hover { background: var(--page-2); }
 }
 @media (max-width: 900px) { .strip-in li:nth-child(4) { display: none; } }
 @media (max-width: 900px) {
-  /* Narrow: the cut stays with the heading, the film goes from edge to edge, and what the page is for follows it. */
   .hero { padding-bottom: 56px; }
   .hero::before, .hero::after { left: 82%; bottom: auto; height: 440px; }
   .hero::after { width: 10px; }
@@ -385,7 +387,6 @@ tbody tr:hover { background: var(--page-2); }
   .film-n a { color: var(--link); line-height: 40px; }
 }
 @media (max-width: 760px) {
-  /* On a phone support lives in the menu and the footer, so only one round button floats. */
   .supb { display: none !important; }
   .wrap, .feat-clips .feat-in { width: calc(100% - 32px); }
   .strip-in { justify-content: center; height: 36px; width: 100%; }

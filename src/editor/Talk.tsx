@@ -1,6 +1,10 @@
 'use client';
 
-/* Editing by text: the words of the recording beside the picture. Deleting a word cuts the film. */
+/* Editing by text: the words of the recording beside the picture. Deleting a word cuts the film.
+   WordSource: The ways to get words: the model on the device, pasted text, or subtitles made elsewhere.
+   Paragraph: One paragraph. It renders again only when something inside it changes, so an hour of speech
+   stays quick.
+   The word being spoken is marked straight on the page: during playback nothing is rendered again. */
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as Press } from 'react';
 import { parseSubtitles } from '@/lib/captions';
 import { fileSize, timecode, type Locale } from '@/lib/project';
@@ -24,7 +28,6 @@ export function useModel(job: 'speech' | 'person'): [ModelState | null, () => vo
   return [state, read];
 }
 
-/** The ways to get words: the model on the device, pasted text, or subtitles made elsewhere. */
 export function WordSource({ short, onDone }: { short?: boolean; onDone?: () => void }) {
   const session = useSession();
   const { say, locale } = session;
@@ -72,7 +75,6 @@ export function WordSource({ short, onDone }: { short?: boolean; onDone?: () => 
 const NOTHING: number[] = [];
 type ParaProps = { words: Spoken[]; from: number; marks: Map<number, MarkKind>; pauses: Set<number>; picked: [number, number] | null; hits: number[]; hit: number; cuts: Map<number, Cut>; back: string; onBack: (cut: Cut) => void };
 
-/** One paragraph. It renders again only when something inside it changes, so an hour of speech stays quick. */
 const Paragraph = memo(function Paragraph({ words, from, marks, pauses, picked, hits, hit, cuts, back, onBack }: ParaProps) {
   return (
     <p className="talk-p">
@@ -116,7 +118,6 @@ export function TalkPanel() {
       if (i >= 0) at.set(i, cut);
     }
     return at;
-    // The cuts belong to the project as a whole.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, project.clips]);
   const hits = useMemo(() => {
@@ -133,7 +134,6 @@ export function TalkPanel() {
     session.seek(list[hits[next]].at + 0.01);
     show(hits[next]);
   };
-  // The word being spoken is marked straight on the page: during playback nothing is rendered again.
   useEffect(() => {
     let last: Element | null = null;
     const mark = () => {
@@ -170,7 +170,6 @@ export function TalkPanel() {
   };
   const cutRange = () => range && cut(Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i));
   const cutAll = () => {
-    // Pauses first: their times belong to the words as they are now.
     const before = session.project;
     const was = totalLength(before);
     if (!off.includes('pauses')) session.cutPauses();
@@ -190,7 +189,6 @@ export function TalkPanel() {
     const anchor = event.shiftKey && picked ? picked[0] : i;
     setPicked([anchor, i]);
     session.seek(list[i].at + 0.01);
-    // On touch a drag scrolls the text; the selection grows with a second press.
     if (event.pointerType === 'touch') return void (picked && i !== picked[1] && !event.shiftKey && Math.abs(i - picked[1]) < 40 && Math.min(...picked) !== i && setPicked([picked[0], i]));
     const move = (e: PointerEvent) => {
       const to = indexAt(e);

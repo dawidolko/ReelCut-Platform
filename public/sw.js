@@ -3,12 +3,13 @@
  * with the cache as an offline fallback; only content-hashed build assets
  * are served cache-first. Cross-origin requests are never cached. Bump
  * VERSION to drop every old cache on the next activation.
+ * MODELS_CACHE: Filled by the editor when somebody installs a model. It survives updates, because the files
+ * are large.
  */
 const VERSION = 'v4';
 const PREFIX = 'reelcut';
 const STATIC_CACHE = `${PREFIX}-static-${VERSION}`;
 const PAGES_CACHE = `${PREFIX}-pages-${VERSION}`;
-// Filled by the editor when somebody installs a model. It survives updates, because the files are large.
 const MODELS_CACHE = `${PREFIX}-models`;
 const START_URL = '/';
 const HASHED = [/^\/_next\/static\//];

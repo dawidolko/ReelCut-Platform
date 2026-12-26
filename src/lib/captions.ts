@@ -1,4 +1,11 @@
-/* Captions: word timing, SRT and WebVTT in and out, and turning lines into clips on a text track. */
+/* Captions: word timing, SRT and WebVTT in and out, and turning lines into clips on a text track.
+   retext: New text in a caption. Words that stay in place keep their time; when the count changes the time is
+   shared again.
+   CueRules: How much a caption holds at once: words, letters, and the pause that starts a new one.
+   cueClips: Captions cut from words with known times. `model` gives the track, the place and the look.
+   One word left over on its own shares the words with the caption before it.
+   parseSubtitles: Reads both SRT and WebVTT: a block is any group of lines with an arrow in it.
+   linesFromText: Splits a long text into caption lines of a readable length, timed at an even reading speed. */
 import { newClip, newId, type Clip, type Cue, type Project, type TextProps } from './project.ts';
 import { addTrack, endOf } from './timeline.ts';
 import { sticksToNext } from './typography.ts';
@@ -7,7 +14,6 @@ export type Caption = { start: number; end: number; text: string };
 
 export type Word = { text: string; start: number; end: number };
 
-/** Shares the caption's time between its words in proportion to their length. */
 export function wordTimes(caption: Caption): Word[] {
   const words = caption.text.split(/\s+/).filter(Boolean);
   const weights = words.map((word) => word.length + 2);
@@ -21,10 +27,8 @@ export function wordTimes(caption: Caption): Word[] {
   });
 }
 
-/** Cues for a caption that has none yet, from the length of its words. */
 export const cuesFor = (text: string, length: number): Cue[] => wordTimes({ start: 0, end: length, text }).map((w) => ({ id: newId(), text: w.text, t: w.start, d: w.end - w.start }));
 
-/** New text in a caption. Words that stay in place keep their time; when the count changes the time is shared again. */
 export function retext(clip: Clip, text: string): Clip {
   if (!clip.text) return clip;
   const words = text.split(/\s+/).filter(Boolean);
@@ -32,14 +36,12 @@ export function retext(clip: Clip, text: string): Clip {
   return { ...clip, cues, text: { ...clip.text, text } };
 }
 
-/** Turns the accent of one word on or off. */
 export function toggleAccent(clip: Clip, index: number): Clip {
   if (!clip.text) return clip;
   const cues = clip.cues ?? cuesFor(clip.text.text, clip.length);
   return { ...clip, cues: cues.map((cue, i) => (i === index ? { ...cue, accent: !cue.accent } : cue)) };
 }
 
-/** How much a caption holds at once: words, letters, and the pause that starts a new one. */
 export type CueRules = { words: number; chars: number; gap: number };
 export function captionRules(look: TextProps): CueRules {
   if (look.words === 'single') return { words: 4, chars: 24, gap: 0.5 };
@@ -48,7 +50,6 @@ export function captionRules(look: TextProps): CueRules {
   return { words: 14, chars: 76, gap: 0.9 };
 }
 
-/** Captions cut from words with known times. `model` gives the track, the place and the look. */
 export function cueClips(words: { id: string; text: string; at: number; until: number }[], model: Clip, rules: CueRules): Clip[] {
   const groups: (typeof words)[] = [];
   for (const word of words) {
@@ -57,12 +58,10 @@ export function cueClips(words: { id: string; text: string; at: number; until: n
     const size = group?.reduce((sum, w) => sum + w.text.length + 1, 0) ?? 0;
     if (!group || !last || word.at - last.until > rules.gap || /[.!?…]$/.test(last.text) || group.length >= rules.words || size + word.text.length > rules.chars) {
       const next = [word];
-      // "w" or "the" left at the end moves on with the word it belongs to.
       while (group && group.length > 1 && last && word.at - last.until <= rules.gap && sticksToNext(group.at(-1)!.text)) next.unshift(group.pop()!);
       groups.push(next);
     } else group.push(word);
   }
-  // One word left over on its own shares the words with the caption before it.
   groups.forEach((group, i) => {
     const before = groups[i - 1];
     if (group.length !== 1 || !before || before.length < 3 || rules.words < 3 || /[.!?…]$/.test(before.at(-1)!.text) || group[0].at - before.at(-1)!.until > rules.gap) return;
@@ -81,7 +80,6 @@ export function cueClips(words: { id: string; text: string; at: number; until: n
   });
 }
 
-/** Replaces the captions of a project with ones made from its spoken words. */
 export function captionsFromWords(project: Project, words: { id: string; text: string; at: number; until: number }[], look: TextProps, y: number): Project {
   if (!words.length) return project;
   const old = captionClips(project);
@@ -100,7 +98,6 @@ function seconds(stamp: string): number | null {
   return Number(h) * 3600 + Number(m) * 60 + Number(s) + Number(ms.padEnd(3, '0')) / 1000;
 }
 
-/** Reads both SRT and WebVTT: a block is any group of lines with an arrow in it. */
 export function parseSubtitles(source: string): Caption[] {
   return source
     .replace(/^﻿/, '')
@@ -144,12 +141,10 @@ export function toVtt(captions: Caption[]): string {
     .join('\n')}`;
 }
 
-/** Caption clips of a project in time order. */
 export const captionClips = (project: Project) => project.clips.filter((c) => c.caption && c.text).sort((a, b) => a.start - b.start);
 
 export const toCaptions = (project: Project): Caption[] => captionClips(project).map((c) => ({ start: c.start, end: endOf(c), text: c.text!.text }));
 
-/** Puts caption lines on their own text track, all in one style. */
 export function addCaptions(project: Project, lines: Caption[], look: TextProps, y: number): Project {
   if (!lines.length) return project;
   const made = addTrack(project, 'text');
@@ -160,7 +155,6 @@ export function addCaptions(project: Project, lines: Caption[], look: TextProps,
   return { ...made.project, clips: [...made.project.clips, ...clips] };
 }
 
-/** Splits a long text into caption lines of a readable length, timed at an even reading speed. */
 export function linesFromText(text: string, start: number, perLine = 32, perSecond = 15): Caption[] {
   const lines: string[] = [];
   for (const sentence of text.split(/\n+|(?<=[.!?])\s+/)) {

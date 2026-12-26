@@ -1,9 +1,10 @@
-/* Cuts on the beat: the clips of a row get lengths that end on beats of the music. */
+/* Cuts on the beat: the clips of a row get lengths that end on beats of the music.
+   cutToBeats: `beats` are seconds of the timeline. Clips keep their order and their beginning; each ends on
+   the beat nearest to its present end that its footage reaches. */
 import { sourceSpan } from './motion.ts';
 import type { Project } from './project.ts';
 import { isLocked, MIN_LENGTH, onTrack } from './timeline.ts';
 
-/** `beats` are seconds of the timeline. Clips keep their order and their beginning; each ends on the beat nearest to its present end that its footage reaches. */
 export function cutToBeats(project: Project, trackId: string, beats: number[]): Project {
   const row = onTrack(project, trackId);
   if (!row.length || row.some((c) => isLocked(project, c)) || beats.length < 2) return project;

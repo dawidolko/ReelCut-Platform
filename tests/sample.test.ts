@@ -1,4 +1,6 @@
-/* The sample project is a real recording: its words, its marks, its files and its credits have to stay true. */
+/* The sample project is a real recording: its words, its marks, its files and its credits have to stay true.
+   Either nobody has to be named, or the page names them and links to the terms.
+   frame: The frame is never wider than the picture in it. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync } from 'node:fs';
@@ -93,7 +95,6 @@ test('every recording has its files and a complete credit in both languages', ()
   for (const type of ['mp4', 'webm']) assert.ok(FILM.reduce((sum, id) => sum + size(`${id}.${type}`), 0) < 22_000_000, type);
   for (const id of [...SCENES, ...FILM, 'music', 'score']) assert.ok(SOURCES.some((s) => s.files.split(', ').includes(id)), id);
   for (const source of SOURCES) {
-    // Either nobody has to be named, or the page names them and links to the terms.
     if (/^CC BY/.test(source.licence)) assert.match(source.terms ?? '', /^https:\/\/creativecommons\.org\/licenses\/by\//);
     else assert.match(source.licence, /^Public domain/);
     for (const part of [source.shows, source.changes]) assert.ok(part.en && part.pl, source.title);
@@ -118,7 +119,6 @@ test('the trailer is cut on the beat, without holes, inside its shots, and carri
       assert.equal(shot.volume, 0, shot.id);
       assert.ok(shot.from + shot.length <= sampleMedia(shot.mediaId!.slice(7), 'pl').duration + 0.001, shot.id);
       end = shot.start + shot.length;
-      // The frame is never wider than the picture in it.
       const frame = frameSize(project);
       const box = clipBox(shot, 0, frame, project.media.find((m) => m.id === shot.mediaId)!);
       assert.ok(box.x - box.width / 2 <= 1 && box.x + box.width / 2 >= frame.width - 1, `${aspect} ${shot.id}`);

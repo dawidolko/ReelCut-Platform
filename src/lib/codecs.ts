@@ -1,8 +1,10 @@
-/* The codecs a file can be written with, the check whether this browser has them, and the bitrate. */
+/* The codecs a file can be written with, the check whether this browser has them, and the bitrate.
+   bitrateFor: Video bitrate in bits per second: from the quality step, or from the largest file the user
+   wants.
+   CODEC_SHARE: Newer codecs need fewer bits for the same picture. */
 export type VideoFormat = 'h264' | 'hevc' | 'av1' | 'vp9';
 export type VideoCodec = { codec: string; mux: 'avc' | 'hevc' | 'av1' | 'vp9'; label: string };
 
-/** Per format from the most to the least capable profile. */
 export const VIDEO_CODECS: Record<VideoFormat, VideoCodec[]> = {
   h264: ['avc1.640034', 'avc1.640033', 'avc1.42E033', 'avc1.42E01F'].map((codec) => ({ codec, mux: 'avc', label: 'H.264' })),
   hevc: ['hvc1.1.6.L153.B0', 'hvc1.1.6.L123.B0'].map((codec) => ({ codec, mux: 'hevc', label: 'HEVC' })),
@@ -27,18 +29,14 @@ export async function pickCodec<T>(list: readonly T[], supported: (entry: T) => 
 
 export type Quality = 'small' | 'balanced' | 'high';
 
-/** Video bitrate in bits per second: from the quality step, or from the largest file the user wants. */
 export function bitrateFor(width: number, height: number, fps: number, quality: Quality, seconds: number, maxMegabytes = 0, share = 1): number {
   const perPixel = { small: 0.05, balanced: 0.1, high: 0.18 }[quality];
   const wanted = width * height * fps * perPixel * share;
   if (maxMegabytes <= 0 || seconds <= 0) return Math.round(wanted);
-  // 160 kbit/s goes to sound and 5% to the container.
   const budget = (maxMegabytes * 1024 * 1024 * 8 * 0.95) / seconds - 160_000;
   return Math.round(Math.max(80_000, Math.min(wanted, budget)));
 }
 
-/** Newer codecs need fewer bits for the same picture. */
 export const CODEC_SHARE: Record<VideoFormat, number> = { h264: 1, hevc: 0.65, av1: 0.55, vp9: 0.7 };
 
-/** Expected file size in bytes. */
 export const estimate = (videoBitrate: number, seconds: number, audioBitrate = 160_000) => Math.round((((videoBitrate + audioBitrate) * seconds) / 8) * 1.01);

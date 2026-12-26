@@ -1,6 +1,13 @@
 'use client';
 
-/* The timeline: ruler, overview, track headers and clips with trimming, moving, snapping, key marks and transition handles. */
+/* The timeline: ruler, overview, track headers and clips with trimming, moving, snapping, key marks and transition handles.
+   Film: Thumbnails and the waveform of a clip, drawn once per size.
+   `view` stands for the size and the trim, which settle a moment after the last drag event.
+   zoomTo: Zooms while the moment under the pointer, or the playhead, stays where it is.
+   Playback keeps the playhead in view by turning the page.
+   follow: Follows a press until it ends. Reaching an edge of the timeline scrolls it.
+   On touch the first tap selects, so that a swipe can still scroll the timeline.
+   Overview: The whole project in one strip, with the visible part framed. Press or drag to go there. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from 'react';
 import { peaks } from '@/lib/audio';
 import { sourceAt } from '@/lib/motion';
@@ -18,12 +25,10 @@ const ORDER: Record<Track['kind'], number> = { text: 0, overlay: 1, video: 2, vo
 const STEPS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
 const PAD = 16;
 
-/** Top row first: text over overlays over video, sound below. */
 const rows = (tracks: Track[]) => [...tracks].reverse().sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
 
 export const clipName = (session: Session, clip: Clip) => clip.text?.text || session.media(clip)?.name || (clip.sticker ? session.say(`x_${clip.sticker}`) : '');
 
-/** Thumbnails and the waveform of a clip, drawn once per size. */
 function Film({ clip, asset, width, height }: { clip: Clip; asset: Asset | undefined; width: number; height: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState('');
@@ -61,7 +66,6 @@ function Film({ clip, asset, width, height }: { clip: Clip; asset: Asset | undef
         ctx.fillRect(i * 3, middle - h / 2, 2, h);
       });
     }
-    // `view` stands for the size and the trim, which settle a moment after the last drag event.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, asset]);
   return <canvas ref={canvas} aria-hidden="true" />;
@@ -91,7 +95,6 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
     return () => watch.disconnect();
   }, []);
 
-  /** Zooms while the moment under the pointer, or the playhead, stays where it is. */
   const zoomTo = useCallback((next: number, x?: number) => {
     const node = scroller.current!;
     const place = x ?? clamp(session.time * scale - node.scrollLeft + PAD, 0, room);
@@ -113,7 +116,6 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
     node.addEventListener('wheel', wheel, { passive: false });
     return () => node.removeEventListener('wheel', wheel);
   }, [zoomTo, scale, head]);
-  // Playback keeps the playhead in view by turning the page.
   useEffect(() => session.watchTime(() => {
     const node = scroller.current;
     if (!node || !session.player.playing) return;
@@ -123,7 +125,6 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
 
   const timeAt = (clientX: number) => (clientX - scroller.current!.getBoundingClientRect().left - head + scroller.current!.scrollLeft - PAD) / scale;
 
-  /** Follows a press until it ends. Reaching an edge of the timeline scrolls it. */
   const follow = (event: Press, move: (e: PointerEvent) => void, done?: (e: PointerEvent) => void) => {
     const id = event.pointerId;
     const step = (e: PointerEvent) => {
@@ -167,7 +168,6 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
     const add = event.shiftKey || event.metaKey || event.ctrlKey;
     const was = selected.includes(clip.id);
     if (add) return session.select([clip.id], true);
-    // On touch the first tap selects, so that a swipe can still scroll the timeline.
     if (event.pointerType === 'touch' && !was) {
       follow(event, () => undefined, (e) => Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 8 && e.type === 'pointerup' && session.select([clip.id]));
       return;
@@ -370,7 +370,6 @@ function Playhead({ head, scale, onPress, label }: { head: number; scale: number
   );
 }
 
-/** The whole project in one strip, with the visible part framed. Press or drag to go there. */
 function Overview({ scale, view, onMove }: { scale: number; view: { from: number; to: number }; onMove: (from: number) => void }) {
   const session = useSession();
   const total = Math.max(1, totalLength(session.project));

@@ -1,4 +1,7 @@
-/* Turns the project into files: MP4, WebM, GIF, single frames and sound only. */
+/* Turns the project into files: MP4, WebM, GIF, single frames and sound only.
+   Reel: Players of its own, so the preview is never disturbed. They are opened when needed and closed when
+   passed.
+   busy: Without WebCodecs the picture is recorded in real time. Frames that are late are skipped. */
 import { bitrateFor, CODEC_SHARE, type Quality, type VideoFormat } from '@/lib/codecs';
 import { sourceAt } from '@/lib/motion';
 import { frameSize, type Clip, type Project } from '@/lib/project';
@@ -36,7 +39,6 @@ export function videoBitrate(project: Project, order: Extract<Order, { kind: 'mp
   return bitrateFor(width, height, project.format.fps, order.quality, to - from, order.maxMegabytes, CODEC_SHARE[order.codec]);
 }
 
-/** Players of its own, so the preview is never disturbed. They are opened when needed and closed when passed. */
 class Reel {
   private open = new Map<string, HTMLVideoElement>();
   private grader = new Grader();
@@ -119,7 +121,6 @@ export async function runExport(project: Project, assets: Assets, order: Order, 
       });
       return { blob, extension: order.kind, width, height, seconds, codec: `${support.video.label} + ${support.audio.label}` };
     }
-    // Without WebCodecs the picture is recorded in real time. Frames that are late are skipped.
     let busy = false;
     const blob = await record({
       canvas, fps, bitrate, seconds, sound, signal, onProgress,

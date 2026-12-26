@@ -1,18 +1,35 @@
-/* Editing by text: where each spoken word sits on the timeline, what could go, and cuts made by deleting words. */
+/* Editing by text: where each spoken word sits on the timeline, what could go, and cuts made by deleting words.
+   Spoken: A word as it is heard now: `at` and `until` are seconds of the timeline.
+   spokenWords: Every word still in the film, in the order it is heard.
+   rank: A voice track comes first, so sound moved off a video is not listed twice.
+   captionWords: The words captions are made of: everything heard except hesitation sounds, which nobody wants
+   to read.
+   rangesFor: The stretches of time to remove so that the given words, by position, are gone and the rhythm
+   stays natural.
+   to: A long pause after the word is a breath: most of it stays.
+   findMarks: Positions of words that can probably go, by reason. Only `filler` is safe without reading.
+   "tak, tak" with a comma is meant; "że że" is a stumble. Two repeated words count as well.
+   "a place like this" is a comparison; only "it was, like, huge" is a habit, and the commas tell them apart.
+   longPauses: Pauses between words longer than `least`, shortened to `keep` seconds.
+   paragraphs: Paragraphs for reading: a new one after a long pause, a change of speaker, or a sentence end
+   once there is enough text.
+   alignText: Lays a pasted text over the loud parts of a recording. Sentences prefer to end where the speaker
+   pauses, and within a stretch of speech every word gets time by its length. Good enough to cut by, and
+   marked as estimated.
+   A word belongs to one stretch of speech: when most of it falls past the end it starts the next one.
+   refreshCaptions: Lines the captions made from a transcript up with the words again, keeping their style,
+   place and accents. */
 import { captionRules, cueClips, wordTimes, type Caption } from './captions.ts';
 import { clipTimeOf, sourceAt } from './motion.ts';
 import { newId, type Clip, type Locale, type Project, type Transcript, type Word } from './project.ts';
 import { cutRanges, WINDOW, type Range } from './silence.ts';
 import { endOf, onTrack } from './timeline.ts';
 
-/** A word as it is heard now: `at` and `until` are seconds of the timeline. */
 export type Spoken = Word & { clipId: string; mediaId: string; at: number; until: number };
 
-/** Every word still in the film, in the order it is heard. */
 export function spokenWords(project: Project): Spoken[] {
   const out: Spoken[] = [];
   const seen = new Set<string>();
-  // A voice track comes first, so sound moved off a video is not listed twice.
   const rank = (clip: Clip) => (project.tracks.find((t) => t.id === clip.trackId)?.kind === 'voice' ? 0 : 1);
   const clips = project.clips.filter((c) => c.enabled && c.mediaId && project.transcripts[c.mediaId] && c.volume > 0).sort((a, b) => rank(a) - rank(b));
   for (const clip of clips) {
@@ -31,7 +48,6 @@ export function spokenWords(project: Project): Spoken[] {
   return out.sort((a, b) => a.at - b.at);
 }
 
-/** The words captions are made of: everything heard except hesitation sounds, which nobody wants to read. */
 export function captionWords(project: Project): Spoken[] {
   const words = spokenWords(project);
   return words.filter((w) => !SOUND.test(clean(w.text)));
@@ -40,7 +56,6 @@ export function captionWords(project: Project): Spoken[] {
 const LEAD = 0.05;
 const TRAIL = 0.35;
 
-/** The stretches of time to remove so that the given words, by position, are gone and the rhythm stays natural. */
 export function rangesFor(words: Spoken[], picked: Iterable<number>): Range[] {
   const set = [...new Set(picked)].filter((i) => words[i]).sort((a, b) => a - b);
   const runs: [number, number][] = [];
@@ -53,7 +68,6 @@ export function rangesFor(words: Spoken[], picked: Iterable<number>): Range[] {
     const [before, after] = [words[first - 1], words[last + 1]];
     const from = before ? Math.max(before.until + Math.max(0, words[first].at - before.until) / 2, words[first].at - LEAD) : Math.max(0, words[first].at - LEAD);
     const gap = after ? Math.max(0, after.at - words[last].until) : 0.1;
-    // A long pause after the word is a breath: most of it stays.
     const to = words[last].until + (after && gap > 0.6 ? Math.min(TRAIL, gap - 0.25) : Math.max(gap / 2, gap - LEAD));
     return { from: Math.min(from, to), to };
   });
@@ -69,7 +83,6 @@ const PHRASES: Record<Locale, string[]> = {
 };
 
 export type MarkKind = 'filler' | 'phrase' | 'repeat';
-/** Positions of words that can probably go, by reason. Only `filler` is safe without reading. */
 export function findMarks(words: Pick<Spoken, 'text'>[], language: Locale): Map<number, MarkKind> {
   const marks = new Map<number, MarkKind>();
   const plain = words.map((w) => clean(w.text));
@@ -79,21 +92,18 @@ export function findMarks(words: Pick<Spoken, 'text'>[], language: Locale): Map<
       marks.set(i, 'filler');
       continue;
     }
-    // "tak, tak" with a comma is meant; "że że" is a stumble. Two repeated words count as well.
     for (const size of [3, 2, 1]) {
       if (marks.has(i) || i + size * 2 > plain.length) continue;
       const same = plain.slice(i, i + size).every((word, k) => word && word === plain[i + size + k]);
       if (same && !/[,.!?]$/.test(words[i + size - 1].text)) for (let k = 0; k < size; k += 1) marks.set(i + k, 'repeat');
     }
     const phrase = phrases.find((p) => p.every((word, k) => plain[i + k] === word));
-    // "a place like this" is a comparison; only "it was, like, huge" is a habit, and the commas tell them apart.
     if (phrase?.[0] === 'like' && !/,$/.test(words[i].text) && !/,$/.test(words[i - 1]?.text ?? '')) continue;
     if (phrase && !marks.has(i)) phrase.forEach((_, k) => marks.set(i + k, 'phrase'));
   }
   return marks;
 }
 
-/** Pauses between words longer than `least`, shortened to `keep` seconds. */
 export function longPauses(words: Spoken[], least = 0.7, keep = 0.25): Range[] {
   const out: Range[] = [];
   words.forEach((word, i) => {
@@ -104,7 +114,6 @@ export function longPauses(words: Spoken[], least = 0.7, keep = 0.25): Range[] {
 }
 
 export type Cut = { left: string; right: string; at: number; words: Word[] };
-/** Places where words were taken out between two neighbouring pieces of the same recording. */
 export function cutsIn(project: Project): Cut[] {
   return project.tracks.flatMap((track) => {
     const row = onTrack(project, track.id);
@@ -119,7 +128,6 @@ export function cutsIn(project: Project): Cut[] {
   });
 }
 
-/** Brings back what was cut between two pieces and moves everything after it along. */
 export function restoreCut(project: Project, cut: Pick<Cut, 'left' | 'right'>): Project {
   const left = project.clips.find((c) => c.id === cut.left);
   const right = project.clips.find((c) => c.id === cut.right);
@@ -141,7 +149,6 @@ export function restoreCut(project: Project, cut: Pick<Cut, 'left' | 'right'>): 
   return refreshCaptions(next);
 }
 
-/** Changes the spelling of a word everywhere it is shown. No sound is touched. */
 export function correctWord(project: Project, mediaId: string, id: string, text: string): Project {
   const transcript = project.transcripts[mediaId];
   const wanted = text.trim().replace(/\s+/g, ' ');
@@ -157,7 +164,6 @@ export function correctWord(project: Project, mediaId: string, id: string, text:
   };
 }
 
-/** Gives all words from one position to the next change of speaker a number. */
 export function setSpeaker(project: Project, mediaId: string, wordId: string, speaker: number): Project {
   const transcript = project.transcripts[mediaId];
   const first = transcript?.words.findIndex((w) => w.id === wordId) ?? -1;
@@ -174,7 +180,6 @@ export function setSpeaker(project: Project, mediaId: string, wordId: string, sp
   return { ...project, transcripts: { ...project.transcripts, [mediaId]: { ...transcript, words, speakers } } };
 }
 
-/** Paragraphs for reading: a new one after a long pause, a change of speaker, or a sentence end once there is enough text. */
 export function paragraphs(words: Spoken[]): { from: number; to: number; speaker: number; mediaId: string }[] {
   const out: { from: number; to: number; speaker: number; mediaId: string }[] = [];
   words.forEach((word, i) => {
@@ -188,15 +193,10 @@ export function paragraphs(words: Spoken[]): { from: number; to: number; speaker
   return out;
 }
 
-/** Words with times out of subtitles that were made elsewhere. */
 export function transcriptFrom(lines: Caption[], language: Locale): Transcript {
   return { language, speakers: [], timing: 'estimated', words: lines.flatMap((line) => wordTimes(line).map((w) => ({ id: newId(), text: w.text, start: w.start, end: w.end }))) };
 }
 
-/**
- * Lays a pasted text over the loud parts of a recording. Sentences prefer to end where the speaker pauses, and
- * within a stretch of speech every word gets time by its length. Good enough to cut by, and marked as estimated.
- */
 export function alignText(text: string, levels: Float32Array, language: Locale): Transcript {
   const tokens = text.split(/\s+/).filter(Boolean);
   const peak = levels.reduce((max, v) => Math.max(max, v), 0);
@@ -219,7 +219,6 @@ export function alignText(text: string, levels: Float32Array, language: Locale):
   let at = parts[0].from;
   for (const token of tokens) {
     const length = (weight(token) / total) * spoken;
-    // A word belongs to one stretch of speech: when most of it falls past the end it starts the next one.
     if (room < length / 2 && parts[part + 1]) {
       part += 1;
       at = parts[part].from;
@@ -233,7 +232,6 @@ export function alignText(text: string, levels: Float32Array, language: Locale):
   return { language, words, speakers: [], timing: 'estimated' };
 }
 
-/** Lines the captions made from a transcript up with the words again, keeping their style, place and accents. */
 export function refreshCaptions(project: Project): Project {
   const old = project.clips.filter((c) => c.caption && c.cues?.length);
   if (!old.length) return project;

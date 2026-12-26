@@ -1,4 +1,11 @@
-/* Vertical layouts from one wide recording: two people above each other, and a screen with the face under it. */
+/* Vertical layouts from one wide recording: two people above each other, and a screen with the face under it.
+   cropAround: Crop that shows a stretch of `ratio` (width by height) centred on a point of the source, as
+   large as allowed.
+   screenParts: The whole screen on top, and under it the corner with the face, as wide as the frame.
+   applyLayout: Applies a layout to clips of the picture. The second view is a copy on an overlay track,
+   without sound.
+   standUp: Turns the frame upright. Text moves to the middle, since a wide film keeps it at the side, and a
+   figure that stood on the lower edge stands on it again. */
 import { addTrack } from './timeline.ts';
 import { clipBox } from './motion.ts';
 import { frameSize, newId, type Clip, type Project } from './project.ts';
@@ -7,7 +14,6 @@ export type LayoutId = 'fill' | 'two' | 'screen';
 type Part = { crop: Clip['crop']; x: number; y: number };
 const WHOLE = { l: 0, t: 0, r: 0, b: 0 };
 
-/** Crop that shows a stretch of `ratio` (width by height) centred on a point of the source, as large as allowed. */
 export function cropAround(media: { width: number; height: number }, ratio: number, x: number, y: number, size = 1): Clip['crop'] {
   const whole = media.width / Math.max(1, media.height);
   let [w, h] = whole > ratio ? [ratio / whole, 1] : [1, whole / ratio];
@@ -17,14 +23,12 @@ export function cropAround(media: { width: number; height: number }, ratio: numb
   return { l, t, r: 1 - w - l, b: 1 - h - t };
 }
 
-/** The whole screen on top, and under it the corner with the face, as wide as the frame. */
 function screenParts(media: { width: number; height: number }, ratio: number, spots: { a: number; b: number }): [Part, Part] {
   const top = Math.min(0.6, ratio / (media.width / media.height));
   const crop = cropAround(media, ratio / (1 - top), spots.a, spots.b, 0.42);
   return [{ crop: WHOLE, x: 0.5, y: top / 2 }, { crop, x: 0.5, y: top + (1 - top) / 2 }];
 }
 
-/** Applies a layout to clips of the picture. The second view is a copy on an overlay track, without sound. */
 export function applyLayout(project: Project, ids: string[], layout: LayoutId, frame: { width: number; height: number }, spots: { a: number; b: number }): Project {
   const plain = clearLayout(project, ids);
   const clips = plain.clips.filter((c) => ids.includes(c.id) && (c.kind === 'video' || c.kind === 'image'));
@@ -47,7 +51,6 @@ export function applyLayout(project: Project, ids: string[], layout: LayoutId, f
   return next;
 }
 
-/** Back to one picture that fills the frame. */
 export function clearLayout(project: Project, ids: string[]): Project {
   return {
     ...project,
@@ -57,7 +60,6 @@ export function clearLayout(project: Project, ids: string[]): Project {
   };
 }
 
-/** Turns the frame upright. Text moves to the middle, since a wide film keeps it at the side, and a figure that stood on the lower edge stands on it again. */
 export function standUp(project: Project): Project {
   const next: Project = { ...project, format: { ...project.format, aspect: 'vertical' } };
   const [was, now] = [frameSize(project), frameSize(next)];

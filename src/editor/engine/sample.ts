@@ -2,6 +2,13 @@
  * The first sample project: the last forty seconds before and after the launch of Artemis II, with the voice of the launch commentator, and the crew, the rocket and the Moon over it.
  * The film trailer is in trailer.ts and the green screen in green.ts; both share the files listed here. Sources and licences are in src/content/credits.ts.
  * The words are exactly what is said, with the times they are said at.
+ * BEFORE: Projects saved with an earlier sample keep opening: each old scene has a new one in its place.
+ * TALK: The recording was made in English, on both versions of the site. Word ids are fixed, because the page
+ * is made ahead of time.
+ * sceneUrl: Safari and most phones take H.264; browsers built without it get VP9.
+ * PARTS: Seconds at which the recording is cut: before the countdown, and before the engines of the boosters.
+ * One file, a clip for each part.
+ * sampleProject: `short` leaves out the ending and the music, so the home page loads only what it shows.
  */
 import { DEFAULT_TEXT, emptyProject, newClip, type Clip, type Locale, type Media, type Project, type Transcript } from '@/lib/project';
 import { CAPTION_STYLES } from '@/lib/caption-styles';
@@ -9,7 +16,6 @@ import { captionsFromWords } from '@/lib/captions';
 import { captionWords } from '@/lib/transcript';
 
 export const SCENES = ['count', 'crew', 'pad', 'climb', 'moon', 'presenter'] as const;
-/** Shots of the open film Tears of Steel, in the order the trailer uses them. */
 export const FILM = ['engines', 'launch', 'eye', 'lab', 'dome', 'canal', 'arm', 'tower', 'hall'] as const;
 
 const FILES: Record<string, { duration: number; width: number; height: number; name: Record<Locale, string> }> = {
@@ -32,7 +38,6 @@ const FILES: Record<string, { duration: number; width: number; height: number; n
   hall: { duration: 5.4166, width: 1920, height: 800, name: { en: 'They are inside', pl: 'Są w środku' } },
   score: { duration: 26, width: 0, height: 0, name: { en: 'A Mission, orchestra', pl: 'A Mission, orkiestra' } },
 };
-/** Projects saved with an earlier sample keep opening: each old scene has a new one in its place. */
 const BEFORE: Record<string, string> = { sea: 'moon', peaks: 'climb', cup: 'crew', rain: 'pad', boat: 'presenter', voice: 'count', waves: 'music', talk: 'count', stars: 'moon', suits: 'crew', lift: 'pad', mirror: 'climb' };
 const file = (id: string) => (FILES[id] ? id : (BEFORE[id] ?? 'count'));
 
@@ -44,7 +49,6 @@ Ten, 18.98 19.3|nine, 20.02 20.32|eight, 21.02 21.32|seven, 21.92 22.36|RS-25 22
 The 33.14 33.26|crew 33.28 33.5|of 33.5 33.64|Artemis 33.64 33.94|II, 33.94 34.14|now 34.48 34.72|bound 34.78 35.06|for 35.18 35.32|the 35.32 35.46|Moon. 35.46 35.78
 Humanity's 36.16 36.66|next 36.78 37.02|great 37.16 37.34|voyage 37.48 37.84|begins. 37.9 38.28`;
 
-/** The recording was made in English, on both versions of the site. Word ids are fixed, because the page is made ahead of time. */
 export const TALK: Transcript = {
   language: 'en', speakers: [], timing: 'heard',
   words: SAID.split(/[|\n]/).map((line, i) => {
@@ -53,7 +57,6 @@ export const TALK: Transcript = {
   }),
 };
 
-/** Safari and most phones take H.264; browsers built without it get VP9. */
 export function sceneUrl(id: string): string {
   if (!FILES[id].width) return `/sample/${id}.mp3`;
   if (id === 'ground') return '/sample/ground.webp';
@@ -74,12 +77,9 @@ export function sampleMedia(id: string, locale: Locale): Media {
   return { id: `sample-${id}`, sample: id, name: sampleName(id, locale), kind: !width ? 'audio' : duration ? 'video' : 'image', size: 0, duration, width, height };
 }
 
-/** Seconds at which the recording is cut: before the countdown, and before the engines of the boosters. One file, a clip for each part. */
 const PARTS = [0, 15.9, 29.1, 40.3];
-/** The sample opens here, on the first words, and plays from its start. */
 export const OPENS_AT = 0.4;
 
-/** `short` leaves out the ending and the music, so the home page loads only what it shows. */
 export function sampleProject(locale: Locale, aspect: Project['format']['aspect'] = 'wide', short = false): Project {
   const pl = locale === 'pl';
   const tall = aspect === 'vertical';

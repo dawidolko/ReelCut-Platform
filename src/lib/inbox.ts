@@ -1,4 +1,5 @@
-/* A recording chosen on another page waits here for the editor. The same store as the editor's files, opened without any editor code. */
+/* A recording chosen on another page waits here for the editor. The same store as the editor's files, opened without any editor code.
+   takeInbox: Takes the waiting recordings out, once. */
 export type Stores = 'files' | 'project' | 'projects';
 
 export function openStore(): Promise<IDBDatabase> {
@@ -27,7 +28,6 @@ export async function withStore<T>(store: Stores, mode: IDBTransactionMode, work
 const INBOX = 'inbox';
 export const putInbox = (files: File[]) => withStore('files', 'readwrite', (s) => s.put(files, INBOX));
 
-/** Takes the waiting recordings out, once. */
 export async function takeInbox(): Promise<File[]> {
   const files = await withStore<unknown>('files', 'readonly', (s) => s.get(INBOX)).catch(() => null);
   if (!Array.isArray(files) || !files.length) return [];

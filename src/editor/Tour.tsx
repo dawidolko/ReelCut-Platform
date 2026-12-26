@@ -3,6 +3,11 @@
 /*
  * The guided tour: seven things done on the sample film, one after another. A light stands on the control that a step is about,
  * the rest of the editor stays usable (a phone shows the tools of a marked clip in the same bar, so a step about the bar lets the clip go first), and a step is ticked off when it has really been done, not when somebody pressed Next.
+ * A sheet of the phone would cover the light, so there the step only points at the tool that opens it.
+ * The step decides once, when it begins.
+ * Panels open and rows move while a step is on, so the light follows its control.
+ * TourInvite: Offered once, on the first visit with a film already on the timeline. It takes no focus and
+ * covers no control.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { clamp } from '@/lib/project';
@@ -58,16 +63,13 @@ export function Tour({ narrow, onPanel, onClose }: { narrow: boolean; onPanel: (
 
   useEffect(() => {
     setDone(false);
-    // A sheet of the phone would cover the light, so there the step only points at the tool that opens it.
     onPanel(narrow && step.panel !== 'transcript' ? null : (step.panel ?? null));
     step.before?.(session);
     first.current = mark(session);
     card.current?.querySelector<HTMLElement>('h2')?.focus();
-    // The step decides once, when it begins.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, narrow]);
 
-  // Panels open and rows move while a step is on, so the light follows its control.
   useLayoutEffect(() => {
     let id = 0;
     let last = '';
@@ -117,7 +119,6 @@ export function Tour({ narrow, onPanel, onClose }: { narrow: boolean; onPanel: (
   );
 }
 
-/** Offered once, on the first visit with a film already on the timeline. It takes no focus and covers no control. */
 export function TourInvite({ onStart, onLater }: { onStart: () => void; onLater: () => void }) {
   const { say } = useSession();
   return (

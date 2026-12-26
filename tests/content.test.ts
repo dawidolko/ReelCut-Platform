@@ -1,4 +1,5 @@
-/* Guards the copy that search engines see: lengths, uniqueness and matching pages in both languages. */
+/* Guards the copy that search engines see: lengths, uniqueness and matching pages in both languages.
+   Every page is linked from at least one other page besides the menu. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -33,7 +34,6 @@ test('both languages say the same amount, and related pages exist', () => {
     assert.equal(en.table.rows.length, pl.table.rows.length, id);
     assert.ok(en.table.rows.every((row) => row.length === en.table.head.length), id);
     assert.ok(RELATED[id].length >= 3 && !RELATED[id].includes(id), id);
-    // Every page is linked from at least one other page besides the menu.
     assert.ok(Object.values(RELATED).some((list) => list.includes(id)), `${id} is an orphan`);
   }
 });

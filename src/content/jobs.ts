@@ -5,7 +5,6 @@ import { jobsEn } from './jobs.en.ts';
 import { jobsPl } from './jobs.pl.ts';
 
 export type Job = {
-  /** Short name for menus and breadcrumbs. */
   name: string;
   summary: string;
   title: string;

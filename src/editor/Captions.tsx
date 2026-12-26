@@ -1,6 +1,7 @@
 'use client';
 
-/* Captions: made from the words, dressed in ready or saved styles, with an accent on chosen words. */
+/* Captions: made from the words, dressed in ready or saved styles, with an accent on chosen words.
+   known: Lines made from the words are cut again, because a large style holds fewer of them. */
 import { useEffect, useRef, useState } from 'react';
 import { addCaptions, captionClips, linesFromText, parseSubtitles, retext, toCaptions, toggleAccent, toSrt, toVtt } from '@/lib/captions';
 import { CAPTION_STYLE_IDS, CAPTION_STYLES, captionY, SAFE, styleOf, type CaptionLook } from '@/lib/caption-styles';
@@ -59,7 +60,6 @@ export function CaptionPanel() {
 
   const all = (values: Partial<TextProps>, tag = '') => session.edit((p) => mapClips(p, lines.map((c) => c.id), (c) => ({ ...c, text: { ...c.text!, ...values } })), tag);
   const wear = (look: CaptionLook) => {
-    // Lines made from the words are cut again, because a large style holds fewer of them.
     const known = new Set(words.map((w) => w.id));
     if (words.length && lines.every((c) => c.cues?.some((cue) => known.has(cue.id)))) return session.caption({ ...look, text: '' });
     all(look);
@@ -78,7 +78,6 @@ export function CaptionPanel() {
   };
   const save = (kind: 'srt' | 'vtt') => download(new Blob([(kind === 'srt' ? toSrt : toVtt)(toCaptions(project))], { type: 'text/plain' }), `${project.name || 'captions'}.${kind}`);
 
-  /* Places that no app covers: the strictest of the three zones in a vertical frame. */
   const tall = frame.height > frame.width * 1.5;
   const zones = Object.values(SAFE);
   const places = { high: tall ? Math.max(...zones.map((z) => z[0])) + 0.08 : 0.14, middle: 0.5, low: tall ? Math.min(captionY(frame), 1 - Math.max(...zones.map((z) => z[2])) - 0.05) : captionY(frame) };

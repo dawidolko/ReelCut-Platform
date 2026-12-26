@@ -1,4 +1,8 @@
-/* The caption styles: each one is a full look with its own face, finish and way of showing the spoken word. */
+/* The caption styles: each one is a full look with its own face, finish and way of showing the spoken word.
+   styleOf: Which ready style a caption wears, when its colours and size aside it is one of them.
+   SAFE: Shares of the frame that each app covers with its own buttons and text: top, right, bottom, left.
+   captionY: Where captions sit so that no app covers them: a vertical frame needs far more room below than a
+   wide one. */
 import { DEFAULT_TEXT, type TextProps } from './project.ts';
 
 export type CaptionLook = Omit<TextProps, 'text'>;
@@ -32,7 +36,6 @@ export const CAPTION_STYLES = {
 export type CaptionStyleId = keyof typeof CAPTION_STYLES;
 export const CAPTION_STYLE_IDS = Object.keys(CAPTION_STYLES) as CaptionStyleId[];
 
-/** Which ready style a caption wears, when its colours and size aside it is one of them. */
 export function styleOf(props: TextProps): CaptionStyleId | null {
   return CAPTION_STYLE_IDS.find((id) => {
     const s = CAPTION_STYLES[id];
@@ -40,8 +43,6 @@ export function styleOf(props: TextProps): CaptionStyleId | null {
   }) ?? null;
 }
 
-/** Shares of the frame that each app covers with its own buttons and text: top, right, bottom, left. */
 export const SAFE = { tiktok: [0.07, 0.13, 0.2, 0.03], reels: [0.12, 0.08, 0.2, 0.05], shorts: [0.1, 0.12, 0.18, 0.05] } as const;
 
-/** Where captions sit so that no app covers them: a vertical frame needs far more room below than a wide one. */
 export const captionY = (frame: { width: number; height: number }) => (frame.height > frame.width * 1.5 ? 0.7 : frame.height > frame.width ? 0.78 : 0.84);

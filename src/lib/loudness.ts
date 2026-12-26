@@ -1,8 +1,14 @@
-/* Loudness by the broadcast rule (ITU-R BS.1770): measuring in LUFS, the gain to a target, and a limiter that keeps peaks under the ceiling. */
+/* Loudness by the broadcast rule (ITU-R BS.1770): measuring in LUFS, the gain to a target, and a limiter that keeps peaks under the ceiling.
+   loudnessOf: Integrated loudness in LUFS, or null for silence. One channel counts as the same sound in both
+   ears.
+   level: Brings the sound to a loudness. Peaks that would go over the ceiling are turned down smoothly, 5 ms
+   ahead.
+   gain: Silence with a cough in it should not be raised without end.
+   queue: The lowest value in the window ahead, kept in a queue so that the cost does not grow with the
+   window. */
 
 type Biquad = [b0: number, b1: number, b2: number, a1: number, a2: number];
 
-/** The two filters of the K curve, computed for any sample rate. */
 function kFilters(rate: number): [Biquad, Biquad] {
   const shelf = (): Biquad => {
     const [f, gain, q] = [1681.974450955533, 3.999843853973347, 0.7071752369554196];
@@ -21,7 +27,6 @@ function kFilters(rate: number): [Biquad, Biquad] {
   return [shelf(), pass()];
 }
 
-/** Energy of 400 ms blocks, four per overlap, summed over channels. */
 function blocks(channels: Float32Array[], rate: number): number[] {
   const hop = Math.round(rate * 0.1);
   const count = Math.floor((channels[0]?.length ?? 0) / hop);
@@ -49,7 +54,6 @@ function blocks(channels: Float32Array[], rate: number): number[] {
 const toLufs = (energy: number) => -0.691 + 10 * Math.log10(energy);
 const mean = (list: number[]) => list.reduce((sum, v) => sum + v, 0) / list.length;
 
-/** Integrated loudness in LUFS, or null for silence. One channel counts as the same sound in both ears. */
 export function loudnessOf(channels: Float32Array[], rate: number): number | null {
   const all = blocks(channels.length === 1 ? [channels[0], channels[0]] : channels, rate).filter((e) => e > 0 && toLufs(e) > -70);
   if (!all.length) return null;
@@ -58,11 +62,9 @@ export function loudnessOf(channels: Float32Array[], rate: number): number | nul
   return kept.length ? toLufs(mean(kept)) : null;
 }
 
-/** Brings the sound to a loudness. Peaks that would go over the ceiling are turned down smoothly, 5 ms ahead. */
 export function level(channels: Float32Array[], rate: number, target: number, ceiling = -1): { gain: number; before: number | null } {
   const before = loudnessOf(channels, rate);
   if (before === null) return { gain: 1, before };
-  // Silence with a cough in it should not be raised without end.
   const gain = Math.min(10 ** (24 / 20), 10 ** ((target - before) / 20));
   limit(channels, rate, gain, 10 ** (ceiling / 20));
   return { gain, before };
@@ -78,7 +80,6 @@ function limit(channels: Float32Array[], rate: number, gain: number, top: number
     for (const c of channels) peak = Math.max(peak, Math.abs(c[i]));
     need[i] = Math.min(1, top / Math.max(1e-9, peak * gain));
   }
-  // The lowest value in the window ahead, kept in a queue so that the cost does not grow with the window.
   const queue = new Int32Array(length);
   let [head, end] = [0, 0];
   let now = 1;

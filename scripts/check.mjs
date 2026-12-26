@@ -3,6 +3,12 @@
  * Usage: npm run build, serve out/ on BASE, then
  * PLAYWRIGHT=/path/to/playwright-core/index.mjs CHROME=/path/to/chrome BASE=http://localhost:3000 [RECORDING=own.mp4] [OUT=folder] node scripts/check.mjs [390|1440]
  * The models are the stand-ins of tests/fixtures/models, so the check needs no download. ffprobe reads the exported files when it is installed.
+ * 0. The film of the home page: silent start, the real voice on request, a word out of it and back. The
+ * second round has no H.264.
+ * The trailer: heard on request on the home page, and a project of its own in the editor.
+ * The tutorial: offered once on a sample, opened by an address, every step ticked by the real thing.
+ * 1. No model files: the editor says so and takes the words from the user.
+ * 3. Captions: every style, an accent, files.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -41,7 +47,6 @@ async function open(query, { models = false, locale = 'en', fresh = false } = {}
   page.on('console', (message) => message.type() === 'error' && !/eval\(\)/.test(message.text()) && page.errors.push(message.text()));
   await page.goto(`${BASE}/${locale === 'pl' ? 'pl/edytor' : 'editor'}/${query}`);
   await page.waitForSelector('.clock');
-  // The badge of the development server covers the tools of the phone.
   await page.addStyleTag({ content: 'nextjs-portal { display: none }' }).catch(() => undefined);
   await page.waitForTimeout(600);
   return page;
@@ -80,13 +85,11 @@ const exported = async (page) => {
   return files;
 };
 
-/* 0. The film of the home page: silent start, the real voice on request, a word out of it and back. The second round has no H.264. */
 for (const codec of ['mp4', 'webm']) {
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' });
   await context.addInitScript((type) => {
     const can = HTMLMediaElement.prototype.canPlayType;
     if (type === 'webm') HTMLMediaElement.prototype.canPlayType = function (kind) { return /avc1/.test(kind) ? '' : can.call(this, kind); };
-    // Listens in on whatever reaches the speakers.
     const join = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (to, ...rest) {
       if (to instanceof AudioDestinationNode && !(this.context instanceof OfflineAudioContext)) join.call(this, (window.ear = this.context.createAnalyser()));
@@ -140,7 +143,6 @@ for (const codec of ['mp4', 'webm']) {
   await context.close();
 }
 
-/* The trailer: heard on request on the home page, and a project of its own in the editor. */
 {
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' });
   const home = await context.newPage();
@@ -159,7 +161,6 @@ for (const codec of ['mp4', 'webm']) {
   await page.context().close();
 }
 
-/* The tutorial: offered once on a sample, opened by an address, every step ticked by the real thing. */
 {
   const page = await open('?sample=green', { fresh: true });
   await loaded(page);
@@ -198,7 +199,6 @@ for (const codec of ['mp4', 'webm']) {
   await tour.context().close();
 }
 
-/* 1. No model files: the editor says so and takes the words from the user. */
 {
   const page = await open('?tool=transcript');
   await page.locator('input[type=file][multiple]').setInputFiles(recording);
@@ -215,7 +215,6 @@ for (const codec of ['mp4', 'webm']) {
   await page.context().close();
 }
 
-/* 2. The recogniser: load, listen, search, correct, cut, bring back, undo. */
 const page = await open('?tidy=1', { models: true });
 await page.locator('input[type=file][multiple]').setInputFiles(recording);
 await loaded(page);
@@ -252,7 +251,6 @@ const tidy = await length(page);
 check('marked words and pauses go at once', tidy < whole - 0.3, tidy);
 await shot(page, 'words');
 
-/* 3. Captions: every style, an accent, files. */
 await panel(page, 'Captions');
 await page.getByRole('button', { name: 'Make captions from it' }).click();
 await page.waitForTimeout(600);
@@ -269,7 +267,6 @@ await srt.saveAs(join(OUT, `${width}-captions.srt`));
 check('captions are saved as SRT', readFileSync(join(OUT, `${width}-captions.srt`), 'utf8').includes('-->'));
 await shot(page, 'captions');
 
-/* 4. Highlights: several clips to the queue, as vertical files. */
 await panel(page, 'Highlights');
 await page.getByRole('group', { name: 'Length of a clip' }).getByRole('button').first().click();
 await page.waitForTimeout(400);
@@ -286,7 +283,6 @@ if (parts) {
 check('no errors on the way', !page.errors.length, page.errors);
 await page.context().close();
 
-/* 5. The short way: three presses from a recording to a vertical film with captions. */
 {
   const quick = await open('?tidy=1', { models: true });
   const [chooser] = await Promise.all([quick.waitForEvent('filechooser'), quick.getByRole('button', { name: 'Choose a recording' }).click()]);

@@ -1,6 +1,8 @@
 'use client';
 
-/* The first press: a recording chosen or dropped here waits in the browser's own storage, and the editor opens with it. */
+/* The first press: a recording chosen or dropped here waits in the browser's own storage, and the editor opens with it.
+   Without storage the editor still opens and asks for the file there.
+   back: Coming back with the browser's button must not leave the page waiting. */
 import { useEffect, useRef, useState } from 'react';
 import { editorLink } from '@/content/routes';
 import { putInbox } from '@/lib/inbox';
@@ -18,7 +20,6 @@ export function Start({ locale, choose, drop }: { locale: Locale; choose: string
       const files = list.filter(suits);
       if (!files.length) return;
       setBusy(true);
-      // Without storage the editor still opens and asks for the file there.
       await putInbox(files).catch(() => undefined);
       location.href = editorLink(locale, 'tidy=1');
     };
@@ -33,7 +34,6 @@ export function Start({ locale, choose, drop }: { locale: Locale; choose: string
       setOver(false);
       void go([...(event.dataTransfer?.files ?? [])]);
     };
-    // Coming back with the browser's button must not leave the page waiting.
     const back = () => setBusy(false);
     node.addEventListener('change', pick);
     addEventListener('dragover', hover);

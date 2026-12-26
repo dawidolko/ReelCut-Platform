@@ -1,6 +1,8 @@
 'use client';
 
-/* Export: purpose, file type, codec, quality and size, with a queue that keeps working while editing goes on. */
+/* Export: purpose, file type, codec, quality and size, with a queue that keeps working while editing goes on.
+   PRESETS: What each platform asks for. Limits are the ones the platforms publish for uploads.
+   sendAll: Sends whole projects to the queue as MP4, in the most widely played codec this browser can write. */
 import { useEffect, useRef, useState } from 'react';
 import { estimate, type Quality, type VideoFormat } from '@/lib/codecs';
 import { fileSize, frameSize, timecode, type AspectId, type Project, type Resolution } from '@/lib/project';
@@ -14,7 +16,6 @@ import { useSession, type Session } from './session';
 type Kind = 'mp4' | 'webm' | 'gif' | 'png' | 'sound';
 type Job = { id: number; name: string; label: string; state: 'waiting' | 'running' | 'done' | 'failed' | 'stopped'; share: number; result?: Exported; stop: AbortController; run: (job: Job) => Promise<Exported> };
 
-/** What each platform asks for. Limits are the ones the platforms publish for uploads. */
 const PRESETS: Record<string, { label: string; aspect: AspectId; resolution: Resolution; quality: Quality; limit: number } | null> = {
   none: null,
   tiktok: { label: 'TikTok 9:16', aspect: 'vertical', resolution: 1080, quality: 'balanced', limit: 0 },
@@ -184,7 +185,6 @@ export function ExportDialog({ open, onClose, queue, first }: { open: boolean; o
   );
 }
 
-/** Sends whole projects to the queue as MP4, in the most widely played codec this browser can write. */
 export async function sendAll(queue: Queue, session: Session, projects: Project[]) {
   for (const project of projects) {
     const { width, height } = frameSize(project);
@@ -199,7 +199,6 @@ export async function sendAll(queue: Queue, session: Session, projects: Project[
   }
 }
 
-/** The queue, and a render whenever it moves. */
 export function useQueue(): Queue {
   const [, tick] = useState(0);
   const queue = useRef<Queue>(null);

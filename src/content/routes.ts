@@ -1,8 +1,11 @@
-/* Every address on the site, in both languages: the editor and one page per job people search for. */
+/* Every address on the site, in both languages: the editor and one page per job people search for.
+   JOB_ROUTES: `open` is the state the editor starts in when the page sends somebody there.
+   FILM_JOBS: Jobs about the picture are shown and tried on the trailer, jobs about speech and sound on the
+   rocket launch.
+   sampleOf: The sample a guide is tried on: the trailer, the green screen or the rocket launch. */
 import type { Locale } from '../lib/project.ts';
 
 export const SITE = 'https://reelcut.dawidolko.pl';
-/** Date of the last change to the texts, for the sitemap. */
 export const UPDATED = '2026-12-25';
 
 export const JOB_GROUPS = {
@@ -15,7 +18,6 @@ export type GroupId = keyof typeof JOB_GROUPS;
 export type JobId = (typeof JOB_GROUPS)[GroupId][number];
 export const JOB_IDS: JobId[] = Object.values(JOB_GROUPS).flat();
 
-/** `open` is the state the editor starts in when the page sends somebody there. */
 export const JOB_ROUTES: Record<JobId, { open: string; slug: Record<Locale, string> }> = {
   words: { open: 'tool=transcript', slug: { en: 'edit-video-by-text', pl: 'montaz-filmu-przez-tekst' } },
   clips: { open: 'tool=clips', slug: { en: 'make-shorts-from-long-video', pl: 'shorty-z-dlugiego-filmu' } },
@@ -38,9 +40,7 @@ export const JOB_ROUTES: Record<JobId, { open: string; slug: Record<Locale, stri
 
 export const home = (locale: Locale) => (locale === 'pl' ? '/pl/' : '/');
 export const editorPath = (locale: Locale) => (locale === 'pl' ? '/pl/edytor/' : '/editor/');
-/** Jobs about the picture are shown and tried on the trailer, jobs about speech and sound on the rocket launch. */
 export const FILM_JOBS: readonly JobId[] = ['trim', 'merge', 'speed', 'crop', 'rotate', 'compress', 'gif'];
-/** The sample a guide is tried on: the trailer, the green screen or the rocket launch. */
 export const sampleOf = (id: JobId) => (id === 'greenscreen' ? 'green' : FILM_JOBS.includes(id) ? 'film' : '1');
 export const jobPath = (locale: Locale, id: JobId) => `${home(locale)}${JOB_ROUTES[id].slug[locale]}/`;
 export const browsersPath = (locale: Locale) => (locale === 'pl' ? '/pl/przegladarki/' : '/browsers/');

@@ -1,4 +1,5 @@
-/* Cleaned copies of the sound, made once per file and strength and kept next to the original. */
+/* Cleaned copies of the sound, made once per file and strength and kept next to the original.
+   cleanAll: Everything a project asks for that is not ready yet, for example after it was opened again. */
 import type { Project } from '@/lib/project';
 import type { Asset, Assets } from './assets';
 
@@ -26,7 +27,6 @@ export function cleanSound(asset: Asset, strength: Strength, onProgress?: (share
   return job;
 }
 
-/** Everything a project asks for that is not ready yet, for example after it was opened again. */
 export async function cleanAll(project: Project, assets: Assets): Promise<void> {
   for (const clip of project.clips) {
     const asset = clip.mediaId ? assets.get(clip.mediaId) : undefined;

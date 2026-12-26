@@ -1,11 +1,11 @@
-/* Watches a clip and works out where to point the frame: by movement, by a spot the user picked or, where the browser has it, by faces. */
+/* Watches a clip and works out where to point the frame: by movement, by a spot the user picked or, where the browser has it, by faces.
+   at: The spot was picked in the middle somewhere, so the search runs both ways from there. */
 import { followKeys, motionCentre, type Sighting } from '@/lib/follow';
 import { clipBox, sourceAt } from '@/lib/motion';
 import { frameSize, type Clip, type Key, type Media, type Project } from '@/lib/project';
 import { Tracker, type Grey } from '@/lib/track';
 import { drop, openVideo, seekTo } from './assets';
 
-/** A place in the picture, as shares of it, `t` seconds into the clip. */
 export type Spot = { x: number; y: number; t: number };
 
 type Face = { boundingBox: DOMRectReadOnly };
@@ -57,7 +57,6 @@ export async function reframe(project: Project, clip: Clip, media: Media, url: s
   drop(video);
   signal?.throwIfAborted();
   if (spot && seen.length) {
-    // The spot was picked in the middle somewhere, so the search runs both ways from there.
     const at = seen.reduce((best, f, i) => (Math.abs(f.t - spot.t) < Math.abs(seen[best].t - spot.t) ? i : best), 0);
     const follow = (frames: typeof seen) => {
       const tracker = new Tracker(seen[at].grey, spot.x, spot.y);

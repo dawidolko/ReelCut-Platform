@@ -1,6 +1,8 @@
 'use client';
 
-/* Small live pictures for the panels: text styles, stickers, looks and files, all drawn by the real engine. */
+/* Small live pictures for the panels: text styles, stickers, looks and files, all drawn by the real engine.
+   TextPreview: A style as it will look. Captions keep their sizes relative to each other and stop on the
+   second word. */
 import { useEffect, useRef } from 'react';
 import { drawSticker, drawText, layoutText } from '@/lib/draw-text';
 import type { Clip, StickerId, TextProps } from '@/lib/project';
@@ -23,13 +25,11 @@ function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) =
     return () => {
       alive = false;
     };
-    // The key names everything the drawing depends on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, width, height]);
   return <canvas ref={node} width={width * 2} height={height * 2} aria-hidden="true" />;
 }
 
-/** A style as it will look. Captions keep their sizes relative to each other and stop on the second word. */
 export function TextPreview({ props, caption }: { props: TextProps; caption?: boolean }) {
   return useCanvas((ctx, w, h) => {
     const frame = { width: w, height: h };

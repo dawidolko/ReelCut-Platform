@@ -1,8 +1,10 @@
-/* Sound maths on raw samples: speed change that keeps pitch, waveform peaks and beats. */
+/* Sound maths on raw samples: speed change that keeps pitch, waveform peaks and beats.
+   stretch: Time stretch by overlapping 40 ms grains, so faster speech is not higher speech. With `rateEnd`
+   the speed changes evenly from one value to the other.
+   source: Each grain starts where its wave best continues the last one, which avoids a warbling voice. */
 
 export type Sound = { channels: Float32Array[]; sampleRate: number };
 
-/** Loudest absolute value in each of `buckets` slices between two times. */
 export function peaks(samples: Float32Array, sampleRate: number, from: number, to: number, buckets: number): number[] {
   const first = Math.max(0, Math.floor(from * sampleRate));
   const span = Math.max(1, Math.floor((to - from) * sampleRate));
@@ -16,10 +18,6 @@ export function peaks(samples: Float32Array, sampleRate: number, from: number, t
   });
 }
 
-/**
- * Time stretch by overlapping 40 ms grains, so faster speech is not higher speech.
- * With `rateEnd` the speed changes evenly from one value to the other.
- */
 export function stretch(input: Float32Array, rate: number, sampleRate: number, rateEnd = rate): Float32Array {
   if (Math.abs(rate - 1) < 0.001 && Math.abs(rateEnd - 1) < 0.001) return input;
   const grain = Math.max(32, Math.round(sampleRate * 0.04));
@@ -29,7 +27,6 @@ export function stretch(input: Float32Array, rate: number, sampleRate: number, r
   let previous = -hop;
   for (let at = 0; at < out.length; at += hop) {
     const ideal = Math.round(at * rate + ((rateEnd - rate) * at * at) / (2 * out.length));
-    // Each grain starts where its wave best continues the last one, which avoids a warbling voice.
     let source = ideal;
     let best = -Infinity;
     for (let shift = -reach; at > 0 && shift <= reach; shift += 4) {
@@ -42,7 +39,6 @@ export function stretch(input: Float32Array, rate: number, sampleRate: number, r
     }
     previous = source;
     for (let i = 0; i < grain && at + i < out.length; i += 1) {
-      // Triangular windows at half overlap add up to one.
       const window = at === 0 && i < hop ? 1 : i < hop ? i / hop : (grain - i) / hop;
       out[at + i] += (input[source + i] ?? 0) * window;
     }
@@ -50,7 +46,6 @@ export function stretch(input: Float32Array, rate: number, sampleRate: number, r
   return out;
 }
 
-/** Sudden rises in loudness, at least a third of a second apart. */
 export function beats(samples: Float32Array, sampleRate: number): number[] {
   const step = Math.round(sampleRate * 0.01);
   const energy: number[] = [];

@@ -1,4 +1,13 @@
-/* Preview playback: one clock, one video element per clip near the playhead, and the sound graph. */
+/* Preview playback: one clock, one video element per clip near the playhead, and the sound graph.
+   extra: Extra gain of the preview, so it is as loud as the file will be.
+   silent: Plays the picture alone. Without sound the browser needs no permission, so a page may start it by
+   itself.
+   A context waiting for permission would hang here, and the clock with it.
+   restart: Called when the project changes during playback, and to begin.
+   sync: Brings the elements near the playhead to the right frame and lets go of the rest.
+   place: One seek at a time: asking again before the last one ends only makes the picture stall.
+   holding: True for a moment while a frame that should be seen is being fetched: better to keep the last
+   picture than to flash black. */
 import { sourceAt, speedAt } from '@/lib/motion';
 import type { Clip, Project } from '@/lib/project';
 import { endOf, totalLength } from '@/lib/timeline';
@@ -13,9 +22,7 @@ export class Player {
   playing = false;
   rate = 1;
   meter: AnalyserNode | null = null;
-  /** Extra gain of the preview, so it is as loud as the file will be. */
   extra = 1;
-  /** Plays the picture alone. Without sound the browser needs no permission, so a page may start it by itself. */
   silent = false;
   private context: AudioContext | null = null;
   private out: GainNode | null = null;
@@ -46,7 +53,6 @@ export class Player {
       this.meter.fftSize = 1024;
       this.out.connect(this.meter).connect(this.context.destination);
     }
-    // A context waiting for permission would hang here, and the clock with it.
     if (this.context) await Promise.race([this.context.resume(), new Promise((resolve) => setTimeout(resolve, 300))]);
     const time = this.now(project);
     this.began = { clock: this.clock(), time };
@@ -55,14 +61,12 @@ export class Player {
     this.restart(project);
   }
 
-  /** Called when the project changes during playback, and to begin. */
   restart(project: Project): void {
     if (!this.playing) return;
     const time = this.now(project);
     this.stopSound?.();
     const at = this.clock() + 0.03;
     this.began = { clock: at, time };
-    // Shuttling faster or backwards is silent, as on a desk.
     this.stopSound = this.rate === 1 && !this.silent && this.context && this.out ? schedule(this.context, this.out, project, this.assets, time, at, Infinity, this.extra) : null;
   }
 
@@ -97,7 +101,6 @@ export class Player {
     return video;
   }
 
-  /** Brings the elements near the playhead to the right frame and lets go of the rest. */
   sync(project: Project, time: number): void {
     const near = project.clips.filter((c) => c.kind === 'video' && c.enabled && time > c.start - AHEAD && time < endOf(c) + 0.05 + (this.next(project, c)?.transition.length ?? 0));
     for (const [id, video] of this.videos) {
@@ -126,7 +129,6 @@ export class Player {
     }
   }
 
-  /** One seek at a time: asking again before the last one ends only makes the picture stall. */
   private place(video: HTMLVideoElement, want: number) {
     const asked = this.waiting.get(video);
     if (asked !== undefined && performance.now() - asked < 700) return;
@@ -145,7 +147,6 @@ export class Player {
     return video && video.readyState >= 2 && video.videoWidth ? { image: video, width: video.videoWidth, height: video.videoHeight, masks: asset?.masks } : null;
   };
 
-  /** True for a moment while a frame that should be seen is being fetched: better to keep the last picture than to flash black. */
   holding(clips: Clip[]): boolean {
     const patience = this.playing ? 250 : 1500;
     return clips.some((clip) => {

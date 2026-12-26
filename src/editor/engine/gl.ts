@@ -1,8 +1,10 @@
-/* Colour correction and chroma key on the graphics card. Used only for clips that need it. */
+/* Colour correction and chroma key on the graphics card. Used only for clips that need it.
+   VERTEX: The key takes its own colour back out of the edges: near the backdrop to the mean of the other two,
+   so hair is not left with a yellow rim.
+   run: Returns a canvas with the corrected picture, valid until the next call. */
 import { hexRgb, mixGrade, wheelRgb } from '@/lib/grade';
 import type { Clip } from '@/lib/project';
 
-/* The key takes its own colour back out of the edges: near the backdrop to the mean of the other two, so hair is not left with a yellow rim. */
 const VERTEX = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
 const FRAGMENT = `precision highp float;varying vec2 v;uniform sampler2D s;uniform float exposure,contrast,saturation,temperature,tint,fade,vignette,keyOn,range,soft,spill;uniform vec3 shadows,midtones,highlights,key;
 vec2 uv(vec3 c){return vec2(-.169*c.r-.331*c.g+.5*c.b,.5*c.r-.419*c.g-.081*c.b);}
@@ -65,7 +67,6 @@ export class Grader {
     return this.places.get(name)!;
   }
 
-  /** Returns a canvas with the corrected picture, valid until the next call. */
   run(source: Source, width: number, height: number, clip: Pick<Clip, 'grade' | 'look' | 'lookMix' | 'chroma'>): CanvasImageSource {
     const gl = this.gl;
     if (!gl || !this.works) return source;

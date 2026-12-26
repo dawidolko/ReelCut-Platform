@@ -1,4 +1,9 @@
-/* What a loaded file needs at run time: its address, decoded sound, thumbnails and loudness. */
+/* What a loaded file needs at run time: its address, decoded sound, thumbnails and loudness.
+   quiet: Set when the file has sound that is too large to decode here.
+   masks: Where a person is, once that has been worked out.
+   Recordings made by MediaRecorder report no length until the end has been visited.
+   No audio track, or a codec only the player understands.
+   loadAsset: Reads a file into a media entry and its runtime asset. Throws when the browser cannot open it. */
 import { envelope } from '@/lib/silence';
 import { newId, type Media } from '@/lib/project';
 import type { Sound } from '@/lib/audio';
@@ -11,11 +16,8 @@ export type Asset = {
   sound: Sound | null;
   levels: Float32Array | null;
   thumbs: CanvasImageSource[];
-  /** Set when the file has sound that is too large to decode here. */
   quiet: boolean;
-  /** The sound with the noise taken down, by strength. */
   cleaned: Map<1 | 2 | 3, Sound>;
-  /** Where a person is, once that has been worked out. */
   masks: Masks | null;
 };
 
@@ -57,7 +59,6 @@ export async function openVideo(url: string): Promise<HTMLVideoElement> {
   const ready = event(video, 'loadeddata');
   video.src = url;
   await ready;
-  // Recordings made by MediaRecorder report no length until the end has been visited.
   if (!Number.isFinite(video.duration)) {
     const changed = event(video, 'timeupdate');
     video.currentTime = 1e7;
@@ -75,7 +76,6 @@ async function decode(blob: Blob): Promise<Sound | null> {
     const channels = Array.from({ length: Math.min(2, buffer.numberOfChannels) }, (_, i) => buffer.getChannelData(i));
     return { channels, sampleRate: buffer.sampleRate };
   } catch {
-    // No audio track, or a codec only the player understands.
     return null;
   }
 }
@@ -96,10 +96,8 @@ async function thumbnails(url: string, duration: number): Promise<HTMLCanvasElem
   return out;
 }
 
-/** A small picture of the middle of a file, for cards and lists. */
 export const cover = (asset: Asset | undefined) => asset?.thumbs[Math.floor((asset?.thumbs.length ?? 0) / 2)] ?? null;
 
-/** Reads a file into a media entry and its runtime asset. Throws when the browser cannot open it. */
 export async function loadAsset(blob: Blob, name: string, id = newId()): Promise<{ media: Media; asset: Asset }> {
   const url = URL.createObjectURL(blob);
   const base = { id, name, size: blob.size };

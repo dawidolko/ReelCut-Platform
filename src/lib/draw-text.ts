@@ -1,11 +1,15 @@
-/* Text and stickers drawn on a canvas: the same code makes the picture, the exported file and the previews in the panels. */
+/* Text and stickers drawn on a canvas: the same code makes the picture, the exported file and the previews in the panels.
+   FONTS: Family, weight and the leading each face needs.
+   space: A thick outline eats into the gap between words, so it gets a wider one.
+   One word at a time takes the room of the widest one, so the box does not jump about.
+   drawText: Draws around (0, 0). `t` counts from the start of the clip, and so do the times of the cues.
+   current: The spoken word, or the last one spoken: between two words the mark stays where it was. */
 import { clamp, type Cue, type StickerId, type TextFont, type TextProps } from './project.ts';
 import { wordTimes } from './captions.ts';
 import { EASES } from './motion.ts';
 import { breakRows } from './typography.ts';
 
 export const FONT = 'Schibsted, "Helvetica Neue", Arial, sans-serif';
-/** Family, weight and the leading each face needs. */
 export const FONTS: Record<TextFont, { family: string; weight: number; leading: number }> = {
   grotesk: { family: FONT, weight: 900, leading: 1.16 },
   narrow: { family: '"ReelCut Narrow", "Arial Narrow", sans-serif', weight: 900, leading: 1.02 },
@@ -29,13 +33,11 @@ export function layoutText(props: TextProps, frame: Frame): Layout {
   const ctx = ruler();
   const size = px(props, frame);
   ctx.font = face(props, size);
-  // A thick outline eats into the gap between words, so it gets a wider one.
   const space = ctx.measureText(' ').width * (props.style === 'outline' ? 1.7 : props.words === 'none' ? 1 : props.words === 'bar' ? 1.6 : 1.3);
   const lines: Line[] = [];
   for (const row of (props.upper ? props.text.toLocaleUpperCase('pl') : props.text).split('\n')) {
     const words = row.split(/\s+/).filter(Boolean);
     const widths = words.map((word) => ctx.measureText(word).width);
-    // One word at a time takes the room of the widest one, so the box does not jump about.
     if (props.words === 'single') lines.push({ words, width: Math.max(0, ...widths) });
     else for (const r of breakRows(words, widths, space, frame.width * props.wide)) lines.push({ words: words.slice(r.from, r.to), width: r.width });
   }
@@ -52,13 +54,11 @@ function round(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
   ctx.fill();
 }
 
-/** Black or white, whichever reads better on the colour. */
 export function inkOn(hex: string): string {
   const v = Number.parseInt(hex.slice(1), 16);
   return (((v >> 16) & 255) * 0.299 + ((v >> 8) & 255) * 0.587 + (v & 255) * 0.114) > 150 ? '#14161a' : '#ffffff';
 }
 
-/** Draws around (0, 0). `t` counts from the start of the clip, and so do the times of the cues. */
 export function drawText(ctx: CanvasRenderingContext2D, props: TextProps, t: number, length: number, frame: Frame, cues: Cue[] | null = null): void {
   const box = layoutText(props, frame);
   const { size } = box;
@@ -101,10 +101,8 @@ export function drawText(ctx: CanvasRenderingContext2D, props: TextProps, t: num
   const count = box.lines.reduce((sum, line) => sum + line.words.length, 0);
   const own = cues && cues.length === count ? cues : null;
   const times = own ? own.map((c) => ({ start: c.t, end: c.t + c.d })) : props.words === 'none' ? [] : wordTimes({ start: 0, end: Math.max(0.2, length - (props.motionOut === 'none' ? 0 : span)), text: props.text });
-  // The spoken word, or the last one spoken: between two words the mark stays where it was.
   const current = times.reduce((last, time, i) => (t >= time.start - 0.02 ? i : last), -1);
 
-  /** One word at a place, in the finish of the style. */
   const write = (word: string, x: number, y: number, color: string) => {
     ctx.save();
     if (style === 'outline' || style === 'title') {
@@ -220,7 +218,6 @@ export function drawText(ctx: CanvasRenderingContext2D, props: TextProps, t: num
 
 export const STICKERS: StickerId[] = ['arrow', 'ring', 'underline', 'star', 'heart', 'bubble', 'check', 'cross', 'burst', 'progress'];
 
-/** Natural sticker size for a frame. */
 export function stickerSize(id: StickerId, frame: Frame): Frame {
   const side = Math.min(frame.width, frame.height) * 0.24;
   if (id === 'progress') return { width: frame.width * 0.84, height: side * 0.09 };

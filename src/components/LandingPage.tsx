@@ -1,4 +1,7 @@
-/* The home page: the working product first, then what it does, on what, and with which limits. */
+/* The home page: the working product first, then what it does, on what, and with which limits.
+   SIZES: Natural sizes of the pictures of each function, so the page never jumps.
+   TILES: The functions a frame of the film can show, large; every other one is in the index under them.
+   Said: The words of the commentator as they stand before the film has loaded. */
 import { JOBS } from '@/content/jobs';
 import { browsersPath, creditsPath, editorLink, editorPath, home, JOB_GROUPS, JOB_ROUTES, jobPath, sampleOf, SITE, type GroupId, type JobId } from '@/content/routes';
 import { SITE_COPY } from '@/content/site';
@@ -14,13 +17,10 @@ import { JsonLd } from './JsonLd';
 import { Page } from './Page';
 import { Start } from './Start';
 
-/** Natural sizes of the pictures of each function, so the page never jumps. */
 const SIZES: Record<string, [number, number]> = { subtitles: [1280, 720], clips: [540, 960], greenscreen: [1280, 720] };
 
-/** The functions a frame of the film can show, large; every other one is in the index under them. */
 const TILES: [JobId, string][] = [['subtitles', 'frame-count'], ['clips', 'tall-2'], ['words', 'frame-crew'], ['greenscreen', 'green-before'], ['crop', 'frame-dome'], ['trim', 'frame-canal']];
 
-/** The words of the commentator as they stand before the film has loaded. */
 function Said() {
   const marks = findMarks(TALK.words, 'en');
   return TALK.words.map((word, i) => {

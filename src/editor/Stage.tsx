@@ -1,6 +1,8 @@
 'use client';
 
-/* The picture: the live canvas and, on top of it, the frame of the selected clip with its handles and guide lines. */
+/* The picture: the live canvas and, on top of it, the frame of the selected clip with its handles and guide lines.
+   density: The preview is drawn no larger than it is seen, which is what keeps playback smooth.
+   clip: The press is turned into a place in the footage itself, so it means the same after the frame moves. */
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { alignBox, insideBox, setValue, valueAt, type Box } from '@/lib/motion';
 import { SAFE } from '@/lib/caption-styles';
@@ -39,7 +41,6 @@ export function Stage({ onFiles, onTidy, onTour }: { onFiles: () => void; onTidy
   }, [session]);
   useEffect(() => session.draw(), [session, size]);
 
-  // The preview is drawn no larger than it is seen, which is what keeps playback smooth.
   const density = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1);
   const shrink = size.width ? Math.min(1, (size.width * density) / frame.width) : 1;
 
@@ -92,7 +93,6 @@ export function Stage({ onFiles, onTidy, onTour }: { onFiles: () => void; onTidy
     const area = canvas.current!.getBoundingClientRect();
     const [x, y] = [event.clientX - area.left, event.clientY - area.top];
     if (session.aim) {
-      // The press is turned into a place in the footage itself, so it means the same after the frame moves.
       const clip = session.clips.find((c) => c.kind === 'video');
       const { aim } = session;
       session.set({ aim: null });

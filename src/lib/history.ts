@@ -1,4 +1,5 @@
-/* Undo and redo over immutable project snapshots. */
+/* Undo and redo over immutable project snapshots.
+   push: Changes with the same tag in quick succession (a drag, a slider) become one undo step. */
 export type History<T> = { past: T[]; present: T; future: T[]; tag: string; at: number };
 
 const LIMIT = 100;
@@ -8,7 +9,6 @@ export function start<T>(present: T): History<T> {
   return { past: [], present, future: [], tag: '', at: 0 };
 }
 
-/** Changes with the same tag in quick succession (a drag, a slider) become one undo step. */
 export function push<T>(history: History<T>, next: T, tag = '', now = Date.now()): History<T> {
   if (next === history.present) return history;
   const merge = tag !== '' && tag === history.tag && now - history.at < MERGE_MS && history.past.length > 0;

@@ -8,7 +8,6 @@ export type SiteCopy = {
   chrome: Record<'skip' | 'nav' | 'tools' | 'allTools' | 'phone' | 'privacy' | 'faq' | 'open' | 'openShort' | 'menu' | 'close' | 'toLight' | 'toDark' | 'footerLine' | 'product' | 'author' | 'code' | 'rights' | 'home' | 'theme' | 'browsers' | 'language', string> & { facts: string[]; other: { code: Locale; label: string }; support: { label: string; lead: string; install: string; newTab: string; hint: string; gh: string; bc: string } };
   groups: Record<GroupId, string>;
   hero: Record<'h1' | 'lead' | 'cta' | 'choose' | 'drop' | 'alt', string>;
-  /** The film of the hero, which runs on the engine of the editor. */
   live: Record<'title' | 'words' | 'picture' | 'start' | 'hear' | 'hush' | 'play' | 'pause' | 'position' | 'cutAll' | 'reset' | 'back' | 'gone' | 'loading' | 'failed' | 'open' | 'credit' | 'sources', string>;
   trailer: Record<'title' | 'body' | 'alt' | 'open' | 'credit', string>;
   way: { title: string; body: string; steps: [string, string][]; alt: string; pause: string; play: string; learn: string; learnNote: string };

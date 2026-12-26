@@ -1,4 +1,5 @@
-/* The frame every content page shares: skip link, header, main and footer. */
+/* The frame every content page shares: skip link, header, main and footer.
+   menuNames: Only the words the menu shows, so the full page texts stay out of the script. */
 import '@/ui/ui.css';
 import '@/app/site.css';
 import { JOBS } from '@/content/jobs';
@@ -8,7 +9,6 @@ import type { Locale } from '@/lib/project';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 
-/** Only the words the menu shows, so the full page texts stay out of the script. */
 const menuNames = (locale: Locale) => Object.fromEntries(Object.entries(JOBS[locale]).map(([id, job]) => [id, { name: job.name, summary: job.summary }])) as Record<JobId, { name: string; summary: string }>;
 
 export function Page({ locale, altPath, current, children }: { locale: Locale; altPath: string; current?: JobId; children: React.ReactNode }) {

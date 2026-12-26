@@ -1,4 +1,5 @@
-/* MP4 and WebM writing with WebCodecs. The muxers are loaded only when a file is actually made. */
+/* MP4 and WebM writing with WebCodecs. The muxers are loaded only when a file is actually made.
+   supportFor: The codec pair for a format at this size, or null when this browser cannot write it. */
 import { AAC, OPUS, VIDEO_CODECS, pickCodec, type AudioCodec, type VideoCodec, type VideoFormat } from '@/lib/codecs';
 import { RATE } from './sound';
 
@@ -7,7 +8,6 @@ export type Support = { video: VideoCodec; audio: AudioCodec };
 
 const canAudio = async (entry: AudioCodec) => Boolean((await AudioEncoder.isConfigSupported({ codec: entry.codec, sampleRate: RATE, numberOfChannels: 2, bitrate: AUDIO_BITRATE })).supported);
 
-/** The codec pair for a format at this size, or null when this browser cannot write it. */
 export async function supportFor(format: VideoFormat, container: 'mp4' | 'webm', width: number, height: number, fps: number, bitrate = 6_000_000): Promise<Support | null> {
   if (typeof VideoEncoder === 'undefined' || typeof AudioEncoder === 'undefined') return null;
   const video = await pickCodec(VIDEO_CODECS[format], async (entry) => Boolean((await VideoEncoder.isConfigSupported({ codec: entry.codec, width, height, bitrate, framerate: fps })).supported));
@@ -32,7 +32,6 @@ function encodeSound(audio: AudioEncoder, sound: Float32Array[]) {
   }
 }
 
-/** Sound only, as M4A. */
 export async function writeM4a(sound: Float32Array[]): Promise<Blob> {
   const { Muxer, ArrayBufferTarget } = await import('mp4-muxer');
   const target = new ArrayBufferTarget();

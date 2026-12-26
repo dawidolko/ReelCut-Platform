@@ -1,4 +1,16 @@
-/* Edits on the timeline as pure functions: place, move, trim, split, ripple, snap. */
+/* Edits on the timeline as pure functions: place, move, trim, split, ripple, snap.
+   moveClips: Moves clips together by time and by track; they never overlap others on the target track.
+   stepClip: Swaps the order of a clip with its neighbour, closing up: what the arrow buttons on a phone do.
+   tail: The clip from `at` seconds on. Works backwards too, when `at` is negative.
+   shortenText: A title or caption when time is taken out from under it: it gets shorter and loses the words
+   that fell away.
+   trim: Moves one edge of a clip to a time. Stops at its neighbours and at the ends of the source.
+   setSpeed: Changes speed, keeps the same footage and pushes the rest of the track along.
+   removeTime: Takes a stretch of time out of the given tracks and pulls everything after it back.
+   paste: Copies of clips, starting at `time`, on their own tracks or on new ones when there is no room.
+   addClip: Puts a clip on the first track of a kind that has room at that time, adding a track when none has.
+   snap: The shift that brings one of `edges` onto the nearest point within reach, and the point itself.
+   audible: Tracks that can be heard or seen, with solo taken into account separately for sound and picture. */
 import { clamp, newId, newTrack, type Clip, type Media, type Project, type Track } from './project.ts';
 import { sourceAt, sourceSpan, speedAt } from './motion.ts';
 
@@ -12,7 +24,6 @@ export const isLocked = (project: Project, clip: Clip) => Boolean(project.tracks
 export const clipAt = (project: Project, trackId: string, time: number) =>
   project.clips.find((c) => c.trackId === trackId && time >= c.start - EPS && time < endOf(c) - EPS);
 
-/** Which kinds of clip a track accepts. */
 export function accepts(track: Track, clip: Pick<Clip, 'kind'>): boolean {
   if (track.kind === 'text') return clip.kind === 'text' || clip.kind === 'sticker';
   if (track.kind === 'music' || track.kind === 'voice') return clip.kind === 'audio';
@@ -25,7 +36,6 @@ export function mapClips(project: Project, ids: Iterable<string>, change: (clip:
   return { ...project, clips: project.clips.map((clip) => (set.has(clip.id) && !isLocked(project, clip) ? change(clip) : clip)) };
 }
 
-/** The start nearest to `start` where a clip of this length fits between the others. */
 export function freeStart(others: Clip[], start: number, length: number): number {
   const sorted = [...others].sort((a, b) => a.start - b.start);
   let best = Infinity;
@@ -41,7 +51,6 @@ export function freeStart(others: Clip[], start: number, length: number): number
   return best;
 }
 
-/** Moves clips together by time and by track; they never overlap others on the target track. */
 export function moveClips(project: Project, ids: string[], dt: number, target?: string): Project {
   const moving = project.clips.filter((c) => ids.includes(c.id) && !isLocked(project, c));
   if (!moving.length) return project;
@@ -59,7 +68,6 @@ export function moveClips(project: Project, ids: string[], dt: number, target?: 
   return clash ? project : { ...project, clips: project.clips.map((c) => moved.find((m) => m.id === c.id) ?? c) };
 }
 
-/** Swaps the order of a clip with its neighbour, closing up: what the arrow buttons on a phone do. */
 export function stepClip(project: Project, id: string, by: -1 | 1): Project {
   const clip = project.clips.find((c) => c.id === id);
   if (!clip || isLocked(project, clip)) return project;
@@ -78,7 +86,6 @@ export function stepClip(project: Project, id: string, by: -1 | 1): Project {
 const shiftKeys = (clip: Clip, by: number): Clip['keys'] =>
   Object.fromEntries(Object.entries(clip.keys).map(([prop, keys]) => [prop, keys.map((key) => ({ ...key, t: key.t - by }))]));
 
-/** The clip from `at` seconds on. Works backwards too, when `at` is negative. */
 function tail(clip: Clip, at: number): Clip {
   return {
     ...clip, start: clip.start + at, length: clip.length - at, from: Math.max(0, sourceAt(clip, at)),
@@ -86,7 +93,6 @@ function tail(clip: Clip, at: number): Clip {
   };
 }
 
-/** The words of a caption between two of its moments, with the text to match. */
 function cueSpan(clip: Clip, from: number, to: number): Partial<Clip> {
   if (!clip.cues || !clip.text) return {};
   const inside = clip.cues.filter((cue) => cue.t + cue.d / 2 >= from && cue.t + cue.d / 2 < to);
@@ -94,7 +100,6 @@ function cueSpan(clip: Clip, from: number, to: number): Partial<Clip> {
   return { cues: inside.map((cue) => ({ ...cue, t: Math.max(0, cue.t - from) })), text: { ...clip.text, text: inside.map((c) => c.text).join(' ') } };
 }
 
-/** A title or caption when time is taken out from under it: it gets shorter and loses the words that fell away. */
 function shortenText(clip: Clip, from: number, to: number): Clip[] {
   const [a, b] = [Math.max(0, from - clip.start), Math.min(clip.length, to - clip.start)];
   const length = clip.length - (b - a);
@@ -123,7 +128,6 @@ export function split(project: Project, time: number, ids?: string[]): Project {
   return clips.length === project.clips.length ? project : { ...project, clips };
 }
 
-/** Moves one edge of a clip to a time. Stops at its neighbours and at the ends of the source. */
 export function trim(project: Project, id: string, edge: 'start' | 'end', time: number): Project {
   const clip = project.clips.find((c) => c.id === id);
   if (!clip || isLocked(project, clip)) return project;
@@ -144,7 +148,6 @@ export function trim(project: Project, id: string, edge: 'start' | 'end', time: 
   return change({ ...clip, length, speedEnd: length < clip.length ? speedAt(clip, length) : clip.speedEnd });
 }
 
-/** Changes speed, keeps the same footage and pushes the rest of the track along. */
 export function setSpeed(project: Project, id: string, speed: number, speedEnd: number): Project {
   const clip = project.clips.find((c) => c.id === id);
   if (!clip || isLocked(project, clip)) return project;
@@ -163,7 +166,6 @@ export function removeClips(project: Project, ids: string[]): Project {
   return { ...project, clips: project.clips.filter((c) => !ids.includes(c.id) || isLocked(project, c)) };
 }
 
-/** Deletes clips and closes the gaps they leave on their own tracks. */
 export function rippleDelete(project: Project, ids: string[]): Project {
   const gone = project.clips.filter((c) => ids.includes(c.id) && !isLocked(project, c));
   const left = project.clips.filter((c) => !gone.includes(c));
@@ -182,7 +184,6 @@ export function closeGaps(project: Project, trackId: string): Project {
   return { ...project, clips: project.clips.map((c) => (starts.has(c.id) ? { ...c, start: starts.get(c.id)! } : c)) };
 }
 
-/** Takes a stretch of time out of the given tracks and pulls everything after it back. */
 export function removeTime(project: Project, from: number, to: number, trackIds: string[]): Project {
   const inside = (clip: Clip) => trackIds.includes(clip.trackId) && !isLocked(project, clip);
   const gap = to - from;
@@ -203,7 +204,6 @@ export function removeTime(project: Project, from: number, to: number, trackIds:
   return { ...project, clips, markers };
 }
 
-/** Copies of clips, starting at `time`, on their own tracks or on new ones when there is no room. */
 export function paste(project: Project, copied: Clip[], time: number): { project: Project; ids: string[] } {
   const base = Math.min(...copied.map((c) => c.start));
   let next = project;
@@ -230,7 +230,6 @@ export function paste(project: Project, copied: Clip[], time: number): { project
   return { project: next, ids };
 }
 
-/** A new track above the last one of its kind. */
 export function addTrack(project: Project, kind: Track['kind']): { project: Project; id: string } {
   const track = newTrack(kind);
   const last = project.tracks.findLastIndex((t) => t.kind === kind);
@@ -239,7 +238,6 @@ export function addTrack(project: Project, kind: Track['kind']): { project: Proj
   return { project: { ...project, tracks }, id: track.id };
 }
 
-/** Puts a clip on the first track of a kind that has room at that time, adding a track when none has. */
 export function addClip(project: Project, clip: Clip, kind: Track['kind'], append = false): Project {
   const tracks = project.tracks.filter((t) => t.kind === kind && !t.locked);
   if (append && tracks.length) {
@@ -256,7 +254,6 @@ export function snapPoints(project: Project, without: string[], extra: number[] 
   return [0, ...points, ...project.markers.map((m) => m.t), ...extra];
 }
 
-/** The shift that brings one of `edges` onto the nearest point within reach, and the point itself. */
 export function snap(edges: number[], points: number[], reach: number): { by: number; at: number | null } {
   let best = { by: 0, at: null as number | null };
   let distance = reach;
@@ -271,7 +268,6 @@ export function snap(edges: number[], points: number[], reach: number): { by: nu
   return best;
 }
 
-/** Tracks that can be heard or seen, with solo taken into account separately for sound and picture. */
 export function audible(project: Project, track: Track): boolean {
   const solo = project.tracks.some((t) => t.solo);
   return !track.muted && (!solo || track.solo);

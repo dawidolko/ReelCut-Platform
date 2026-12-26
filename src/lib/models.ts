@@ -1,15 +1,20 @@
-/* The description of the optional model files served next to the site. Without it every feature that needs them says so and the rest works. */
+/* The description of the optional model files served next to the site. Without it every feature that needs them says so and the rest works.
+   readManifest: Null for anything that is not a complete description, so a half copied folder never looks
+   installed.
+   filesOf: Everything one job needs, as addresses under /models/.
+   stretchesOf: Stretches of at most `most` seconds, cut in the quietest place near the end, so no word is
+   split between two of them.
+   tidyHeard: Tidies what a recogniser returns: no empty words, no times running backwards, no endless last
+   word, no loops of invented text. */
 
 export type ModelJob = 'speech' | 'person';
 export type ModelFile = { path: string; bytes: number };
 export type Model = {
   id: string;
   job: ModelJob;
-  /** Folder under /models/, as the runtime expects it. */
   folder: string;
   name: string;
   licence: string;
-  /** Number formats of the weights for the graphics card and for the processor. */
   dtype?: { webgpu: string; wasm: string };
   files: ModelFile[];
 };
@@ -18,7 +23,6 @@ export type Manifest = { version: 1; runtime: { entry: string; files: ModelFile[
 const inside = (path: unknown): path is string => typeof path === 'string' && path.length > 0 && !/^\/|\.\.|:/.test(path);
 const isFile = (f: unknown): f is ModelFile => Boolean(f) && inside((f as ModelFile).path) && Number.isFinite((f as ModelFile).bytes) && (f as ModelFile).bytes >= 0;
 
-/** Null for anything that is not a complete description, so a half copied folder never looks installed. */
 export function readManifest(value: unknown): Manifest | null {
   const m = value as Manifest | null;
   if (!m || m.version !== 1 || !m.runtime || !inside(m.runtime.entry) || !Array.isArray(m.runtime.files) || !m.runtime.files.every(isFile) || !Array.isArray(m.models)) return null;
@@ -29,14 +33,12 @@ export function readManifest(value: unknown): Manifest | null {
 
 export const modelFor = (manifest: Manifest | null, job: ModelJob): Model | null => manifest?.models.find((m) => m.job === job) ?? null;
 
-/** Everything one job needs, as addresses under /models/. */
 export const filesOf = (manifest: Manifest, model: Model): ModelFile[] => [...manifest.runtime.files, ...model.files.map((f) => ({ ...f, path: `${model.folder}/${f.path}` }))];
 
 export const sizeOf = (files: ModelFile[]) => files.reduce((sum, f) => sum + f.bytes, 0);
 
 export type Heard = { text: string; start: number; end: number };
 
-/** Stretches of at most `most` seconds, cut in the quietest place near the end, so no word is split between two of them. */
 export function stretchesOf(levels: Float32Array, step: number, most = 28): { from: number; to: number }[] {
   const total = levels.length * step;
   const out: { from: number; to: number }[] = [];
@@ -59,7 +61,6 @@ export function stretchesOf(levels: Float32Array, step: number, most = 28): { fr
   return out;
 }
 
-/** Tidies what a recogniser returns: no empty words, no times running backwards, no endless last word, no loops of invented text. */
 export function tidyHeard(words: Heard[], from: number, to: number): Heard[] {
   const out: Heard[] = [];
   let run = 0;

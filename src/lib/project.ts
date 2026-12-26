@@ -1,4 +1,19 @@
-/* The editing project as plain data: tracks, clips on a free timeline, markers and the output format. Sources are never modified. */
+/* The editing project as plain data: tracks, clips on a free timeline, markers and the output format. Sources are never modified.
+   sample: Set for the bundled sample files, which are fetched again instead of being stored.
+   Key: `t` is seconds from the start of the clip; `ease` shapes the way to the next key.
+   WordMotion: How the words of a line behave as they are spoken. `single` shows one word at a time, `bar`
+   moves a plate behind the spoken word, `fill` pours the second colour through it.
+   Cue: One spoken word of a caption: when it starts and how long it lasts, from the start of the clip.
+   Word: A word of a recording, in seconds of the recording itself, so cuts on the timeline never change it.
+   Matte: Cutting a person out of the background. The masks are worked out on the device and kept outside the
+   project.
+   from: Where the clip begins in its source, in source seconds.
+   gate: Noise gate threshold in dBFS, or null when off.
+   cues: Word times of a caption. Null means the time is shared by the length of the words.
+   layout: `main` for a clip shown in a split layout, and its id on the copy that shows the other part.
+   tracks: Fixed ids: the page made ahead of time and the live one must agree.
+   complete: Fills in whatever a project saved by an earlier version does not have yet.
+   outputSize: Output pixels, always even: the resolution names the shorter side. */
 
 export type Locale = 'en' | 'pl';
 
@@ -10,7 +25,6 @@ export type Media = {
   duration: number;
   width: number;
   height: number;
-  /** Set for the bundled sample files, which are fetched again instead of being stored. */
   sample?: string;
 };
 
@@ -19,7 +33,6 @@ export type Track = { id: string; kind: TrackKind; muted: boolean; solo: boolean
 
 export type Ease = 'linear' | 'in' | 'out' | 'inOut' | 'hold';
 export type Prop = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume';
-/** `t` is seconds from the start of the clip; `ease` shapes the way to the next key. */
 export type Key = { t: number; v: number; ease: Ease };
 
 export type Wheel = { x: number; y: number; level: number };
@@ -41,13 +54,11 @@ export type TransitionKind = 'cut' | 'dissolve' | 'dip' | 'slide' | 'zoom' | 'wi
 
 export type TextStyle = 'plain' | 'title' | 'outline' | 'box' | 'lower' | 'shadow' | 'marker' | 'neon' | 'soft' | 'clean';
 export type TextMotion = 'none' | 'fade' | 'rise' | 'pop' | 'slide' | 'blur';
-/** How the words of a line behave as they are spoken. `single` shows one word at a time, `bar` moves a plate behind the spoken word, `fill` pours the second colour through it. */
 export type WordMotion = 'none' | 'appear' | 'highlight' | 'type' | 'single' | 'bar' | 'fill' | 'pop' | 'underline' | 'dim';
 export type TextFont = 'grotesk' | 'narrow' | 'serif' | 'slant' | 'mono';
 export type TextProps = {
   text: string;
   style: TextStyle;
-  /** Letter height as a share of the shorter side of the frame. */
   size: number;
   color: string;
   accent: string;
@@ -57,25 +68,19 @@ export type TextProps = {
   motionOut: TextMotion;
   words: WordMotion;
   font: TextFont;
-  /** The widest a line may get, as a share of the frame. */
   wide: number;
 };
 
-/** One spoken word of a caption: when it starts and how long it lasts, from the start of the clip. */
 export type Cue = { id: string; text: string; t: number; d: number; accent?: boolean };
 
-/** A word of a recording, in seconds of the recording itself, so cuts on the timeline never change it. */
 export type Word = { id: string; text: string; start: number; end: number; speaker?: number };
 export type Transcript = {
   language: Locale;
   words: Word[];
-  /** Names given by hand, by number. */
   speakers: string[];
-  /** `heard` times come from speech recognition, `estimated` ones from the loudness of the sound. */
   timing: 'heard' | 'estimated';
 };
 
-/** Cutting a person out of the background. The masks are worked out on the device and kept outside the project. */
 export type Matte = { mode: 'remove' | 'blur'; amount: number };
 
 export type StickerId = 'arrow' | 'ring' | 'underline' | 'star' | 'heart' | 'bubble' | 'check' | 'cross' | 'burst' | 'progress';
@@ -88,7 +93,6 @@ export type Clip = {
   mediaId: string | null;
   start: number;
   length: number;
-  /** Where the clip begins in its source, in source seconds. */
   from: number;
   speed: number;
   speedEnd: number;
@@ -106,9 +110,7 @@ export type Clip = {
   keys: Partial<Record<Prop, Key[]>>;
   fadeIn: number;
   fadeOut: number;
-  /** Noise gate threshold in dBFS, or null when off. */
   gate: number | null;
-  /** Noise reduction: 0 is off, then light, medium and strong. */
   clean: 0 | 1 | 2 | 3;
   matte: Matte | null;
   grade: Grade;
@@ -119,9 +121,7 @@ export type Clip = {
   text: TextProps | null;
   sticker: StickerId | null;
   caption: boolean;
-  /** Word times of a caption. Null means the time is shared by the length of the words. */
   cues: Cue[] | null;
-  /** `main` for a clip shown in a split layout, and its id on the copy that shows the other part. */
   layout: string | null;
 };
 
@@ -137,19 +137,14 @@ export type Project = {
   id: string;
   name: string;
   media: Media[];
-  /** Bottom of the picture first. */
   tracks: Track[];
   clips: Clip[];
   markers: Marker[];
   format: Format;
-  /** Export range, or null for everything. */
   range: { from: number; to: number } | null;
-  /** How far music drops under speech, in dB. 0 turns ducking off. */
   duck: number;
   master: number;
-  /** Loudness the finished sound is brought to, in LUFS, or null to leave it alone. */
   loudness: number | null;
-  /** What is said in each file, by media id. */
   transcripts: Record<string, Transcript>;
 };
 
@@ -178,7 +173,6 @@ export function emptyProject(name = ''): Project {
     id: newId(),
     name,
     media: [],
-    // Fixed ids: the page made ahead of time and the live one must agree.
     tracks: (['video', 'overlay', 'text', 'voice', 'music'] as const).map((kind) => ({ ...newTrack(kind), id: kind })),
     clips: [],
     markers: [],
@@ -200,7 +194,6 @@ export function newClip(trackId: string, kind: ClipKind, values: Partial<Clip> =
   };
 }
 
-/** Fills in whatever a project saved by an earlier version does not have yet. */
 export function complete(saved: Project): Project {
   return {
     ...emptyProject(), ...saved,
@@ -210,13 +203,11 @@ export function complete(saved: Project): Project {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/** m:ss.d, for lengths in running text. */
 export function timecode(seconds: number): string {
   const tenths = Math.round((Number.isFinite(seconds) && seconds > 0 ? seconds : 0) * 10);
   return `${Math.floor(tenths / 600)}:${pad(Math.floor(tenths / 10) % 60)}.${tenths % 10}`;
 }
 
-/** mm:ss:ff, the clock of the editor. */
 export function frameCode(seconds: number, fps: number): string {
   const frames = Math.round(Math.max(0, seconds) * fps);
   const whole = Math.floor(frames / fps);
@@ -233,7 +224,6 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Output pixels, always even: the resolution names the shorter side. */
 export function outputSize(format: Format, sourceWidth: number, sourceHeight: number): { width: number; height: number } {
   const ratio = ASPECTS[format.aspect] ?? (sourceWidth > 0 && sourceHeight > 0 ? sourceWidth / sourceHeight : 16 / 9);
   const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);

@@ -1,20 +1,18 @@
-/* Line breaking that a typesetter would accept: short words stay with the next one and lines come out even. */
+/* Line breaking that a typesetter would accept: short words stay with the next one and lines come out even.
+   STICKY: One-letter words, and in Polish the common two-letter prepositions, never end a line.
+   breakRows: Rows of words, given their widths. The number of rows is the smallest that fits; among those
+   breaks the ones with the most even rows win, and a break after a sticky word costs more than an uneven row.
+   rows: First how many rows a plain fill needs, then the best way to use that many. */
 
-/** One-letter words, and in Polish the common two-letter prepositions, never end a line. */
 const STICKY = /^[„"'(]*(?:[aiouwzAIOUWZ]|do|na|od|po|za|we|ze|ku|Do|Na|Od|Po|Za|We|Ze|Ku|The|the|an|An)$/;
 export const sticksToNext = (word: string) => STICKY.test(word);
 
 export type Row = { from: number; to: number; width: number };
 
-/**
- * Rows of words, given their widths. The number of rows is the smallest that fits; among those breaks the
- * ones with the most even rows win, and a break after a sticky word costs more than an uneven row.
- */
 export function breakRows(words: string[], widths: number[], space: number, limit: number): Row[] {
   const n = words.length;
   if (!n) return [{ from: 0, to: 0, width: 0 }];
   const measure = (from: number, to: number) => widths.slice(from, to).reduce((sum, w) => sum + w, 0) + space * (to - from - 1);
-  // First how many rows a plain fill needs, then the best way to use that many.
   let rows = 1;
   let line = 0;
   for (const width of widths) {

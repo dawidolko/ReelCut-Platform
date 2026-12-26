@@ -1,4 +1,5 @@
-/* Masks of a person: worked out a few times a second at a small size, kept on the device, and drawn over the full picture. */
+/* Masks of a person: worked out a few times a second at a small size, kept on the device, and drawn over the full picture.
+   maskAt: The mask at a moment of the source as a small picture with alpha, valid until the next call. */
 import type { PersonFinder } from './recogniser';
 import { drop, openVideo, seekTo } from './assets';
 
@@ -42,7 +43,6 @@ export async function unpackMasks(blob: Blob): Promise<Masks> {
 }
 
 let canvas: HTMLCanvasElement | null = null;
-/** The mask at a moment of the source as a small picture with alpha, valid until the next call. */
 export function maskAt(masks: Masks, source: number): HTMLCanvasElement {
   canvas ??= document.createElement('canvas');
   if (canvas.width !== masks.width || canvas.height !== masks.height) [canvas.width, canvas.height] = [masks.width, masks.height];

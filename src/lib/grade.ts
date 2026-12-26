@@ -1,9 +1,11 @@
-/* Picture correction: ready-made looks, mixing a look with the user's own values, and the numbers the shader needs. */
+/* Picture correction: ready-made looks, mixing a look with the user's own values, and the numbers the shader needs.
+   LOOKS: x and y of a wheel point at a hue: right is orange-red, up is green-yellow, left is teal, down is
+   blue.
+   wheelRgb: A wheel point as red, green and blue offsets that add up to zero, plus the level. */
 import { NEUTRAL, type Clip, type Grade, type Wheel } from './project.ts';
 
 type Partially = Partial<Omit<Grade, 'shadows' | 'midtones' | 'highlights'>> & { shadows?: Partial<Wheel>; midtones?: Partial<Wheel>; highlights?: Partial<Wheel> };
 
-/** x and y of a wheel point at a hue: right is orange-red, up is green-yellow, left is teal, down is blue. */
 export const LOOKS: Record<string, Partially> = {
   none: {},
   clean: { exposure: 0.08, contrast: 0.12, saturation: 0.1 },
@@ -33,7 +35,6 @@ export function mixGrade(own: Grade, look: string, amount: number): Grade {
   return out;
 }
 
-/** A wheel point as red, green and blue offsets that add up to zero, plus the level. */
 export function wheelRgb(wheel: Wheel): [number, number, number] {
   const angle = Math.atan2(wheel.y, wheel.x);
   const reach = Math.min(1, Math.hypot(wheel.x, wheel.y));

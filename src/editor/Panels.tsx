@@ -1,6 +1,7 @@
 'use client';
 
-/* The left side: material, text, captions, stickers, sound, transitions, looks, formats, recording and silence. */
+/* The left side: material, text, captions, stickers, sound, transitions, looks, formats, recording and silence.
+   add: A sticker keeps its colour in the field the picture clips use for their key colour. */
 import { useEffect, useRef, useState } from 'react';
 import { beats } from '@/lib/audio';
 import { cutToBeats } from '@/lib/beatcut';
@@ -119,7 +120,6 @@ function StickerPanel() {
   const session = useSession();
   const [color, setColor] = useState('#ff5a4f');
   const { say } = session;
-  // A sticker keeps its colour in the field the picture clips use for their key colour.
   const add = (id: StickerId) => session.add(newClip('', 'sticker', { start: id === 'progress' ? 0 : session.time, length: id === 'progress' ? Math.max(3, ...session.project.clips.map(endOf)) : 3, y: id === 'progress' ? 0.95 : 0.4, sticker: id, chroma: { color, range: 0, soft: 0, spill: 0 } }), 'overlay');
   return (
     <>
@@ -151,7 +151,6 @@ function SoundPanel({ onFiles }: { onFiles: () => void }) {
   );
 }
 
-/** Levelling to the loudness video sites play at, with the present reading. */
 function Loudness() {
   const session = useSession();
   const { project, say, heard } = session;
@@ -165,7 +164,6 @@ function Loudness() {
   );
 }
 
-/** Pictures that change on the beat of the music track. */
 function BeatCuts() {
   const session = useSession();
   const { project, say } = session;
@@ -188,7 +186,6 @@ function BeatCuts() {
   );
 }
 
-/** Peak level of what is playing. */
 export function Meter() {
   const session = useSession();
   const bar = useRef<HTMLElement>(null);

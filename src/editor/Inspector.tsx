@@ -137,7 +137,6 @@ function Frame({ clip }: { clip: Clip }) {
   );
 }
 
-/** Two parts of one recording above each other, for a vertical frame. */
 function Layouts({ clip }: { clip: Clip }) {
   const session = useSession();
   const { project, say } = session;
@@ -155,7 +154,6 @@ function Layouts({ clip }: { clip: Clip }) {
       put(which, next, `layout-${side}`);
     }} />
   );
-  // The second picture belongs to the first one and is changed there.
   if (clip.layout && clip.layout !== 'main') return null;
   return (
     <div className="group">
@@ -168,7 +166,6 @@ function Layouts({ clip }: { clip: Clip }) {
   );
 }
 
-/** Background of a person: blurred or gone, where the model is there. */
 function Person({ clip }: { clip: Clip }) {
   const session = useSession();
   const { say } = session;
@@ -275,7 +272,6 @@ function Sound({ clip }: { clip: Clip }) {
   const change = (values: Partial<Clip>, tag: string) => session.editClips((c) => ({ ...c, ...values }), tag);
   const sound = session.assets.get(clip.mediaId!)?.sound;
   if (!sound) return <p className="note">{say('noSound')}</p>;
-  /* Markers on the beats, which clips then snap to. */
   const markBeats = () => {
     const found = beats(sound.channels[0], sound.sampleRate).map((t) => clip.start + (t - clip.from) / clip.speed).filter((t) => t >= clip.start && t < clip.start + clip.length);
     if (!found.length) return session.notify({ text: say('noBeats') });

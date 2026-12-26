@@ -1,6 +1,14 @@
 'use client';
 
-/* The editing suite: top bar, tools, picture, inspector and timeline, with its own layout on a phone. */
+/* The editing suite: top bar, tools, picture, inspector and timeline, with its own layout on a phone.
+   TOOLS: Where a `?tool=` address leads. The older names keep working.
+   Reloading the page must not open the dialog again.
+   Choosing a spot happens on the picture, so the sheet in front of it goes away.
+   React listens on the document too, so a key that a control has used arrives here as well, marked as
+   handled.
+   iPhones have no full screen for pages, so the preview covers the window instead.
+   The first height comes from the style sheet, so it is measured once the timeline stands.
+   PhoneBar: The bottom bar of the phone: tools, or what can be done with the selected clip. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '@/ui/ui.css';
 import './editor.css';
@@ -24,7 +32,6 @@ import { Tidy } from './Tidy';
 import { Timeline } from './Timeline';
 import { Tour, TourInvite, tourSeen } from './Tour';
 
-/** Where a `?tool=` address leads. The older names keep working. */
 const TOOLS: Record<string, PanelId | 'export' | 'speed'> = { media: 'media', cut: 'media', silence: 'silence', crop: 'templates', captions: 'captions', music: 'sound', sound: 'sound', adjust: 'looks', looks: 'looks', text: 'text', stickers: 'stickers', transitions: 'transitions', record: 'record', templates: 'templates', export: 'export', speed: 'speed', transcript: 'transcript', words: 'transcript', clips: 'clips', highlights: 'clips', noise: 'sound' };
 
 function useNarrow() {
@@ -48,7 +55,6 @@ export function Editor({ locale }: { locale: Locale }) {
     else if (matchMedia('(max-width: 859px), (max-height: 520px)').matches) session.panel = null;
     const aspect = wanted.get('format');
     void (async () => {
-      // A recording dropped on another page starts a project of its own.
       const waiting = wanted.has('tidy') ? await takeInbox() : [];
       const sample = wanted.get('sample');
       await session.begin(sample === 'film' || sample === 'green' ? sample : sample !== null || wanted.has('tour'), aspect === 'vertical' || aspect === 'square' || aspect === 'portrait' ? aspect : undefined);
@@ -56,7 +62,6 @@ export function Editor({ locale }: { locale: Locale }) {
         await session.open(emptyProject(waiting[0].name.replace(/\.[^.]+$/, '')));
         await session.addFiles(waiting);
       }
-      // Reloading the page must not open the dialog again.
       if (wanted.has('tidy')) history.replaceState(null, '', location.pathname);
     })();
     return () => session.player.destroy();
@@ -100,7 +105,6 @@ function Suite() {
     if (wanted.has('tour')) setTour('on');
     else if (wanted.has('sample') && !tourSeen()) setTour('ask');
   }, []);
-  // Choosing a spot happens on the picture, so the sheet in front of it goes away.
   useEffect(() => {
     if (session.aim) setEdit(false);
   }, [session.aim]);
@@ -151,9 +155,7 @@ function Suite() {
     session.set({ panel: id });
   };
 
-  /* Keyboard: the usual keys of an editing suite. */
   const onKey = useCallback((event: KeyboardEvent) => {
-    // React listens on the document too, so a key that a control has used arrives here as well, marked as handled.
     if (event.defaultPrevented || typing(event.target) || document.querySelector('dialog[open]')) return;
     const command = event.ctrlKey || event.metaKey;
     const key = event.key.toLowerCase();
@@ -221,7 +223,6 @@ function Suite() {
   const full = async () => {
     const node = view.current!;
     if (document.fullscreenElement) return document.exitFullscreen();
-    // iPhones have no full screen for pages, so the preview covers the window instead.
     if (node.requestFullscreen) await node.requestFullscreen().catch(() => setBig(true));
     else setBig((v) => !v);
   };
@@ -327,10 +328,8 @@ function Suite() {
   );
 }
 
-/** The edge between the picture and the timeline: drag it, or use the arrow keys. */
 function Resizer({ label, onSize }: { label: string; onSize: (height: number) => void }) {
   const [height, setHeight] = useState(190);
-  // The first height comes from the style sheet, so it is measured once the timeline stands.
   useEffect(() => setHeight(Math.round(document.querySelector('.tl')?.getBoundingClientRect().height ?? 190)), []);
   const put = (next: number) => {
     const clamped = Math.round(Math.max(190, Math.min(innerHeight * 0.7, next)));
@@ -378,7 +377,6 @@ function Transport({ narrow, onFull }: { narrow: boolean; onFull: () => void }) 
   );
 }
 
-/** The bottom bar of the phone: tools, or what can be done with the selected clip. */
 function PhoneBar({ onPanel, onEdit, onTidy }: { onPanel: (id: PanelId) => void; onEdit: () => void; onTidy: () => void }) {
   const session = useSession();
   const { say, clips } = session;

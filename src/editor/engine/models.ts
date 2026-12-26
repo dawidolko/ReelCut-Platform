@@ -1,7 +1,11 @@
-/* Optional model files: whether this site has them, putting them into the browser's storage once, and taking them out again. */
+/* Optional model files: whether this site has them, putting them into the browser's storage once, and taking them out again.
+   CACHE: The service worker answers from the same store, so the files work without a connection.
+   modelState: `absent`: this copy of the site has no such model. `offered`: it can be loaded. `ready`: it is
+   on this device.
+   installModel: Loads what is missing. Files that arrived stay when the loading is stopped, so the next try
+   goes on from there. */
 import { filesOf, modelFor, readManifest, sizeOf, type Manifest, type Model, type ModelJob } from '@/lib/models';
 
-/** The service worker answers from the same store, so the files work without a connection. */
 const CACHE = 'reelcut-models';
 const ROOT = '/models/';
 
@@ -14,7 +18,6 @@ export type ModelState =
 
 const store = () => (typeof caches === 'undefined' ? Promise.reject(new Error('no-cache')) : caches.open(CACHE));
 
-/** `absent`: this copy of the site has no such model. `offered`: it can be loaded. `ready`: it is on this device. */
 export async function modelState(job: ModelJob): Promise<ModelState> {
   const manifest = await readModels();
   const model = modelFor(manifest, job);
@@ -25,7 +28,6 @@ export async function modelState(job: ModelJob): Promise<ModelState> {
   return { state: there.every(Boolean) ? 'ready' : 'offered', manifest, model, bytes: sizeOf(files) };
 }
 
-/** Loads what is missing. Files that arrived stay when the loading is stopped, so the next try goes on from there. */
 export async function installModel(manifest: Manifest, model: Model, signal: AbortSignal, onProgress: (share: number) => void): Promise<void> {
   const cache = await store();
   const files = filesOf(manifest, model);

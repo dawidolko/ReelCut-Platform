@@ -1,4 +1,8 @@
-/* A project as one file: a short header, the project as JSON and then every source file, byte for byte. */
+/* A project as one file: a short header, the project as JSON and then every source file, byte for byte.
+   transcriptsOf: The transcripts that are whole, under the new ids of their files. Anything odd is left out
+   rather than refused.
+   unpackProject: Opens a project file. Everything in it gets a new id, so it can never overwrite what is
+   already stored. */
 import { ASPECTS, complete, newId, type Clip, type Cue, type Media, type Project, type Track, type Transcript, type Word } from './project.ts';
 
 const MAGIC = 'REELCUT3';
@@ -27,7 +31,6 @@ function sound(project: Project | undefined): project is Project {
   );
 }
 
-/** The transcripts that are whole, under the new ids of their files. Anything odd is left out rather than refused. */
 function transcriptsOf(project: Project, ids: Map<string, string>): Project['transcripts'] {
   return Object.fromEntries(Object.entries(project.transcripts ?? {}).flatMap(([id, t]: [string, Transcript]) => {
     const good = ids.has(id) && t && (t.language === 'pl' || t.language === 'en') && all<Word>(t.words, (w) => text(w.id) && text(w.text) && number(w.start) && number(w.end) && w.end >= w.start);
@@ -35,7 +38,6 @@ function transcriptsOf(project: Project, ids: Map<string, string>): Project['tra
   }));
 }
 
-/** Opens a project file. Everything in it gets a new id, so it can never overwrite what is already stored. */
 export async function unpackProject(file: Blob): Promise<{ project: Project; files: Map<string, Blob> }> {
   const start = await file.slice(0, 12).arrayBuffer();
   if (start.byteLength < 12 || new TextDecoder().decode(start.slice(0, 8)) !== MAGIC) throw new Error('not-a-project');

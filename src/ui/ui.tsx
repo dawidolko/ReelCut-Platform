@@ -1,6 +1,12 @@
 'use client';
 
-/* The controls of ReelCut. Popups use the browser's top layer, so nothing clips them, not even a dialog. */
+/* The controls of ReelCut. Popups use the browser's top layer, so nothing clips them, not even a dialog.
+   place: Places a popup next to its anchor, inside the window, above it when there is no room below.
+   Select: A drop-down list with its own popup. With `search` it is a combobox that filters as you type.
+   Slider: A slider with a field for the exact number. Double-click on the track puts the default back.
+   zero: The filled part starts at the usual value when the scale has both signs, so an untouched slider shows
+   no fill.
+   Segments: One of a few: as a tab list when it switches panels, as pressed buttons when it sets a value. */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { clamp } from '@/lib/project';
 import { Icon, type IconName } from './Icon';
@@ -17,7 +23,6 @@ export function Button({ look = 'plain', size = 36, icon, busy, danger, wide, cl
   );
 }
 
-/** Places a popup next to its anchor, inside the window, above it when there is no room below. */
 function place(pop: HTMLElement, anchor: DOMRect, align: 'start' | 'end' | 'center', width?: number) {
   if (width) pop.style.minWidth = `${width}px`;
   const { offsetWidth: w, offsetHeight: h } = pop;
@@ -62,7 +67,6 @@ export function IconButton({ icon, label, keys, size = 32, look = 'quiet', class
   );
 }
 
-/** Opens and closes a popup: outside press, Escape and scrolling behind it close it. */
 export function usePopup(anchor: RefObject<HTMLElement | null>, align: 'start' | 'end' | 'center' = 'start', match = false) {
   const [open, setOpen] = useState(false);
   const pop = useRef<HTMLDivElement>(null);
@@ -89,7 +93,6 @@ export function usePopup(anchor: RefObject<HTMLElement | null>, align: 'start' |
 
 export type Choice<T> = { value: T; label: string; note?: string; disabled?: boolean };
 
-/** A drop-down list with its own popup. With `search` it is a combobox that filters as you type. */
 export function Select<T extends string | number>({ label, hideLabel, value, options, onChange, size = 36, search, disabled }: { label: string; hideLabel?: boolean; value: T; options: Choice<T>[]; onChange: (value: T) => void; size?: 32 | 36; search?: string; disabled?: boolean }) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -170,7 +173,6 @@ export function Select<T extends string | number>({ label, hideLabel, value, opt
 
 export type MenuItem = { label: string; icon?: IconName; keys?: string; onPick?: () => void; href?: string; lang?: string; disabled?: boolean; external?: boolean } | 'line';
 
-/** A button that opens a menu, with arrow keys inside it. */
 export function Menu({ label, items, align = 'start', trigger, className = '' }: { label: string; items: MenuItem[]; align?: 'start' | 'end'; trigger: ReactNode; className?: string }) {
   const button = useRef<HTMLButtonElement>(null);
   const { open, setOpen, pop } = usePopup(button, align);
@@ -248,7 +250,6 @@ export function Checkbox({ label, on, disabled, onChange }: { label: string; on:
   );
 }
 
-/** A slider with a field for the exact number. Double-click on the track puts the default back. */
 export function Slider({ label, value, min, max, step = 0.01, unit = '', scale = 1, digits = 0, reset, extra, disabled, onChange }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; scale?: number; digits?: number; reset?: number; extra?: ReactNode; disabled?: boolean; onChange: (value: number) => void }) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
@@ -259,7 +260,6 @@ export function Slider({ label, value, min, max, step = 0.01, unit = '', scale =
     setDraft(null);
   };
   const share = (v: number) => clamp(((v - min) / (max - min)) * 100, 0, 100);
-  // The filled part starts at the usual value when the scale has both signs, so an untouched slider shows no fill.
   const zero = min < 0 && max > 0 ? share(reset ?? 0) : 0;
   const here = share(value);
   return (
@@ -289,7 +289,6 @@ export function Swatches({ label, value, colors, custom, onChange }: { label: st
   );
 }
 
-/** One of a few: as a tab list when it switches panels, as pressed buttons when it sets a value. */
 export function Segments<T extends string | number>({ label, value, options, onChange, tabs }: { label: string; value: T; options: { value: T; label: string; icon?: IconName; disabled?: boolean }[]; onChange: (value: T) => void; tabs?: string }) {
   return (
     <div className="tabs" role={tabs ? 'tablist' : 'group'} aria-label={label} onKeyDown={(event) => {

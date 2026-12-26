@@ -1,9 +1,9 @@
-/* Noise reduction by spectrum: the quiet moments show what the room sounds like, and that much is taken off everywhere. */
+/* Noise reduction by spectrum: the quiet moments show what the room sounds like, and that much is taken off everywhere.
+   smooth: Neighbours in pitch and time are averaged, otherwise single bins blink and sound like water. */
 
 const SIZE = 1024;
 const HOP = 256;
 
-/** In-place complex FFT of a power-of-two size. */
 export function fft(re: Float32Array, im: Float32Array, inverse = false): void {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i += 1) {
@@ -33,7 +33,6 @@ export function fft(re: Float32Array, im: Float32Array, inverse = false): void {
   }
 }
 
-/** How much to take off and how quiet the leftover noise may become, by strength. */
 const STRENGTH = { 1: { over: 1.4, floor: 0.4 }, 2: { over: 2.2, floor: 0.18 }, 3: { over: 3.2, floor: 0.07 } } as const;
 
 export function denoise(input: Float32Array, strength: 1 | 2 | 3, onProgress?: (share: number) => void): Float32Array {
@@ -49,7 +48,6 @@ export function denoise(input: Float32Array, strength: 1 | 2 | 3, onProgress?: (
     im.fill(0);
     fft(re, im);
   };
-  // What the room sounds like: the average spectrum of the quietest tenth of the recording.
   const step = Math.max(1, Math.floor(frames / 1500));
   const sampled: { frame: number; energy: number }[] = [];
   for (let frame = 3; frame < frames - 3; frame += step) {
@@ -76,7 +74,6 @@ export function denoise(input: Float32Array, strength: 1 | 2 | 3, onProgress?: (
       raw[k] = Math.max(floor, Math.sqrt(Math.max(0, 1 - (over * noise[k]) / Math.max(1e-12, power))));
     }
     for (let k = 0; k < bins; k += 1) {
-      // Neighbours in pitch and time are averaged, otherwise single bins blink and sound like water.
       const smooth = (raw[Math.max(0, k - 2)] + raw[Math.max(0, k - 1)] + raw[k] * 2 + raw[Math.min(bins - 1, k + 1)] + raw[Math.min(bins - 1, k + 2)]) / 6;
       gain[k] += (smooth - gain[k]) * (smooth > gain[k] ? 0.7 : 0.25);
       re[k] *= gain[k];
@@ -88,7 +85,6 @@ export function denoise(input: Float32Array, strength: 1 | 2 | 3, onProgress?: (
     }
     fft(re, im, true);
     const at = (frame - 3) * HOP;
-    // Four overlapping squared windows add up to two.
     for (let i = 0; i < SIZE; i += 1) if (at + i >= 0 && at + i < out.length) out[at + i] += (re[i] * window[i]) / SIZE / 2;
     if (onProgress && frame % 400 === 0) onProgress(frame / frames);
   }

@@ -2,12 +2,15 @@
  * The second sample project: a trailer cut from nine shots of Tears of Steel, the open film of the Blender Foundation, to a real score.
  * The score runs at 120 beats a minute from its first bar, so every cut stands on a half or a whole second, and its last hit falls at 20 s.
  * The shots carry no sound: the soundtrack of the film may not be cut. Sources and licences are in src/content/credits.ts.
+ * SHOTS: `look` is where the subject stands across the picture, from 0 to 1, for frames narrower than the
+ * film.
+ * Two lines of the title are seen at once, so each has a track.
+ * The whole width of the film on a wide frame, with the black bars of the cinema; its middle on any other.
  */
 import { DEFAULT_TEXT, emptyProject, newClip, newTrack, type Clip, type Locale, type Project } from '@/lib/project';
 import { FILM, sampleMedia } from '@/editor/engine/sample';
 
 type Shot = { name: (typeof FILM)[number]; start: number; length: number; from: number; look: number; transition?: Clip['transition'] };
-/** `look` is where the subject stands across the picture, from 0 to 1, for frames narrower than the film. */
 const SHOTS: Shot[] = [
   { name: 'engines', start: 0, length: 2, from: 1.7, look: 0.36 },
   { name: 'launch', start: 2, length: 2, from: 0.4, look: 0.5, transition: { kind: 'dissolve', length: 0.4 } },
@@ -22,7 +25,6 @@ const SHOTS: Shot[] = [
 const WIDTH = 1920 / 800;
 export const TITLE_AT = 20;
 export const TRAILER_LENGTH = 24;
-/** The robot is in the frame: the picture the trailer opens on. */
 export const TRAILER_OPENS_AT = 12.5;
 
 export function trailerProject(locale: Locale, aspect: Project['format']['aspect'] = 'wide'): Project {
@@ -34,7 +36,6 @@ export function trailerProject(locale: Locale, aspect: Project['format']['aspect
     return Math.min(room / 2, Math.max(1 - room / 2, 0.5 + (0.5 - look) * room));
   };
   const wide = frame > 1.5;
-  // Two lines of the title are seen at once, so each has a track.
   project.tracks.splice(3, 0, { ...newTrack('text'), id: 'text-2' });
   const text = (track: string, start: number, length: number, more: Partial<Clip>, props: Partial<typeof DEFAULT_TEXT>) =>
     newClip(track, 'text', { id: `sample-title-${start}-${more.y}`, start, length, ...more, text: { ...DEFAULT_TEXT, style: 'clean', ...props } });
@@ -42,7 +43,6 @@ export function trailerProject(locale: Locale, aspect: Project['format']['aspect
     ...SHOTS.map(({ name, start, length, from, look, transition }) =>
       newClip('video', 'video', {
         id: `sample-${name}-${start}`, mediaId: `sample-${name}`, start, length, from, volume: 0,
-        // The whole width of the film on a wide frame, with the black bars of the cinema; its middle on any other.
         ...(wide ? { fit: 'contain' as const } : { x: across(look) }),
         ...(transition && { transition }),
       })),

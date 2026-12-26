@@ -1,6 +1,8 @@
 'use client';
 
-/* A film that plays without sound: a recording of the real editor, or the sample trailer, which can also be heard. The still picture comes first; the film joins when it is seen and can be paused. */
+/* A film that plays without sound: a recording of the real editor, or the sample trailer, which can also be heard. The still picture comes first; the film joins when it is seen and can be paused.
+   near: Only near the window, so the film never competes with the first picture.
+   hear: Heard from its first bar, as a trailer is meant to be. The film may still have to join the page. */
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/ui/Icon';
 
@@ -15,7 +17,6 @@ export function Loop({ name, alt, pause, play, size = [1200, 750], sound }: Prop
   useEffect(() => {
     const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || saving) return;
-    // Only near the window, so the film never competes with the first picture.
     const near = new IntersectionObserver(([entry]) => entry.isIntersecting && (setReady(true), near.disconnect()), { rootMargin: '200px' });
     near.observe(box.current!);
     return () => near.disconnect();
@@ -32,7 +33,6 @@ export function Loop({ name, alt, pause, play, size = [1200, 750], sound }: Prop
     if (film.current?.paused) void film.current.play();
     else film.current?.pause();
   };
-  // Heard from its first bar, as a trailer is meant to be. The film may still have to join the page.
   const hear = () => {
     setReady(true);
     setLoud(!loud);

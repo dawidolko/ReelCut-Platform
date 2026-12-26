@@ -1,4 +1,6 @@
-/* Following a chosen spot: a small grey patch is searched for in every next picture, and the patch learns slowly as the subject turns. */
+/* Following a chosen spot: a small grey patch is searched for in every next picture, and the patch learns slowly as the subject turns.
+   normal: Zero mean and unit length, so a change of light does not look like a change of place.
+   next: Where the spot is in the next picture. The weight is how sure the match is. */
 import type { Sighting } from './follow.ts';
 
 export type Grey = { data: Float32Array; width: number; height: number };
@@ -15,7 +17,6 @@ function patch(image: Grey, x: number, y: number): Float32Array {
   return out;
 }
 
-/** Zero mean and unit length, so a change of light does not look like a change of place. */
 function normal(values: Float32Array): Float32Array {
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
   const flat = values.map((v) => v - mean);
@@ -29,7 +30,6 @@ export class Tracker {
   private first: Float32Array;
   private now: Float32Array;
 
-  /** `x` and `y` are shares of the picture. */
   constructor(image: Grey, x: number, y: number) {
     this.x = Math.round(x * (image.width - 1));
     this.y = Math.round(y * (image.height - 1));
@@ -37,7 +37,6 @@ export class Tracker {
     this.now = this.first;
   }
 
-  /** Where the spot is in the next picture. The weight is how sure the match is. */
   next(image: Grey, t: number, reach = 22): Sighting {
     let best = { score: -Infinity, x: this.x, y: this.y };
     const look = (x: number, y: number) => {
@@ -49,7 +48,6 @@ export class Tracker {
         one += seen[i] * this.now[i];
         two += seen[i] * this.first[i];
       }
-      // Near places win a tie: things rarely jump.
       const score = one * 0.6 + two * 0.4 - (Math.hypot(x - this.x, y - this.y) / reach) * 0.06;
       if (score > best.score) best = { score, x, y };
     };

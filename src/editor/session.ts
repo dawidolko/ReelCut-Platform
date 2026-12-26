@@ -1,4 +1,29 @@
-/* The open project and everything around it: history, selection, clock, files and autosave, outside of React's render cycle. */
+/* The open project and everything around it: history, selection, clock, files and autosave, outside of React's render cycle.
+   Work: A long job, shown wherever it was started from. `left` is seconds, measured, or null while unknown.
+   aim: When set, the next press on the picture chooses a spot instead of a clip.
+   halted: True when the last long job was stopped or failed.
+   heard: Integrated loudness of the film when it was last measured, in LUFS.
+   keeps: False where the project is only a demonstration and must not be stored.
+   addMedia: Puts a file on the track that suits it: footage in a row, pictures on top when asked, sound
+   underneath.
+   spoken: Words on the timeline and which of them could go. Worked out once per state of the project.
+   talking: The recording that is being talked in: the selected one, then the voice track, then the first
+   video with sound.
+   listen: Writes down the recording with the speech model. False when there is no model or nothing to listen
+   to.
+   getModel: Loads the speech model when this device does not have it yet.
+   follow: Points the frame at the action, a face or a chosen spot, with keyframes that can be changed
+   afterwards.
+   findPerson: Finds the person in every clip of a recording and keeps the masks on the device.
+   tidy: The whole way from a raw recording to a clip. Stops where the user stops it; what is done stays and
+   can be undone.
+   main: A separate voice recording has no picture, so the frame follows whatever is on the picture tracks.
+   caption: Captions out of the words, in the look of the present ones or the given one.
+   untouched: The sample stands on a chosen frame until somebody plays it or moves the playhead.
+   Sliders bound to the clock learn the new time at once: an arrow key sends two events in a row, and the
+   second would undo the first.
+   fill: Loads the files a project names. Several at a time, each shown as soon as it is there.
+   useTime: The playhead, rounded so that only components that show time render during playback. */
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { captionClips, captionsFromWords, type Caption } from '@/lib/captions';
 import { CAPTION_STYLES, captionY } from '@/lib/caption-styles';
@@ -29,20 +54,15 @@ import { speak, type Key } from './strings';
 
 export type PanelId = 'transcript' | 'clips' | 'media' | 'text' | 'captions' | 'stickers' | 'sound' | 'transitions' | 'looks' | 'templates' | 'record' | 'silence';
 
-/** A long job, shown wherever it was started from. `left` is seconds, measured, or null while unknown. */
 export type Work = { name: Key; share: number | null; left: number | null; stop: (() => void) | null };
 export type Aim = { name: Key; pick: (x: number, y: number) => void };
 
-/** What "Make a clip" may do with a recording. */
 export type Chores = { words: boolean; fillers: boolean; pauses: boolean; noise: boolean; level: boolean; vertical: boolean; captions: boolean };
 
 export class Session {
   work: Work | null = null;
-  /** When set, the next press on the picture chooses a spot instead of a clip. */
   aim: Aim | null = null;
-  /** True when the last long job was stopped or failed. */
   private halted = false;
-  /** Integrated loudness of the film when it was last measured, in LUFS. */
   heard: number | null = null;
   assets: Assets = new Map();
   history: History<Project> = start(emptyProject());
@@ -51,14 +71,12 @@ export class Session {
   loading = 0;
   saved: 'yes' | 'busy' | 'no' = 'yes';
   ready = false;
-  /** False where the project is only a demonstration and must not be stored. */
   keeps = true;
   snapping = true;
   guide: number | null = null;
   safe: 'none' | 'tiktok' | 'reels' | 'shorts' = 'none';
   silence: { settings: SilenceSettings; ranges: Range[]; ids: string[] } | null = null;
   notify: (note: Note) => void = () => undefined;
-  /** Puts whole projects into the export queue. Set by the suite, which owns the queue. */
   send: (projects: Project[]) => void = () => undefined;
   say: (key: Key) => string;
   player: Player;
@@ -100,7 +118,6 @@ export class Session {
     this.draw();
   }
 
-  /* Edits */
   edit(change: (project: Project) => Project, tag = '') {
     const next = change(this.project);
     if (next === this.project) return;
@@ -163,7 +180,6 @@ export class Session {
     this.edit((p) => addClip(p, clip, kind, append));
     this.select([clip.id]);
   }
-  /** Puts a file on the track that suits it: footage in a row, pictures on top when asked, sound underneath. */
   addMedia(media: Media, where?: TrackKind) {
     const kind = where ?? (media.kind === 'audio' ? 'music' : 'video');
     const length = media.kind === 'image' ? 4 : media.duration;
@@ -175,7 +191,6 @@ export class Session {
     this.edit((p) => (p.markers.some((m) => Math.abs(m.t - time) < 0.05) ? { ...p, markers: p.markers.filter((m) => Math.abs(m.t - time) >= 0.05) } : { ...p, markers: [...p.markers, { id: newId(), t: time, color: '#4c8dff' }] }));
   }
 
-  /* Long jobs: one at a time, with progress and a way out. */
   async run<T>(name: Key, job: (report: (share: number | null, left?: number | null) => void, signal: AbortSignal) => Promise<T>): Promise<T | null> {
     if (this.work) return null;
     const stop = new AbortController();
@@ -202,9 +217,7 @@ export class Session {
     }
   }
 
-  /* What is said */
   private words: { of: Project; list: Spoken[]; marks: Map<number, MarkKind> } | null = null;
-  /** Words on the timeline and which of them could go. Worked out once per state of the project. */
   spoken() {
     if (this.words?.of !== this.project) {
       const list = spokenWords(this.project);
@@ -213,7 +226,6 @@ export class Session {
     }
     return this.words;
   }
-  /** The recording that is being talked in: the selected one, then the voice track, then the first video with sound. */
   talking(): { media: Media; asset: Asset } | null {
     const heard = (clip: Clip) => Boolean(clip.mediaId && this.assets.get(clip.mediaId)?.levels);
     const on = (kind: TrackKind) => this.project.clips.filter((c) => heard(c) && this.project.tracks.some((t) => t.id === c.trackId && t.kind === kind)).sort((a, b) => a.start - b.start);
@@ -224,7 +236,6 @@ export class Session {
   setTranscript(mediaId: string, transcript: Project['transcripts'][string]) {
     this.edit((p) => ({ ...p, transcripts: { ...p.transcripts, [mediaId]: transcript } }));
   }
-  /** Writes down the recording with the speech model. False when there is no model or nothing to listen to. */
   async listen(language: Locale): Promise<boolean> {
     const found = this.talking();
     const state = await modelState('speech');
@@ -242,12 +253,10 @@ export class Session {
     else if (made) this.notify({ text: this.say('nothingHeard') });
     return Boolean(made?.words.length);
   }
-  /** Text written elsewhere, laid over the loud parts of the recording. */
   layText(text: string, language: Locale) {
     const found = this.talking();
     if (found && text.trim()) this.setTranscript(found.media.id, alignText(text, found.asset.levels!, language));
   }
-  /** Subtitles written elsewhere, whose times are those of the file. */
   layLines(lines: Caption[], language: Locale) {
     const found = this.talking();
     if (found && lines.length) this.setTranscript(found.media.id, transcriptFrom(lines, language));
@@ -269,14 +278,12 @@ export class Session {
     if (ranges.length) this.edit((p) => cutRanges(p, ranges));
     return ranges.length;
   }
-  /** Loads the speech model when this device does not have it yet. */
   async getModel(): Promise<boolean> {
     const state = await modelState('speech');
     if (state.state !== 'offered') return state.state === 'ready';
     return Boolean(await this.run('downloading', async (report, signal) => (await installModel(state.manifest, state.model, signal, report), true)));
   }
 
-  /** Points the frame at the action, a face or a chosen spot, with keyframes that can be changed afterwards. */
   async follow(clip: Clip, by: 'motion' | 'face' | Spot): Promise<'done' | 'still' | 'tight' | 'stopped'> {
     const media = this.media(clip);
     const asset = media && this.assets.get(media.id);
@@ -288,7 +295,6 @@ export class Session {
     return 'done';
   }
 
-  /** Finds the person in every clip of a recording and keeps the masks on the device. */
   async findPerson(clip: Clip): Promise<boolean> {
     const media = this.media(clip);
     const asset = media && this.assets.get(media.id);
@@ -312,7 +318,6 @@ export class Session {
     return true;
   }
 
-  /** The whole way from a raw recording to a clip. Stops where the user stops it; what is done stays and can be undone. */
   async tidy(chores: Chores, language: Locale): Promise<boolean> {
     const found = this.talking();
     if (!found) return false;
@@ -327,7 +332,6 @@ export class Session {
     if (chores.vertical) {
       this.edit(standUp);
       const faces = await facesSupported();
-      // A separate voice recording has no picture, so the frame follows whatever is on the picture tracks.
       const main = new Set(this.project.tracks.filter((t) => t.kind === 'video').map((t) => t.id));
       const seen = own().some((c) => c.kind === 'video') ? own() : this.project.clips.filter((c) => main.has(c.trackId));
       for (const clip of seen.filter((c) => c.kind === 'video' && !Object.keys(c.keys).length)) {
@@ -354,7 +358,6 @@ export class Session {
     return true;
   }
   cuts = () => cutsIn(this.project);
-  /** Captions out of the words, in the look of the present ones or the given one. */
   caption(look?: Clip['text']) {
     this.edit((p) => this.captioned(p, look));
   }
@@ -363,7 +366,6 @@ export class Session {
     return captionsFromWords(project, captionWords(project), look ?? old?.text ?? { ...CAPTION_STYLES.spotlight, text: '' }, old?.y ?? captionY(frameSize(project)));
   }
 
-  /* Sound */
   async setClean(clean: Clip['clean'], chosen?: string[]) {
     const ids = chosen ?? (this.selected.length ? this.selected : this.project.clips.filter((c) => c.mediaId === this.talking()?.media.id).map((c) => c.id));
     const assets = this.project.clips.filter((c) => ids.includes(c.id) && c.mediaId).flatMap((c) => this.assets.get(c.mediaId!) ?? []);
@@ -376,7 +378,6 @@ export class Session {
     }
     this.edit((p) => mapClips(p, ids, (c) => (c.mediaId ? { ...c, clean } : c)));
   }
-  /** Measures the whole film and makes the preview as loud as the file will be. */
   async measure(target: number | null = this.project.loudness) {
     const lufs = await this.run('measuring', async () => {
       await cleanAll(this.project, this.assets);
@@ -402,7 +403,6 @@ export class Session {
     this.edit((p) => cutRanges(p, ranges));
   }
 
-  /* Clock and picture */
   async toggle(rate = 1) {
     if (this.player.playing && rate === this.player.rate) this.player.pause();
     else {
@@ -414,9 +414,7 @@ export class Session {
     this.changed();
   }
   private until: number | null = null;
-  /** The sample stands on a chosen frame until somebody plays it or moves the playhead. */
   private untouched = false;
-  /** Plays one stretch and stops at its end. */
   playRange(from: number, to: number) {
     this.pause();
     this.seek(from);
@@ -432,7 +430,6 @@ export class Session {
   seek(time: number) {
     this.untouched = false;
     this.player.seek(time, this.project);
-    // Sliders bound to the clock learn the new time at once: an arrow key sends two events in a row, and the second would undo the first.
     for (const tick of this.clocks) tick();
     this.draw();
   }
@@ -465,7 +462,6 @@ export class Session {
     for (const tick of this.clocks) tick();
   }
 
-  /* Files */
   async addFiles(files: Iterable<File | Blob>, place = true, where?: TrackKind) {
     for (const file of files) {
       this.loading += 1;
@@ -476,7 +472,6 @@ export class Session {
         this.assets.set(media.id, asset);
         await saveFile(media.id, file).catch(() => this.notify({ text: this.say('storageFull') }));
         this.edit((p) => ({ ...p, media: [...p.media, media] }));
-        // The first recording names a project that has no name of its own yet.
         if (!this.project.clips.length && this.project.name === this.say('untitled') && file instanceof File) this.edit((p) => ({ ...p, name: name.replace(/\.[^.]+$/, '') }));
         if (place) this.addMedia(media, where);
         if (asset.quiet) this.notify({ text: this.say('tooLargeForSound') });
@@ -493,7 +488,6 @@ export class Session {
     await this.fill([media]);
     this.addMedia(this.project.media.find((m) => m.id === media.id)!, where);
   }
-  /** Loads the files a project names. Several at a time, each shown as soon as it is there. */
   private async fill(list: Media[]) {
     await Promise.all(list.filter((m) => !this.assets.has(m.id)).map(async (media) => {
       this.loading += 1;
@@ -563,14 +557,12 @@ export class Session {
 
 export const SessionContext = createContext<Session | null>(null);
 
-/** The session, and a new render whenever it changes. */
 export function useSession(): Session {
   const session = useContext(SessionContext)!;
   useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   return session;
 }
 
-/** The playhead, rounded so that only components that show time render during playback. */
 export function useTime(step = 0.05): number {
   const session = useContext(SessionContext)!;
   const read = () => Math.round(session.time / step) * step;

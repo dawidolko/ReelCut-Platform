@@ -1,6 +1,7 @@
 /*
  * Runs the optional models away from the page. The runtime is the transformers.js build described by /models/manifest.json;
  * it is loaded from this site only when the files are there, so nothing of it is part of the app itself.
+ * The page has already stored the files; the runtime only reads them.
  */
 import type { Heard } from '@/lib/models';
 
@@ -30,14 +31,13 @@ async function hasGpu(): Promise<boolean> {
 }
 
 async function open(ask: Extract<Ask, { type: 'open' }>): Promise<Partial<Answer>> {
-  runtime = (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ ask.entry)) as Runtime;
+  runtime = (await import(/* webpackIgnore: true */ ask.entry)) as Runtime;
   const { env } = runtime;
   env.allowRemoteModels = false;
   env.allowLocalModels = true;
   env.localModelPath = '/models/';
   env.useBrowserCache = false;
   env.useCustomCache = true;
-  // The page has already stored the files; the runtime only reads them.
   env.customCache = {
     match: async (request: string | Request) => (await caches.open('reelcut-models')).match(new URL(typeof request === 'string' ? request : request.url, location.origin).pathname),
     put: async () => undefined,

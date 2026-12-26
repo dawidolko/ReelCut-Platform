@@ -1,6 +1,8 @@
 /*
  * Support block in the footer, the navbar support entry and its phone-menu
  * section, in the ReelCut tokens (panels, edges and the lime accent).
+ * @media (max-width: 1439px): Until the footer has side margins the page end clears the floating support and
+ * accessibility buttons in the bottom-left corner.
  */
 .sk-support,
 .nsup,
@@ -337,10 +339,6 @@ html[data-pwa='ios'] .sk-support .sk-install {
   }
 }
 
-/*
- * Until the footer has side margins the page end clears the floating support
- * and accessibility buttons in the bottom-left corner.
- */
 @media (max-width: 1439px) {
   .site-footer-clear {
     padding-bottom: 136px;

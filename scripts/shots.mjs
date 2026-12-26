@@ -4,6 +4,25 @@
  * PLAYWRIGHT=/path/to/playwright-core/index.mjs CHROME=/path/to/chrome BASE=http://localhost:3000 node scripts/shots.mjs [jobs|phone|frames|trailer|loop|home|og|readme] [job]
  * The share cards of `og` land in the temporary folder reelcut-shots/share. public/og holds them with the band of all projects at the bottom:
  * standard/share in github.com/dawidolko/dawidolko adds it to each card.
+ * clip: Clips by their place in the sample project, so both languages take the same path.
+ * STATES: Overlay clips come first: 0 the crew, 1 the pad, 2 the climb. Then the main row: 3, 4 and 5 the
+ * countdown and the liftoff, 6 the Moon. The green screen has one film clip, 0 the presenter. The trailer has
+ * one row: its nine shots in order, 0 the engines to 8 the hall. FILM_JOBS says which jobs are shown on it.
+ * frame: The frame of the film itself, at full size, without the editor around it.
+ * PART: Which part of the picture the narrow version shows: x, y, width in the 1800 px file, always 4:3.
+ * CARD: Share cards stand for the product, so nobody's face is on them: the same tools, on a shot of the
+ * rocket, its engines or the robot of the trailer. Seconds of the sample, and the panel at the left where the
+ * usual one shows a face.
+ * The tool for captions: a clip, media and the transcript stand before it.
+ * page: The pictures of the home page are frames of the sample film, made by the editor and the same in both
+ * languages.
+ * Plain frames of the shots for the mosaic of functions and the end of the page, and one square frame with
+ * captions on it.
+ * page: The trailer of the home page is the file the editor saves, without the black bars above and under it.
+ * page: The three presses, filmed: the sample is tidied into a vertical film, and the film plays.
+ * point: Pointer drawn in the page, inside the open window when there is one, since a window covers
+ * everything else.
+ * context: The working film of the home page: on the liftoff for its share card, and as it is for the README.
  */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -25,7 +44,6 @@ mkdirSync(CARDS, { recursive: true });
 mkdirSync('public/shots', { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
 const lab = await browser.newPage();
-/** Crops, scales and writes a WebP with the browser's own encoder. */
 async function webp(input, name, { crop, width, quality = 0.8 } = {}) {
   const data = await lab.evaluate(async ([source, area, wanted, q]) => {
     const image = new Image();
@@ -58,7 +76,6 @@ const seek = async (page, seconds) => {
   await page.mouse.click(area.x + seconds * px, area.y + 6);
   await page.waitForTimeout(700);
 };
-/* Clips by their place in the sample project, so both languages take the same path. */
 const clip = async (page, kind, index) => {
   const node = page.locator(`.clip.k-${kind}`).nth(index);
   await node.locator('.clip-b').dispatchEvent('click', { detail: 0 });
@@ -67,8 +84,6 @@ const clip = async (page, kind, index) => {
 };
 const tab = (page, index) => page.locator('.right [role=tab]').nth(index).click();
 
-/* Overlay clips come first: 0 the crew, 1 the pad, 2 the climb. Then the main row: 3, 4 and 5 the countdown and the liftoff, 6 the Moon. The green screen has one film clip, 0 the presenter.
- * The trailer has one row: its nine shots in order, 0 the engines to 8 the hall. FILM_JOBS says which jobs are shown on it. */
 const STATES = {
   words: ['tool=transcript', async (p) => { await seek(p, 4.6); await p.locator('.w', { hasText: /^brave$/ }).click(); await p.keyboard.down('Shift'); await p.locator('.w', { hasText: /^ride$/ }).click(); await p.keyboard.up('Shift'); }],
   clips: ['tool=clips&format=vertical', async (p) => { await seek(p, 33.4); await p.keyboard.press('Escape'); }],
@@ -88,20 +103,14 @@ const STATES = {
   gif: ['tool=export&as=gif', async () => {}],
   record: ['tool=record', async (p) => { await seek(p, 33.4); await p.locator('.left .tabs button').nth(2).click(); }],
 };
-/** The frame of the film itself, at full size, without the editor around it. */
 const frame = async (page, name, options) => {
   await page.waitForTimeout(500);
   const file = join(work, `${name}.png`);
   writeFileSync(file, Buffer.from(await page.evaluate(() => document.querySelector('.stage canvas').toDataURL('image/png').split(',')[1]), 'base64'));
   await webp(file, name, options);
 };
-/* Which part of the picture the narrow version shows: x, y, width in the 1800 px file, always 4:3. */
 const PART = { words: [126, 81, 1100], clips: [126, 81, 1180], noise: [126, 81, 900], trim: [620, 430, 920], merge: [0, 81, 1000], silence: [0, 81, 1240], speed: [880, 81, 920], crop: [126, 81, 1200], subtitles: [126, 81, 1240], greenscreen: [560, 81, 1240], rotate: [560, 81, 1240], music: [0, 465, 880], mute: [560, 81, 1240], audio: [420, 150, 960], compress: [420, 100, 960], gif: [420, 150, 960], record: [0, 81, 1100] };
 
-/*
- * Share cards stand for the product, so nobody's face is on them: the same tools, on a shot of the rocket, its engines or the robot of the trailer.
- * Seconds of the sample, and the panel at the left where the usual one shows a face.
- */
 const CARD = { editor: [12.5, 'text'], browsers: [33.4], words: [33.4], clips: [33.4], noise: [33.4], trim: [12.5, 'text'], merge: [2.2], silence: [26.5], speed: [8.9, 'text'], crop: [12.6, 'text&format=vertical'], subtitles: [33.4], greenscreen: [12.5, 'text'], rotate: [12.8, 'text'], music: [37.4], mute: [33.4, 'text'], audio: [33.4], compress: [12.5], gif: [12.5], record: [33.4] };
 const cardShot = async (id, locale) => {
   const [seconds, tool] = CARD[id];
@@ -111,7 +120,7 @@ const cardShot = async (id, locale) => {
   const inWindow = query.includes('export');
   if (inWindow) {
     await page.keyboard.press('Escape');
-    if (!film) await page.locator('.rail button').nth(1).click(); // The transcript, behind the window.
+    if (!film) await page.locator('.rail button').nth(1).click();
     await seek(page, seconds);
     await page.locator('.top .b-main').click();
     await page.locator('dialog .tabs button').nth({ gif: 2, audio: 4 }[id] ?? 0).click();
@@ -152,7 +161,7 @@ for (const locale of ['en', 'pl']) {
     const at = async (x) => { const r = await page.locator('.tl-ruler').boundingBox(); await page.touchscreen.tap(r.x + x, r.y + 8); await page.waitForTimeout(700); };
     await at(136);
     await page.screenshot({ path: join(work, 'p1.png') });
-    await page.locator('.dock button').nth(3).tap(); // The tool for captions: a clip, media and the transcript stand before it.
+    await page.locator('.dock button').nth(3).tap();
     await page.waitForTimeout(700);
     await page.locator('dialog .dlg-b').evaluate((n) => n.scrollTo(0, 190));
     await page.screenshot({ path: join(work, 'p2.png') });
@@ -170,7 +179,6 @@ for (const locale of ['en', 'pl']) {
     await page.context().close();
   }
   if ((!what || what === 'frames') && locale === 'en') {
-    // The pictures of the home page are frames of the sample film, made by the editor and the same in both languages.
     const page = await editor(locale, 'tool=captions', { width: 1800, height: 1200, scale: 2 });
     for (const [id, seconds] of [['plate', 33.4], ['loud', 26.5], ['editorial', 4.6]]) {
       await page.locator('[role=group][aria-label=Style] .shot').nth(CAPTION_STYLE_IDS.indexOf(id)).click();
@@ -187,7 +195,6 @@ for (const locale of ['en', 'pl']) {
       await frame(tall, `tall-${i + 1}`, { width: 540, quality: 0.8 });
     }
     await tall.context().close();
-    // Plain frames of the shots for the mosaic of functions and the end of the page, and one square frame with captions on it.
     for (const [id, seconds] of [['crew', '3'], ['launch', '1.5'], ['dome', '0.5'], ['canal', '5']]) {
       execFileSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-ss', seconds, '-i', `public/sample/${id}.mp4`, '-frames:v', '1', join(work, `${id}.png`)]);
       await webp(join(work, `${id}.png`), `frame-${id}`, { quality: 0.82 });
@@ -200,7 +207,6 @@ for (const locale of ['en', 'pl']) {
     await square.context().close();
   }
   if (!what || what === 'trailer') {
-    // The trailer of the home page is the file the editor saves, without the black bars above and under it.
     const page = await editor(locale, 'tool=export', { film: true });
     await page.locator('.go .b-main').click();
     await page.waitForFunction(() => document.querySelector('.queue li .b') && ![...document.querySelectorAll('.queue small')].some((n) => /%/.test(n.textContent)), null, { timeout: 600000 });
@@ -215,7 +221,6 @@ for (const locale of ['en', 'pl']) {
     await page.context().close();
   }
   if (!what || what === 'loop') {
-    // The three presses, filmed: the sample is tidied into a vertical film, and the film plays.
     const page = await editor(locale, 'tool=transcript', { width: 1200, height: 750, scale: 1 });
     await page.addStyleTag({ content: '#hand { position: fixed; z-index: 2147483647; left: 0; top: 0; width: 26px; height: 26px; transition: translate .45s cubic-bezier(.3,0,.2,1), scale .12s; pointer-events: none } dialog #hand { position: fixed }' });
     const folder = join(work, `loop-${locale}`);
@@ -226,7 +231,6 @@ for (const locale of ['en', 'pl']) {
       const image = await page.screenshot({ type: 'jpeg', quality: 94 });
       for (let i = 0; i < times; i += 1) writeFileSync(join(folder, `${String(count++).padStart(4, '0')}.jpg`), image);
     };
-    // Pointer drawn in the page, inside the open window when there is one, since a window covers everything else.
     const point = async (target) => {
       const area = await target.boundingBox();
       await page.evaluate(([x, y]) => {
@@ -273,7 +277,6 @@ for (const locale of ['en', 'pl']) {
     await page.context().close();
   }
   if (!what || what === 'home' || (what === 'og' && (!only || only === 'home'))) {
-    // The working film of the home page: on the liftoff for its share card, and as it is for the README.
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' });
     await context.addInitScript(() => localStorage.setItem('reelcut:theme', 'light'));
     const page = await context.newPage();
@@ -308,7 +311,6 @@ for (const locale of ['en', 'pl']) {
         <i></i><h1>${title}</h1><svg viewBox="0 0 32 32" width="64" height="64"><path d="M8 3h11.2L10.600 29H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#fff"/><path d="M22.800 3H24a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5h-9.800Z" fill="#ff5a4f"/></svg><img src="data:image/png;base64,${shot}">`);
       await page.evaluate(() => Promise.all([document.fonts.load('900 50px W', 'Aą'), document.images[0].decode()]));
       if (id === 'home') await page.addStyleTag({ content: 'img { top: auto !important; bottom: 0 }' });
-      // A title of two lines is set smaller and moves the picture down.
       await page.evaluate(() => {
         const [head] = document.getElementsByTagName('h1');
         if (head.offsetHeight < 90) return;
