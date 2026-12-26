@@ -1,6 +1,6 @@
 {
   "name": "reelcut",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "private": true,
   "description": "Browser video editor: trim, arrange, adjust and export — without uploading a file anywhere.",
   "scripts": {
