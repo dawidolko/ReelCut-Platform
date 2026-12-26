@@ -1,0 +1,10 @@
+:HL["/_next/static/chunks/2-dzvfo0v4oc8.css","style"]
+:HL["/_next/static/chunks/3rg0qfme93vs8.css","style"]
+:HL["/_next/static/chunks/0qojeq_qgs0z9.css","style"]
+:HL["/_next/static/chunks/327c2gzipqci0.css","style"]
+:HL["/fonts/schibsted-latin.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
+:HL["/fonts/wide-latin.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":{"n":"job","t":"d","k":"make-shorts-from-long-video","s":["browsers","credits","editor","pl"]},"h":131168,"c":"$Q3"}]]
+1:[["children",{"s":"(en)","h":262256,"c":"$Q2"}]]
+0:{"b":"c68vzeQIa726vWjrrr4zY","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
