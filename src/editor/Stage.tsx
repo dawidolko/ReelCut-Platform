@@ -2,9 +2,10 @@
 
 /* The picture: the live canvas and, on top of it, the frame of the selected clip with its handles and guide lines.
    density: The preview is drawn no larger than it is seen, which is what keeps playback smooth.
+   hold: The frame and its handles stay inside the picture, also when the clip is larger than it or turned.
    clip: The press is turned into a place in the footage itself, so it means the same after the frame moves. */
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { alignBox, insideBox, setValue, valueAt, type Box } from '@/lib/motion';
+import { alignBox, holdOf, insideBox, setValue, valueAt, type Box } from '@/lib/motion';
 import { SAFE } from '@/lib/caption-styles';
 import { frameSize, clamp, type Clip } from '@/lib/project';
 import { isLocked, totalLength } from '@/lib/timeline';
@@ -41,12 +42,15 @@ export function Stage({ onFiles, onTidy, onTour }: { onFiles: () => void; onTidy
   }, [session]);
   useEffect(() => session.draw(), [session, size]);
 
+  const coarse = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
   const density = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1);
   const shrink = size.width ? Math.min(1, (size.width * density) / frame.width) : 1;
 
   const clip = session.clips.length === 1 && session.clips[0].kind !== 'audio' ? session.clips[0] : null;
   const inView = clip && !session.player.playing && time >= clip.start - 0.02 && time <= clip.start + clip.length + 0.02 && !isLocked(project, clip);
   const box = clip && inView && size.width ? boxOf(project, clip, time, size) : null;
+
+  const hold = box && holdOf(box, size, coarse ? 30 : 24);
 
   const drag = (event: ReactPointerEvent, target: Clip, mode: 'move' | 'scale' | 'rotate') => {
     event.preventDefault();
@@ -131,11 +135,14 @@ export function Stage({ onFiles, onTidy, onTour }: { onFiles: () => void; onTidy
           {lines.x !== null && <i className="guide" style={{ left: lines.x, top: 0, bottom: 0, width: 1 }} />}
           {lines.y !== null && <i className="guide" style={{ top: lines.y, left: 0, right: 0, height: 1 }} />}
           {session.aim && <p className="aim" role="status">{say(session.aim.name)}</p>}
-          {box && clip && !session.aim && (
-            <div className="hold" role="group" tabIndex={0} aria-label={`${say('selectedOn')}: ${clip.text?.text || session.media(clip)?.name || (clip.sticker ? say(`x_${clip.sticker}`) : '')}`} style={{ width: box.width, height: box.height, transform: `translate(${box.x - box.width / 2}px, ${box.y - box.height / 2}px) rotate(${box.rotation}deg)` }} onPointerDown={(e) => drag(e, clip, 'move')} onKeyDown={nudge}>
-              {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => <i key={corner} className={`grab at-${corner}`} title={say('resize')} onPointerDown={(e) => drag(e, clip, 'scale')} />)}
-              <i className={`grab spin-h${box.y - box.height / 2 < 34 ? ' under' : ''}`} title={say('turn')} onPointerDown={(e) => drag(e, clip, 'rotate')}><Icon name="rotate" size={14} /></i>
-            </div>
+          {hold && clip && !session.aim && (
+            <>
+              <div className="hold-in">
+                <div className="hold" role="group" tabIndex={0} aria-label={`${say('selectedOn')}: ${clip.text?.text || session.media(clip)?.name || (clip.sticker ? say(`x_${clip.sticker}`) : '')}`} style={{ width: hold.width, height: hold.height, transform: `translate(${hold.x}px, ${hold.y}px) rotate(${hold.rotation}deg)` }} onPointerDown={(e) => drag(e, clip, 'move')} onKeyDown={nudge} />
+              </div>
+              {hold.grips.map((grip) => <i key={grip.name} className={`grab at-${grip.name}`} style={{ left: grip.x, top: grip.y }} title={say('resize')} onPointerDown={(e) => drag(e, clip, 'scale')} />)}
+              <i className="grab spin-h" style={{ left: hold.spin.x, top: hold.spin.y }} title={say('turn')} onPointerDown={(e) => drag(e, clip, 'rotate')}><Icon name="rotate" size={14} /></i>
+            </>
           )}
         </div>
         {empty && (

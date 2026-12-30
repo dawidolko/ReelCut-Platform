@@ -111,3 +111,22 @@ export function alignBox(box: Box, frame: { width: number; height: number }, rea
   const v = pull(box.y, box.height / 2, frame.height);
   return { dx: h?.by ?? 0, dy: v?.by ?? 0, lineX: h?.at ?? null, lineY: v?.at ?? null };
 }
+
+export type Hold = { x: number; y: number; width: number; height: number; rotation: number; grips: { name: 'nw' | 'ne' | 'sw' | 'se'; x: number; y: number }[]; spin: { x: number; y: number } };
+
+export function holdOf(box: Box, frame: { width: number; height: number }, reach = 24): Hold {
+  const turn = (box.rotation * Math.PI) / 180;
+  const at = (dx: number, dy: number) => ({ x: box.x + dx * Math.cos(turn) - dy * Math.sin(turn), y: box.y + dx * Math.sin(turn) + dy * Math.cos(turn) });
+  const keep = (value: number, end: number) => Math.min(end, Math.max(0, value));
+  const inside = (spot: { x: number; y: number }) => ({ x: keep(spot.x, frame.width), y: keep(spot.y, frame.height) });
+  const [w, h] = [box.width / 2, box.height / 2];
+  const grips = ([['nw', -w, -h], ['ne', w, -h], ['sw', -w, h], ['se', w, h]] as const).map(([name, dx, dy]) => ({ name, ...inside(at(dx, dy)) }));
+  const above = at(0, -h - reach);
+  const below = at(0, h + reach);
+  const free = (spot: { x: number; y: number }) => spot.x >= 0 && spot.x <= frame.width && spot.y >= 10 - reach && spot.y <= frame.height + reach - 10;
+  const middle = inside(at(0, -h));
+  const spin = free(above) ? above : free(below) ? below : { x: middle.x, y: Math.min(frame.height, middle.y + reach) };
+  if (Math.abs(box.rotation % 180) > 0.01) return { x: box.x - w, y: box.y - h, width: box.width, height: box.height, rotation: box.rotation, grips, spin };
+  const [left, top, right, bottom] = [keep(box.x - w, frame.width), keep(box.y - h, frame.height), keep(box.x + w, frame.width), keep(box.y + h, frame.height)];
+  return { x: left, y: top, width: right - left, height: bottom - top, rotation: 0, grips, spin };
+}

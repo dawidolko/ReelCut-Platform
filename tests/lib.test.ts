@@ -9,7 +9,7 @@ import { followKeys, motionCentre, smoothPath } from '../src/lib/follow.ts';
 import { mixGrade, needsShader, wheelRgb } from '../src/lib/grade.ts';
 import { push, redo, start, undo } from '../src/lib/history.ts';
 import { openSaved } from '../src/lib/migrate.ts';
-import { alignBox, clipBox, insideBox, removeKey, setKey, setValue, sourceAt, sourceSpan, valueAt } from '../src/lib/motion.ts';
+import { alignBox, clipBox, holdOf, insideBox, removeKey, setKey, setValue, sourceAt, sourceSpan, valueAt } from '../src/lib/motion.ts';
 import { DEFAULT_TEXT, emptyProject, frameCode, NEUTRAL, newClip, outputSize, timecode, type Clip, type Project } from '../src/lib/project.ts';
 import { cutRanges, detectSilence, envelope, silenceIn } from '../src/lib/silence.ts';
 import { duckCurve, gainCurve, speechCurve } from '../src/lib/sound.ts';
@@ -259,4 +259,24 @@ test('WAV headers match', () => {
   const wav = new DataView(wavBytes([new Float32Array(10), new Float32Array(10)], 48000));
   assert.equal(wav.getUint16(22, true), 2);
   assert.equal(wav.byteLength, 44 + 40);
+});
+
+test('the frame of a clip and its handles stay inside the picture', () => {
+  const frame = { width: 400, height: 200 };
+  const big = holdOf({ x: 200, y: 100, width: 812, height: 406, rotation: 0 }, frame);
+  assert.deepEqual([big.x, big.y, big.width, big.height], [0, 0, 400, 200]);
+  assert.deepEqual(big.grips.map(({ x, y }) => [x, y]), [[0, 0], [400, 0], [0, 200], [400, 200]]);
+  assert.deepEqual(big.spin, { x: 200, y: 24 });
+
+  const small = holdOf({ x: 200, y: 100, width: 100, height: 50, rotation: 0 }, frame);
+  assert.deepEqual([small.x, small.y, small.width, small.height], [150, 75, 100, 50]);
+  assert.deepEqual(small.spin, { x: 200, y: 51 });
+
+  const aside = holdOf({ x: 0, y: 100, width: 200, height: 100, rotation: 0 }, frame);
+  assert.deepEqual([aside.x, aside.width], [0, 100]);
+
+  for (const rotation of [0, 30, 90, 180, -135]) {
+    const hold = holdOf({ x: 350, y: 20, width: 900, height: 500, rotation }, frame);
+    for (const { x, y } of [...hold.grips, hold.spin]) assert.ok(x >= 0 && x <= 400 && y >= -24 && y <= 224, `${rotation}: ${x}, ${y}`);
+  }
 });

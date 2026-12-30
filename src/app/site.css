@@ -86,7 +86,7 @@ a.b-main:focus-visible, .b-main:focus-visible { outline-offset: 3px; }
 .hero .lead { max-width: min(800px, 56vw); }
 .cta { display: flex; flex-wrap: nowrap; gap: 12px; position: relative; }
 .hero .cta .b-line { color: #f4f5f7; --text: #f4f5f7; --page: #0c0d0f; }
-.hero .cta .b-main:hover { background: #fff; color: #0c0d0f; }
+.hero .cta .b-main:hover, .hero .cta .b-line:hover { background: #fff; color: #0c0d0f; }
 .start-n { order: 3; color: #b6bcc6; font-size: 14px; line-height: 1; text-align: center; }
 @media (pointer: coarse) { .start-n { display: none; } }
 .hero-f { margin-top: 26px; }

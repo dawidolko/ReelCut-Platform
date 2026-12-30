@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.1 - 2026-12-30
+
+### Fixed
+- The white frame of a clip that is larger than the picture, or turned, was drawn over the whole editor. The frame and its handles now stay inside the picture and can always be reached.
+- The text of the second button on the home page was invisible under the pointer.
+
 ## 2.5.0 - 2026-12-30
 
 ### Added

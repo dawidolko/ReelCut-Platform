@@ -8,6 +8,7 @@
  * The trailer: heard on request on the home page, and a project of its own in the editor.
  * The tutorial: offered once on a sample, opened by an address, every step ticked by the real thing.
  * 1. No model files: the editor says so and takes the words from the user.
+ * The frame of a selected clip: enlarged and turned, it never leaves the picture.
  * 3. Captions: every style, an accent, files.
  */
 import { execFileSync } from 'node:child_process';
@@ -161,6 +162,43 @@ for (const codec of ['mp4', 'webm']) {
   await page.context().close();
 }
 
+{
+  const page = await open('?sample=film');
+  await loaded(page);
+  const outside = () => page.evaluate(() => {
+    const frame = document.querySelector('.stage-frame').getBoundingClientRect();
+    return [...document.querySelectorAll('.hold-in, .grab:not(.spin-h)')].map((item) => item.getBoundingClientRect()).filter((item) => item.left < frame.left - 10 || item.top < frame.top - 10 || item.right > frame.right + 10 || item.bottom > frame.bottom + 10).length;
+  });
+  const opening = await page.locator('.k-video.clip').evaluateAll((clips) => { const at = document.querySelector('.playhead').getBoundingClientRect().left; return clips.findIndex((clip) => { const area = clip.getBoundingClientRect(); return area.left <= at && area.right > at; }); });
+  await page.locator('.k-video.clip .clip-b').nth(opening).dispatchEvent('click', { detail: 0 });
+  await page.waitForSelector('.hold');
+  const frame = await page.locator('.stage-frame').boundingBox();
+  const pull = async (from, to) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+  };
+  const centre = async (selector) => { const box = await page.locator(selector).boundingBox(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
+  const middle = { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 };
+  const corner = await centre('.grab.at-nw');
+  const inward = { x: middle.x + (corner.x - middle.x) * 0.5, y: middle.y + (corner.y - middle.y) * 0.5 };
+  await pull(inward, inward);
+  await pull(corner, inward);
+  const less = await page.locator('.hold').boundingBox();
+  check('a corner makes the clip smaller', less.width < frame.width * 0.7, [less.width, frame.width]);
+  await pull(await centre('.grab.at-nw'), { x: middle.x + (corner.x - middle.x) * 1.02, y: middle.y + (corner.y - middle.y) * 1.02 });
+  await pull(inward, inward);
+  for (let i = 0; i < 2; i += 1) await pull({ ...(await centre('.grab.at-se')) }, { x: frame.x + frame.width + (phone ? 6 : 160), y: frame.y + frame.height + 90 });
+  check('the frame of an enlarged clip stays inside the picture', (await outside()) === 0, await outside());
+  await shot(page, 'enlarged');
+  await pull(await centre('.grab.spin-h'), { x: frame.x + frame.width * 0.9, y: frame.y + frame.height * 0.35 });
+  check('the frame of a turned clip stays inside the picture', (await outside()) === 0, await outside());
+  await shot(page, 'turned');
+  check('no errors while a clip is resized and turned', !page.errors.length, page.errors);
+  await page.context().close();
+}
 {
   const page = await open('?sample=green', { fresh: true });
   await loaded(page);
