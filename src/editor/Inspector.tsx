@@ -1,6 +1,7 @@
 'use client';
 
-/* The right side: everything that can be changed about the selected clip, or about the whole video when nothing is selected. */
+/* The right side: everything that can be changed about the selected clip, or about the whole video when nothing is selected.
+   find: Writing in a text that is not on the picture moves the playhead to it, so the change can be seen. */
 import { useEffect, useRef, useState, type PointerEvent as Press, type ReactNode } from 'react';
 import { wheelRgb } from '@/lib/grade';
 import { hasKey, removeKey, setKey, setValue, valueAt } from '@/lib/motion';
@@ -318,10 +319,15 @@ function TextForm({ clip, text }: { clip: Clip; text: TextProps }) {
   const change = (values: Partial<TextProps>, tag = '') => session.editClips((c) => (c.text ? { ...c, text: { ...c.text, ...values } } : c), tag);
   const choice = <T extends string>(list: readonly T[], name: (v: T) => string) => list.map((value) => ({ value, label: name(value) }));
   const motions = ['none', 'fade', 'rise', 'pop', 'slide', 'blur'] as const;
+  const find = () => {
+    if (session.time >= clip.start && session.time < clip.start + clip.length) return;
+    session.pause();
+    session.seek(clip.start + Math.min(1, clip.length / 2));
+  };
   return (
     <>
       <div className="group">
-        <Field label={say('content')}><textarea className="inp" rows={3} value={text.text} onChange={(e) => session.editClips((c) => retext(c, e.target.value), 'text')} /></Field>
+        <Field label={say('content')}><textarea className="inp" rows={3} value={text.text} onFocus={find} onChange={(e) => session.editClips((c) => retext(c, e.target.value), 'text')} /></Field>
         <Select label={say('style')} value={text.style} options={choice(STYLES, (v) => say(`s_${v}`))} onChange={(style) => change({ style })} />
         <Select label={say('font')} value={text.font} options={choice(FONT_IDS, (v) => say(`f_${v}`))} onChange={(font) => change({ font })} />
         <Slider label={say('scale')} value={text.size} min={0.03} max={0.35} step={0.005} scale={1000} onChange={(size) => change({ size }, 'size')} />

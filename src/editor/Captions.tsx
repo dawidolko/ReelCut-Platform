@@ -53,13 +53,15 @@ export function CaptionPanel() {
   const time = useTime(0.1);
   const frame = frameSize(project);
   const lines = captionClips(project);
-  const base: TextProps = lines[0]?.text ?? { ...CAPTION_STYLES.spotlight, text: '' };
+  const [wanted, setWanted] = useState<CaptionLook>(CAPTION_STYLES.spotlight);
+  const base: TextProps = lines[0]?.text ?? { ...wanted, text: '' };
   const y = lines[0]?.y ?? captionY(frame);
   const words = session.spoken().list;
   const style = styleOf(base);
 
   const all = (values: Partial<TextProps>, tag = '') => session.edit((p) => mapClips(p, lines.map((c) => c.id), (c) => ({ ...c, text: { ...c.text!, ...values } })), tag);
   const wear = (look: CaptionLook) => {
+    if (!lines.length) return setWanted(look);
     const known = new Set(words.map((w) => w.id));
     if (words.length && lines.every((c) => c.cues?.some((cue) => known.has(cue.id)))) return session.caption({ ...look, text: '' });
     all(look);
@@ -84,8 +86,8 @@ export function CaptionPanel() {
   const place = (Object.keys(places) as (keyof typeof places)[]).find((k) => Math.abs(places[k] - y) < 0.02);
 
   const source = !lines.length && (words.length ? (
-    <Button look="main" size={40} wide icon="captions" onClick={() => session.caption()}>{say('fromWords')}</Button>
-  ) : session.talking() ? <WordSource short onDone={() => session.caption()} /> : (
+    <Button look="main" size={40} wide icon="captions" onClick={() => session.caption(base)}>{say('fromWords')}</Button>
+  ) : session.talking() ? <WordSource short onDone={() => session.caption(base)} /> : (
     <>
       {draft === null ? <Button wide icon="text" onClick={() => setDraft('')}>{say('fromText')}</Button> : (
         <div className="group">
@@ -117,10 +119,10 @@ export function CaptionPanel() {
         event.target.value = '';
         if (chosen) void open(chosen);
       }} />
-      {lines.length > 0 && <h3>{say('style')}</h3>}
+      <h3>{say('style')}</h3>
       <div className="grid2" role="group" aria-label={say('style')}>
         {CAPTION_STYLE_IDS.map((id) => (
-          <button key={id} type="button" className="shot" aria-pressed={lines.length > 0 && style === id} disabled={!lines.length} onClick={() => wear(CAPTION_STYLES[id])}>
+          <button key={id} type="button" className="shot" aria-pressed={style === id} onClick={() => wear(CAPTION_STYLES[id])}>
             <span className="shot-t"><TextPreview caption props={{ ...CAPTION_STYLES[id], text: say('sampleLine') }} /></span>
             <span>{say(`c_${id}`)}</span>
           </button>

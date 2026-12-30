@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.6.0 - 2026-12-31
+
+### Added
+- Looks and transitions work without selecting a clip first: they change the clip under the playhead, and the panel says which one that is.
+- A caption style can be chosen before there are captions. The captions are then made in that style.
+- Transcript, highlights and silence no longer end in "add a recording first". They offer to choose a recording, to record a voice, or to open the rocket launch with its commentator.
+
+### Changed
+- A sample project shows its picture at once: a still stands in until the shot has arrived, on the timeline as well, and the shot under the playhead is loaded before the others.
+- The timeline opens where the playhead stands and follows it when it jumps, which on a phone used to leave it out of sight.
+- Writing in a text that is not on the picture moves the playhead to it.
+
+### Fixed
+- Stickers were cut in half in their panel.
+
 ## 2.5.1 - 2026-12-30
 
 ### Fixed

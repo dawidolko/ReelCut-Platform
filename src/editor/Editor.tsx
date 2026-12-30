@@ -115,6 +115,7 @@ function Suite() {
   }, [session, queue]);
 
   const files = () => picker.current?.click();
+  session.pick = files;
   const theme = () => {
     const next = light ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;

@@ -3,6 +3,7 @@
 /* The picture: the live canvas and, on top of it, the frame of the selected clip with its handles and guide lines.
    density: The preview is drawn no larger than it is seen, which is what keeps playback smooth.
    hold: The frame and its handles stay inside the picture, also when the clip is larger than it or turned.
+   waiting: Until a sample shot has arrived, its still stands where the shot will be.
    clip: The press is turned into a place in the footage itself, so it means the same after the frame moves. */
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { alignBox, holdOf, insideBox, setValue, valueAt, type Box } from '@/lib/motion';
@@ -124,6 +125,10 @@ export function Stage({ onFiles, onTidy, onTour }: { onFiles: () => void; onTidy
     session.editClips((c) => setValue(setValue(c, 'x', valueAt(c, 'x', t) + by[0], t), 'y', valueAt(c, 'y', t) + by[1], t), 'nudge');
   };
 
+  const waiting = session.loading > 0 && size.width > 0 ? layersAt(project, time).flatMap(({ clip: c }) => {
+    const media = session.media(c);
+    return media?.sample && media.kind !== 'audio' && !c.chroma && !session.assets.has(media.id) ? [{ id: c.id, picture: media.sample, at: boxOf(project, c, time, size) }] : [];
+  }) : [];
   const safe = session.safe === 'none' ? null : SAFE[session.safe];
   const empty = session.ready && totalLength(project) === 0 && !session.loading;
   return (
@@ -131,6 +136,7 @@ export function Stage({ onFiles, onTidy, onTour }: { onFiles: () => void; onTidy
       <div className="stage-room" ref={room}>
         <div className="stage-frame" data-aim={session.aim ? true : undefined} style={size} onPointerDown={press}>
           <canvas ref={canvas} width={Math.max(2, Math.round(frame.width * shrink))} height={Math.max(2, Math.round(frame.height * shrink))} role="img" aria-label={say('preview')} />
+          {waiting.length > 0 && <div className="hold-in">{waiting.map(({ id, picture, at }) => <img key={id} className="wait" src={`/sample/${picture}.webp`} alt="" style={{ width: at.width, height: at.height, left: at.x - at.width / 2, top: at.y - at.height / 2 }} />)}</div>}
           {safe && <div className="safe" style={{ top: `${safe[0] * 100}%`, right: `${safe[1] * 100}%`, bottom: `${safe[2] * 100}%`, left: `${safe[3] * 100}%` }} />}
           {lines.x !== null && <i className="guide" style={{ left: lines.x, top: 0, bottom: 0, width: 1 }} />}
           {lines.y !== null && <i className="guide" style={{ top: lines.y, left: 0, right: 0, height: 1 }} />}

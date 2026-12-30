@@ -26,7 +26,7 @@
 - **Timeline** with video, overlay, text, voice and music tracks: drag between tracks, trim handles, snapping with a guide line, ripple delete, multi-selection, copy and paste, markers, mute, solo, lock and hide, zoom at the pointer and an overview strip. Thumbnails and waveforms on every clip.
 - **Work on the picture**: select, move, scale and rotate video, pictures, text and stickers with handles, alignment guides and safe zones of TikTok, Reels and Shorts.
 - **Keyframes** for position, size, rotation, opacity and volume, with easing.
-- **Transitions**: dissolve, through black, slide, zoom and wipe, with a length handle on the timeline.
+- **Transitions**: dissolve, through black, slide, zoom and wipe, with a length handle on the timeline. Transitions and looks change the clip under the playhead, so nothing has to be selected first.
 - **Captions**: eighteen styles that light up word by word, own accent colour, a caption list, SRT and WebVTT in and out, five typefaces with Polish letters.
 - **Colour**: exposure, contrast, warmth, vibrance, hue, three colour wheels, one press that corrects light and colours, sharpness, glow and grain, twenty-one looks with live thumbnails, and a chroma key with edge and spill controls. All in one WebGL shader.
 - **Voice**: ten ready sounds (podcast, clear, warm, narrator, old radio, telephone, hall, echo, deeper, higher), or tones, evenness, softer s, room, echo and pitch by hand.

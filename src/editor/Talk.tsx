@@ -14,6 +14,7 @@ import { Icon } from '@/ui/Icon';
 import { Button, Field, IconButton, Menu, Segments } from '@/ui/ui';
 import { download } from './engine/export';
 import { modelState, type ModelState } from './engine/models';
+import { NeedVoice } from './NeedVoice';
 import { useSession } from './session';
 import type { Key, Say } from './strings';
 import { WorkBar } from './WorkBar';
@@ -36,7 +37,7 @@ export function WordSource({ short, onDone }: { short?: boolean; onDone?: () => 
   const [model, again] = useModel('speech');
   const file = useRef<HTMLInputElement>(null);
   const found = session.talking();
-  if (!found) return <p className="note">{say('noSoundYet')}</p>;
+  if (!found) return <NeedVoice lead={say('noSoundYet')} />;
   if (session.work) return <WorkBar />;
   const ready = model?.state === 'ready';
   const load = async () => {
@@ -155,7 +156,7 @@ export function TalkPanel() {
     return session.watchTime(mark);
   }, [session, list]);
 
-  if (!list.length) return <><p className="note">{say('talkLead')}</p><WordSource /></>;
+  if (!list.length) return session.talking() ? <><p className="note">{say('talkLead')}</p><WordSource /></> : <NeedVoice lead={say('talkLead')} />;
 
   const range: [number, number] | null = picked && [Math.min(...picked), Math.max(...picked)];
   const count = (kind: MarkKind) => [...marks.values()].filter((k) => k === kind).length;

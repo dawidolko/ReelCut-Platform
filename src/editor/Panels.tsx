@@ -17,8 +17,10 @@ import { CaptionPanel } from './Captions';
 import { CheckPanel } from './Check';
 import { HighlightPanel } from './Highlights';
 import { LookPreview, MediaPreview, StickerPreview, TextPreview } from './Previews';
-import { useSession, type PanelId } from './session';
+import { NeedVoice } from './NeedVoice';
+import { useSession, useTime, type PanelId } from './session';
 import { TalkPanel } from './Talk';
+import { clipName } from './Timeline';
 import { WorkBar } from './WorkBar';
 import type { Key } from './strings';
 
@@ -126,7 +128,7 @@ function StickerPanel() {
   return (
     <>
       <Swatches label={say('color')} value={color} colors={COLORS} custom={say('custom')} onChange={setColor} />
-      <div className="grid3">
+      <div className="grid3 stk">
         {STICKERS.map((id) => <button key={id} type="button" className="shot" onClick={() => add(id)}><span className="shot-t"><StickerPreview id={id} color={color} /></span><span>{say(`x_${id}`)}</span></button>)}
       </div>
     </>
@@ -213,12 +215,25 @@ export function Meter() {
   return <div className="fld"><span className="fld-l">{session.say('level')}</span><div className="bar"><i ref={bar} style={{ transition: 'none' }} /></div></div>;
 }
 
+function Target({ clips }: { clips: Clip[] }) {
+  const session = useSession();
+  if (!clips.length) return null;
+  const picked = session.selected.includes(clips[0].id);
+  return (
+    <p className="aimed">
+      <b>{clips.length > 1 ? `${clips.length} ${session.say('many')}` : clipName(session, clips[0])}</b>
+      {!picked && <span>{session.say('underHead')}</span>}
+    </p>
+  );
+}
+
 const KINDS: TransitionKind[] = ['cut', 'dissolve', 'dip', 'slide', 'zoom', 'wipe'];
 
 function TransitionPanel() {
   const session = useSession();
-  const { say, clips } = session;
-  const seen = clips.filter((c) => c.kind !== 'audio');
+  const { say } = session;
+  useTime(0.2);
+  const seen = session.target((c) => c.kind !== 'audio');
   const now = seen[0]?.transition;
   const all = () => session.edit((p) => {
     const row = p.clips.filter((c) => p.tracks.some((t) => t.id === c.trackId && t.kind === 'video')).sort((a, b) => a.start - b.start).slice(1).map((c) => c.id);
@@ -226,17 +241,18 @@ function TransitionPanel() {
   });
   return (
     <>
+      <Target clips={seen} />
       <div className="grid2">
         {KINDS.map((kind) => (
-          <button key={kind} type="button" className={`shot tr-${kind}`} disabled={!seen.length} aria-pressed={now?.kind === kind} onClick={() => session.editClips((c) => ({ ...c, transition: { ...c.transition, kind } }))}>
+          <button key={kind} type="button" className={`shot tr-${kind}`} disabled={!seen.length} aria-pressed={now?.kind === kind} onClick={() => session.editTarget(seen, (c) => ({ ...c, transition: { ...c.transition, kind } }))}>
             <span className="shot-x" aria-hidden="true"><img src="/sample/dome.webp" alt="" width="256" height="144" /><img src="/sample/canal.webp" alt="" width="256" height="144" /></span>
             <span>{say(`k_${kind}`)}</span>
           </button>
         ))}
       </div>
-      {!seen.length ? <p className="note">{say('pickAny')}</p> : (
+      {!seen.length ? <p className="note">{say('addFirst')}</p> : (
         <>
-          <Slider label={say('length')} value={now!.length} min={0.1} max={3} step={0.05} digits={2} unit=" s" disabled={now!.kind === 'cut'} onChange={(length) => session.editClips((c) => ({ ...c, transition: { ...c.transition, length } }), 'transition')} />
+          <Slider label={say('length')} value={now!.length} min={0.1} max={3} step={0.05} digits={2} unit=" s" disabled={now!.kind === 'cut'} onChange={(length) => session.editTarget(seen, (c) => ({ ...c, transition: { ...c.transition, length } }), 'transition')} />
           <p className="note">{say('transNote')}</p>
           <Button wide onClick={all}>{say('allCuts')}</Button>
         </>
@@ -248,12 +264,15 @@ function TransitionPanel() {
 function LookPanel() {
   const session = useSession();
   const { say } = session;
-  const clip = session.clips.find((c) => c.kind === 'video' || c.kind === 'image');
-  if (!clip) return <p className="note">{say('pickClip')}</p>;
+  useTime(0.2);
+  const clips = session.target((c) => c.kind === 'video' || c.kind === 'image');
+  const [clip] = clips;
+  if (!clip) return <p className="note">{say('addFirst')}</p>;
   if (session.grader && !session.grader.works) return <p className="note">{say('noGl')}</p>;
-  const change = (values: Partial<Clip>, tag = '') => session.editClips((c) => (c.mediaId ? { ...c, ...values } : c), tag);
+  const change = (values: Partial<Clip>, tag = '') => session.editTarget(clips, (c) => (c.mediaId ? { ...c, ...values } : c), tag);
   return (
     <>
+      <Target clips={clips} />
       <div className="grid2">
         {Object.keys(LOOKS).map((look) => (
           <button key={look} type="button" className="shot" aria-pressed={clip.look === look} onClick={() => change({ look })}>
@@ -335,7 +354,7 @@ function SilencePanel() {
     session.changed();
     return () => session.set({ silence: null });
   }, [session, session.selected.join(), session.loading === 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!silence?.ids.length) return <p className="note">{say('needSound')}</p>;
+  if (!silence?.ids.length) return <NeedVoice lead={say('needSound')} />;
   const { settings, ranges } = silence;
   const change = (values: Partial<typeof settings>) => (session.findSilence({ ...settings, ...values }), session.changed());
   const cut = ranges.reduce((sum, r) => sum + r.to - r.from, 0);

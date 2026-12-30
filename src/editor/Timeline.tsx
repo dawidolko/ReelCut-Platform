@@ -4,7 +4,8 @@
    Film: Thumbnails and the waveform of a clip, drawn once per size.
    `view` stands for the size and the trim, which settle a moment after the last drag event.
    zoomTo: Zooms while the moment under the pointer, or the playhead, stays where it is.
-   Playback keeps the playhead in view by turning the page.
+   show: Keeps the playhead in view, by turning the page in playback, unless something is being dragged. A hand
+   that scrolled away is left alone until the time changes.
    follow: Follows a press until it ends. Reaching an edge of the timeline scrolls it.
    On touch the first tap selects, so that a swipe can still scroll the timeline.
    Overview: The whole project in one strip, with the visible part framed. Press or drag to go there. */
@@ -131,17 +132,28 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
       node.removeEventListener('touchend', pinch);
     };
   }, [zoomTo, scale, head]);
-  useEffect(() => session.watchTime(() => {
-    const node = scroller.current;
-    if (!node || !session.player.playing) return;
-    const x = session.time * scale - node.scrollLeft;
-    if (x > node.clientWidth - head - 40 || x < 0) node.scrollLeft = session.time * scale - 40;
-  }), [session, scale, head]);
+  const held = useRef(false);
+  const seen = useRef<number | null>(null);
+  useEffect(() => void (seen.current = null), [project.id]);
+  useEffect(() => {
+    const show = () => {
+      const node = scroller.current;
+      const { time } = session;
+      if (!node || held.current || time === seen.current) return;
+      seen.current = time;
+      const x = time * scale - node.scrollLeft;
+      const { playing } = session.player;
+      if (x > node.clientWidth - head - (playing ? 40 : 0) || x < 0) node.scrollLeft = time * scale - (playing ? 40 : room / 3);
+    };
+    show();
+    return session.watchTime(show);
+  }, [session, project.id, scale, head, room, lane]);
 
   const timeAt = (clientX: number) => (clientX - scroller.current!.getBoundingClientRect().left - head + scroller.current!.scrollLeft - PAD) / scale;
 
   const follow = (event: Press, move: (e: PointerEvent) => void, done?: (e: PointerEvent) => void) => {
     const id = event.pointerId;
+    held.current = true;
     const step = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
       const area = scroller.current!.getBoundingClientRect();
@@ -154,6 +166,8 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
       removeEventListener('pointermove', step);
       removeEventListener('pointerup', end);
       removeEventListener('pointercancel', end);
+      held.current = false;
+      seen.current = session.time;
       done?.(e);
       if (session.guide !== null) session.set({ guide: null });
     };
@@ -336,7 +350,7 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
                     const times = [...new Set((Object.keys(clip.keys) as Prop[]).flatMap((prop) => clip.keys[prop]!.map((key) => key.t)))].filter((t) => t >= -0.01 && t <= clip.length + 0.01);
                     return (
                       <div key={clip.id} data-clip={clip.id} className={`clip k-${track.kind === 'voice' ? 'sound' : track.kind === 'music' ? 'music' : clip.kind}${on ? ' on' : ''}${clip.enabled ? '' : ' dim'}`} style={{ left: PAD + clip.start * scale, width }} onPointerDown={(e) => pressClip(e, clip)} onDoubleClick={onEdit}>
-                        {asset && <Film clip={clip} asset={asset} width={width} height={height - 6} />}
+                        {asset ? <Film clip={clip} asset={asset} width={width} height={height - 6} /> : session.media(clip)?.sample && clip.kind !== 'audio' && <i className="clip-w" style={{ backgroundImage: `url(/sample/${session.media(clip)!.sample}.webp)` }} />}
                         <button type="button" className="clip-b" aria-pressed={on} aria-label={`${name}, ${frameCode(clip.start, fps)}, ${clip.length.toFixed(1)} s`} onClick={(e) => e.detail === 0 && session.select([clip.id], e.shiftKey)}>
                           {width > 34 && <span style={moving && width - moving > 60 ? { marginLeft: moving + 8, maxWidth: width - moving - 12 } : undefined}>{name}{clip.speed !== 1 || clip.speedEnd !== 1 ? ` · ${clip.speed.toFixed(2).replace(/0$/, '')}x` : ''}</span>}
                         </button>

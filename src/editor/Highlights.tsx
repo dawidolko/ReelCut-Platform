@@ -13,6 +13,7 @@ import { WINDOW } from '@/lib/silence';
 import { captionClips } from '@/lib/captions';
 import { endOf, totalLength } from '@/lib/timeline';
 import { Button, Checkbox, IconButton, Segments, Switch } from '@/ui/ui';
+import { NeedVoice } from './NeedVoice';
 import { useSession, type Session } from './session';
 
 function energyOf(session: Session): Energy {
@@ -51,7 +52,7 @@ export function HighlightPanel() {
     return suggestClips(list, fillers, energyOf(session), total, { least, most, count: 8 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, length, total, loaded]);
-  if (!session.talking()) return <><p className="note">{say('highLead')}</p><p className="note">{say('noSoundYet')}</p></>;
+  if (!session.talking()) return <NeedVoice lead={say('highLead')} />;
   const key = (s: Suggestion) => `${s.from.toFixed(1)}-${s.to.toFixed(1)}`;
   const chosen = found.filter((s) => !out.includes(key(s)));
   const send = () => {

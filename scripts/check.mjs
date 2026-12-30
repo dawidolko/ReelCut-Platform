@@ -10,6 +10,7 @@
  * 1. No model files: the editor says so and takes the words from the user.
  * The frame of a selected clip: enlarged and turned, it never leaves the picture.
  * 3. Captions: every style, an accent, files.
+ * The panels without a selection: they work on the clip under the playhead and never end in a blank.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -241,7 +242,7 @@ for (const codec of ['mp4', 'webm']) {
   const page = await open('?tool=transcript');
   await page.locator('input[type=file][multiple]').setInputFiles(recording);
   await loaded(page);
-  check('says that the speech model is missing', await page.getByText('not installed on this site yet').first().isVisible());
+  check('says that the speech model is missing', await page.getByText('not installed on this site yet').first().waitFor({ timeout: 3000 }).then(() => true, () => false));
   await page.getByRole('button', { name: 'Paste the text' }).click();
   await page.locator('textarea').first().fill('Good morning, um, this is a short test. We cut we cut words here. Then we export the film.');
   await page.getByRole('button', { name: 'Match to the sound' }).click();
@@ -391,6 +392,49 @@ await page.context().close();
   await shot(own, 'whole');
   check('no errors with an own recording', !own.errors.length, own.errors);
   await own.context().close();
+}
+
+{
+  const film = await open('?sample=film');
+  const clip = () => film.locator('.clip.k-video.on');
+  await panel(film, 'Stickers');
+  const cut = await film.locator('.stk canvas').evaluateAll((all) => all.filter((node) => {
+    const [inner, outer] = [node.getBoundingClientRect(), node.parentElement.getBoundingClientRect()];
+    const { data } = node.getContext('2d').getImageData(0, 0, node.width, 1);
+    return inner.height > outer.height + 1 || data.some((v) => v > 0);
+  }).length);
+  check('every sticker is seen whole', (await film.locator('.stk canvas').count()) === 10 && cut === 0, cut);
+  await shot(film, 'stickers');
+  await loaded(film);
+  for (const name of ['Looks', 'Transitions']) {
+    await film.keyboard.press('Escape');
+    await panel(film, name);
+    check(`${name} change the clip under the playhead`, (await clip().count()) === 0 && (await film.locator('.aimed').innerText()).includes('Robot on the canal'), await film.locator('.aimed').innerText());
+    await shot(film, name.toLowerCase());
+    const tile = film.locator('.side.left .shot, .words-dock .shot').nth(2);
+    await tile.click();
+    check(`${name}: the choice is marked`, (await tile.getAttribute('aria-pressed')) === 'true');
+    if (!phone) check(`${name}: the clip is selected with it`, (await clip().count()) === 1);
+  }
+  await film.keyboard.press('Escape');
+  if (phone) await film.locator('.words-dock .side-h button').click();
+  const sight = async () => {
+    const [body, line] = [await film.locator('.tl-body').boundingBox(), await film.locator('.playhead').first().boundingBox()];
+    return line.x >= body.x && line.x <= body.x + body.width;
+  };
+  check('the playhead is in view', await sight());
+  await film.keyboard.press('End');
+  await film.waitForTimeout(300);
+  check('the timeline follows a jump', await sight());
+  await film.keyboard.press('Home');
+  await panel(film, 'Captions');
+  await film.locator('.shot', { hasText: 'Loud' }).click();
+  check('a caption style can be chosen before there is a caption', (await film.locator('.shot[aria-pressed=true]', { hasText: 'Loud' }).count()) === 1);
+  await panel(film, 'Silence');
+  check('a panel for speech shows the ways to get it', (await film.getByRole('button', { name: 'Record your voice' }).isVisible()) && (await film.getByRole('button', { name: 'Choose a recording' }).isVisible()));
+  await shot(film, 'no-voice');
+  check('no errors in the trailer', !film.errors.length, film.errors);
+  await film.context().close();
 }
 await browser.close();
 console.log(failed ? `${failed} failed` : 'All passed');

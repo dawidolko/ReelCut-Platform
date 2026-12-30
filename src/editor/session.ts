@@ -22,7 +22,8 @@
    untouched: The sample stands on a chosen frame until somebody plays it or moves the playhead.
    Sliders bound to the clock learn the new time at once: an arrow key sends two events in a row, and the
    second would undo the first.
-   fill: Loads the files a project names. Several at a time, each shown as soon as it is there.
+   target: What a panel changes: the selected clips that suit it, or else the clip under the playhead.
+   fill: Loads the files a project names: first what the playhead stands on, then the rest together.
    inspect: Listens to a recording and looks through it. The result stays until the page is closed.
    glances: The thumbnails that lie inside the clip, or the nearest one for a very short clip.
    improve: Mends only what the check has found, each scene with its own light and colours, and gives the voice the podcast tone unless it has one.
@@ -33,7 +34,7 @@ import { CAPTION_STYLES, captionY } from '@/lib/caption-styles';
 import { push, redo, start, undo, type History } from '@/lib/history';
 import { cutRanges, DEFAULT_SILENCE, silenceIn, type Range, type SilenceSettings } from '@/lib/silence';
 import { emptyProject, frameSize, newClip, newId, type Clip, type Locale, type Media, type Project, type TrackKind } from '@/lib/project';
-import { addClip, endOf, mapClips, paste, removeClips, rippleDelete, split, totalLength } from '@/lib/timeline';
+import { isLocked, addClip, endOf, mapClips, paste, removeClips, rippleDelete, split, totalLength } from '@/lib/timeline';
 import { alignText, captionWords, cutsIn, cutWords, findMarks, longPauses, spokenWords, transcriptFrom, type MarkKind, type Spoken } from '@/lib/transcript';
 import { standUp } from '@/lib/layouts';
 import { sourceSpan } from '@/lib/motion';
@@ -86,6 +87,7 @@ export class Session {
   silence: { settings: SilenceSettings; ranges: Range[]; ids: string[] } | null = null;
   notify: (note: Note) => void = () => undefined;
   send: (projects: Project[]) => void = () => undefined;
+  pick: () => void = () => undefined;
   say: (key: Key) => string;
   player: Player;
   grader: Grader | null = null;
@@ -110,6 +112,20 @@ export class Session {
   }
   get clips(): Clip[] {
     return this.project.clips.filter((c) => this.selected.includes(c.id));
+  }
+  target(fits: (clip: Clip) => boolean): Clip[] {
+    const picked = this.clips.filter(fits);
+    if (picked.length) return picked;
+    const { project, time } = this;
+    const row = (kind: TrackKind) => project.clips.filter((c) => fits(c) && !isLocked(project, c) && project.tracks.some((t) => t.id === c.trackId && t.kind === kind)).sort((a, b) => a.start - b.start);
+    const main = row('video');
+    const found = main.find((c) => time >= c.start && time < endOf(c)) ?? row('overlay').find((c) => time >= c.start && time < endOf(c)) ?? main.findLast((c) => c.start <= time) ?? main[0];
+    return found ? [found] : [];
+  }
+  editTarget(clips: Clip[], change: (clip: Clip) => Clip, tag = '') {
+    const ids = clips.map((c) => c.id);
+    if (ids.some((id) => !this.selected.includes(id))) this.selected = ids;
+    this.edit((p) => mapClips(p, ids, change), tag);
   }
   media = (clip?: Clip): Media | undefined => this.project.media.find((m) => m.id === clip?.mediaId);
 
@@ -561,9 +577,10 @@ export class Session {
     this.addMedia(this.project.media.find((m) => m.id === media.id)!, where);
   }
   private async fill(list: Media[]) {
-    await Promise.all(list.filter((m) => !this.assets.has(m.id)).map(async (media) => {
-      this.loading += 1;
-      this.changed();
+    const { time } = this;
+    const wanted = list.filter((m) => !this.assets.has(m.id));
+    const [seen, rest] = [true, false].map((now) => wanted.filter((m) => this.project.clips.some((c) => c.mediaId === m.id && time >= c.start && time < endOf(c)) === now));
+    const load = async (media: Media) => {
       try {
         const blob = media.sample ? await sampleBlob(media.sample) : await readFile(media.id);
         if (!blob) throw new Error('missing');
@@ -577,16 +594,20 @@ export class Session {
       this.loading -= 1;
       this.changed();
       this.draw();
-    }));
+    };
+    this.loading += wanted.length;
+    this.changed();
+    await Promise.all(seen.map(load));
+    await Promise.all(rest.map(load));
   }
-  open(project: Project) {
+  open(project: Project, at = 0) {
     this.player.pause();
     this.history = start(project);
     this.selected = [];
     this.silence = null;
     this.saved = 'yes';
     this.untouched = false;
-    this.player.seek(0, project);
+    this.player.seek(at, project);
     this.player.extra = 1;
     this.heard = null;
     this.changed();
@@ -597,11 +618,9 @@ export class Session {
     void loadFonts().then(this.draw);
     const last = sample ? undefined : (await listProjects().catch(() => []))[0]?.project;
     this.ready = true;
-    const opened = this.open(sample === 'film' ? trailerProject(this.locale, aspect) : sample === 'green' ? greenProject(this.locale, aspect) : sample ? sampleProject(this.locale, aspect, short) : (last ?? emptyProject(this.say('untitled'))));
-    if (sample) {
-      this.seek(sample === 'film' ? TRAILER_OPENS_AT : sample === 'green' ? GREEN_OPENS_AT : OPENS_AT);
-      this.untouched = true;
-    }
+    const at = sample === 'film' ? TRAILER_OPENS_AT : sample === 'green' ? GREEN_OPENS_AT : sample ? OPENS_AT : 0;
+    const opened = this.open(sample === 'film' ? trailerProject(this.locale, aspect) : sample === 'green' ? greenProject(this.locale, aspect) : sample ? sampleProject(this.locale, aspect, short) : (last ?? emptyProject(this.say('untitled'))), at);
+    this.untouched = Boolean(sample);
     await opened;
   }
   async save() {
