@@ -21,19 +21,21 @@
 
 - **Edit by text**: delete words in the transcript and the picture and sound go with them; search, correct, bring back, name speakers. Hesitations, repeats, empty phrases and pauses are marked in Polish and English. The words come from pasted text, SRT or VTT. A speech model on the device is [prepared but not installed](docs/models.md).
 - **Make a clip** in one press: tidies the speech, reduces noise, levels to -14 LUFS, follows the action in a vertical frame and adds captions. Every step can be undone.
+- **Check a recording**: add your own file and see its loudness, noise, distortion, light, colour cast and resolution. Split it into scenes or into parts with speech, listen to each part, cut out what you do not need, and mend sound and picture in one press.
 - **Clips from a long recording**: whole statements that stand on their own, each with the reasons it was picked, exported together.
 - **Timeline** with video, overlay, text, voice and music tracks: drag between tracks, trim handles, snapping with a guide line, ripple delete, multi-selection, copy and paste, markers, mute, solo, lock and hide, zoom at the pointer and an overview strip. Thumbnails and waveforms on every clip.
 - **Work on the picture**: select, move, scale and rotate video, pictures, text and stickers with handles, alignment guides and safe zones of TikTok, Reels and Shorts.
 - **Keyframes** for position, size, rotation, opacity and volume, with easing.
 - **Transitions**: dissolve, through black, slide, zoom and wipe, with a length handle on the timeline.
 - **Captions**: eighteen styles that light up word by word, own accent colour, a caption list, SRT and WebVTT in and out, five typefaces with Polish letters.
-- **Colour**: exposure, contrast, warmth, three colour wheels, eleven looks with live thumbnails, and a chroma key with edge and spill controls. All in one WebGL shader.
+- **Colour**: exposure, contrast, warmth, vibrance, hue, three colour wheels, one press that corrects light and colours, sharpness, glow and grain, twenty-one looks with live thumbnails, and a chroma key with edge and spill controls. All in one WebGL shader.
+- **Voice**: ten ready sounds (podcast, clear, warm, narrator, old radio, telephone, hall, echo, deeper, higher), or tones, evenness, softer s, room, echo and pitch by hand.
 - **Sound**: noise reduction, noise gate, levelling, volume keyframes, fades, music that steps back under speech, silence removal with a preview on the timeline, pictures cut on the beat.
 - **Speed** from 0.25x to 4x with a ramp and optional pitch preservation. **Automatic reframing** that follows movement, or a face where the browser can detect one.
 - **Recording** of a voice over, the camera or the screen, straight onto the timeline.
 - **Export** to MP4 (H.264, HEVC, AV1, VP9, whichever the browser can write), WebM, GIF, PNG, M4A or WAV, with platform presets, a size limit, an estimate, progress, cancel and a queue.
 - **Projects** saved on the device by themselves, or as one `.reelcut` file. Undo history, J K L and a sheet of shortcuts.
-- **On a phone**: a focused layout with a tool bar under the thumb and large handles.
+- **On a phone**: the picture stays in view while you work in the lower half, a grip sets how tall that half is, two fingers zoom the timeline, and the editor can fill the whole screen.
 - **Seventeen guides** in English and Polish, each opening the editor in the right state, and a page that checks what your browser can do.
 
 ## Screenshots
@@ -47,6 +49,10 @@
 | Edit by text | Clips from a long recording |
 | --- | --- |
 | ![Selected words in the transcript next to the picture](docs/screenshots/words.webp) | ![Suggested clips with their reasons](docs/screenshots/clips.webp) |
+
+| Checking a recording | Working on a phone |
+| --- | --- |
+| ![The report about a recording with the corrected picture](docs/screenshots/check.webp) | <img src="docs/screenshots/check-phone.webp" alt="Editing a clip on a phone with the picture in view" width="260"> |
 
 | Green screen | Vertical frame with a safe zone |
 | --- | --- |

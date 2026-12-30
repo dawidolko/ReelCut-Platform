@@ -179,7 +179,7 @@ for (const codec of ['mp4', 'webm']) {
     word: async () => (await tour.locator('.w', { hasText: /^brave$/ }).click(), await tour.keyboard.press('Delete')),
     pause: () => tour.getByRole('button', { name: 'Cut the marked' }).click(),
     split: async () => (await tour.locator('.clip.k-video .clip-b').nth(4).dispatchEvent('click', { detail: 0 }), await tour.keyboard.press('s')),
-    looks: async () => (phone && (await tour.locator('.dock [data-tool=captions]').click()), await tour.locator('[role=group][aria-label=Style] .shot').nth(3).click(), phone && (await tour.locator('dialog .dlg-h button').click())),
+    looks: async () => tour.locator('[role=group][aria-label=Style] .shot').nth(3).click(),
     make: async () => (await tour.locator('[data-tool=tidy]').click(), await tour.waitForTimeout(300), await tour.locator('dialog[open] .dlg-h button').click()),
     export: async () => (await tour.locator('.top .b-main').click(), await tour.waitForTimeout(300), await tour.locator('dialog[open] .dlg-h button').click()),
   };
@@ -310,6 +310,49 @@ await page.context().close();
     check('the background of a person is blurred', true);
   }
   await quick.context().close();
+}
+{
+  const own = await open('');
+  await own.setInputFiles('input[accept^="video"]', recording);
+  await loaded(own);
+  await own.locator('.toast .b', { hasText: 'Check' }).click();
+  await own.waitForSelector('.found', { timeout: 120000 });
+  check('a recording gets a report', (await own.locator('.found li').count()) >= 5, (await own.locator('.found').innerText()).replace(/\s+/g, ' '));
+  await shot(own, 'report');
+  const before = await length(own);
+  const speech = own.getByRole('button', { name: /^Speech \(/ });
+  if (await speech.count()) await speech.click();
+  const rows = await own.locator('.parts li').count();
+  await own.getByRole('button', { name: 'Split into parts with speech' }).click();
+  await own.waitForTimeout(300);
+  check('it is split where somebody speaks', /New cuts on the timeline: [1-9]/.test(await own.locator('.toast').textContent()), rows);
+  await own.getByRole('button', { name: 'Keep only the speech' }).click();
+  await own.waitForTimeout(400);
+  check('only the speech stays', (await length(own)) < before - 0.3, [before, await length(own)]);
+  await own.getByRole('button', { name: 'Improve sound and picture' }).click();
+  await own.getByText('Done. Play it and compare').waitFor({ timeout: 240000 });
+  check('nothing that can be mended is left', !(await own.locator('.found [data-state=fix]').count()));
+  await shot(own, 'mended');
+  if (phone) await own.locator('.words-dock .side-h button').click();
+  await own.locator('.k-video.clip .clip-b').first().dispatchEvent('click', { detail: 0 }).catch(() => undefined);
+  if (phone) {
+    await own.locator('.dock button', { hasText: 'Edit' }).click();
+    check('the picture stays in view while a clip is edited', (await own.locator('.stage-frame').boundingBox()).height > 120 && (await own.locator('.words-dock').isVisible()));
+    await shot(own, 'edit');
+    const grip = await own.locator('.resizer').boundingBox();
+    const tall = async () => (await own.locator('.words-dock').boundingBox()).height;
+    const was = await tall();
+    await own.locator('.resizer').focus();
+    for (let i = 0; i < 4; i += 1) await own.keyboard.press('ArrowUp');
+    check('the lower half can be made taller', (await tall()) > was + 60 && grip.height >= 20, [was, await tall()]);
+  }
+  await own.getByRole('button', { name: 'Menu' }).first().click();
+  await own.getByRole('menuitem', { name: 'Full screen' }).click();
+  await own.waitForTimeout(500);
+  check('the editor takes the whole screen', await own.evaluate(() => document.querySelector('.suite').dataset.focus === 'true'));
+  await shot(own, 'whole');
+  check('no errors with an own recording', !own.errors.length, own.errors);
+  await own.context().close();
 }
 await browser.close();
 console.log(failed ? `${failed} failed` : 'All passed');

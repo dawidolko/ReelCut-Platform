@@ -14,6 +14,7 @@ import { Button, Menu, Segments, Slider, Swatches, Switch } from '@/ui/ui';
 import { creditsPath } from '@/content/routes';
 import { FILM, SCENES, sampleMedia, sampleName } from './engine/sample';
 import { CaptionPanel } from './Captions';
+import { CheckPanel } from './Check';
 import { HighlightPanel } from './Highlights';
 import { LookPreview, MediaPreview, StickerPreview, TextPreview } from './Previews';
 import { useSession, type PanelId } from './session';
@@ -22,7 +23,7 @@ import { WorkBar } from './WorkBar';
 import type { Key } from './strings';
 
 export const PANELS: { id: PanelId; icon: IconName }[] = [
-  { id: 'media', icon: 'media' }, { id: 'transcript', icon: 'transcript' }, { id: 'captions', icon: 'captions' }, { id: 'clips', icon: 'clips' }, { id: 'silence', icon: 'silence' }, { id: 'templates', icon: 'template' },
+  { id: 'media', icon: 'media' }, { id: 'check', icon: 'search' }, { id: 'transcript', icon: 'transcript' }, { id: 'captions', icon: 'captions' }, { id: 'clips', icon: 'clips' }, { id: 'silence', icon: 'silence' }, { id: 'templates', icon: 'template' },
   { id: 'text', icon: 'text' }, { id: 'stickers', icon: 'sticker' }, { id: 'sound', icon: 'music' }, { id: 'transitions', icon: 'transition' }, { id: 'looks', icon: 'looks' }, { id: 'record', icon: 'record' },
 ];
 export const COLORS = ['#ffffff', '#16181c', '#ff5a4f', '#ffd166', '#58b368', '#2bb3a3', '#4c8dff', '#e86fa6'];
@@ -30,6 +31,7 @@ export const STYLES: TextStyle[] = ['plain', 'title', 'outline', 'shadow', 'box'
 
 export function Panel({ id, onFiles }: { id: PanelId; onFiles: () => void }) {
   switch (id) {
+    case 'check': return <CheckPanel onFiles={onFiles} />;
     case 'transcript': return <TalkPanel />;
     case 'clips': return <HighlightPanel />;
     case 'media': return <MediaPanel onFiles={onFiles} />;

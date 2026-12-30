@@ -8,12 +8,15 @@
    Matte: Cutting a person out of the background. The masks are worked out on the device and kept outside the
    project.
    from: Where the clip begins in its source, in source seconds.
+   voice: Tone, evenness, space and pitch, or null for the sound as recorded.
    gate: Noise gate threshold in dBFS, or null when off.
    cues: Word times of a caption. Null means the time is shared by the length of the words.
    layout: `main` for a clip shown in a split layout, and its id on the copy that shows the other part.
    tracks: Fixed ids: the page made ahead of time and the live one must agree.
    complete: Fills in whatever a project saved by an earlier version does not have yet.
    outputSize: Output pixels, always even: the resolution names the shorter side. */
+
+import type { Voice } from './voice.ts';
 
 export type Locale = 'en' | 'pl';
 
@@ -44,6 +47,11 @@ export type Grade = {
   tint: number;
   fade: number;
   vignette: number;
+  vibrance: number;
+  hue: number;
+  clarity: number;
+  glow: number;
+  grain: number;
   shadows: Wheel;
   midtones: Wheel;
   highlights: Wheel;
@@ -112,6 +120,7 @@ export type Clip = {
   fadeOut: number;
   gate: number | null;
   clean: 0 | 1 | 2 | 3;
+  voice: Voice | null;
   matte: Matte | null;
   grade: Grade;
   look: string;
@@ -150,7 +159,7 @@ export type Project = {
 
 const FLAT: Wheel = { x: 0, y: 0, level: 0 };
 export const NEUTRAL: Grade = {
-  exposure: 0, contrast: 0, saturation: 0, temperature: 0, tint: 0, fade: 0, vignette: 0,
+  exposure: 0, contrast: 0, saturation: 0, temperature: 0, tint: 0, fade: 0, vignette: 0, vibrance: 0, hue: 0, clarity: 0, glow: 0, grain: 0,
   shadows: FLAT, midtones: FLAT, highlights: FLAT,
 };
 
@@ -189,7 +198,7 @@ export function newClip(trackId: string, kind: ClipKind, values: Partial<Clip> =
   return {
     id: newId(), trackId, kind, mediaId: null, start: 0, length: 4, from: 0, speed: 1, speedEnd: 1, keepPitch: true, enabled: true,
     x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1, volume: 1, fit: 'cover', crop: { l: 0, t: 0, r: 0, b: 0 }, flip: false,
-    keys: {}, fadeIn: 0, fadeOut: 0, gate: null, clean: 0, matte: null, grade: NEUTRAL, look: 'none', lookMix: 1, chroma: null,
+    keys: {}, fadeIn: 0, fadeOut: 0, gate: null, clean: 0, voice: null, matte: null, grade: NEUTRAL, look: 'none', lookMix: 1, chroma: null,
     transition: { kind: 'cut', length: 0.6 }, text: null, sticker: null, caption: false, cues: null, layout: null, ...values,
   };
 }
@@ -197,7 +206,7 @@ export function newClip(trackId: string, kind: ClipKind, values: Partial<Clip> =
 export function complete(saved: Project): Project {
   return {
     ...emptyProject(), ...saved,
-    clips: saved.clips.map((clip) => ({ ...newClip(clip.trackId, clip.kind), ...clip, text: clip.text ? { ...DEFAULT_TEXT, ...clip.text } : null })),
+    clips: saved.clips.map((clip) => ({ ...newClip(clip.trackId, clip.kind), ...clip, grade: { ...NEUTRAL, ...clip.grade }, text: clip.text ? { ...DEFAULT_TEXT, ...clip.text } : null })),
   };
 }
 

@@ -3,7 +3,7 @@
 /*
  * The guided tour: seven things done on the sample film, one after another. A light stands on the control that a step is about,
  * the rest of the editor stays usable (a phone shows the tools of a marked clip in the same bar, so a step about the bar lets the clip go first), and a step is ticked off when it has really been done, not when somebody pressed Next.
- * A sheet of the phone would cover the light, so there the step only points at the tool that opens it.
+ * On a phone a panel takes the lower half, so the light falls on that half.
  * The step decides once, when it begins.
  * Panels open and rows move while a step is on, so the light follows its control.
  * TourInvite: Offered once, on the first visit with a film already on the timeline. It takes no focus and
@@ -30,7 +30,7 @@ const STEPS: Step[] = [
   { id: 'word', at: ['.side.left', '.words-dock'], panel: 'transcript', before: (s) => (s.pause(), s.seek(1.5)), done: shorter },
   { id: 'pause', at: ['.talk-text', '.words-dock'], panel: 'transcript', done: shorter },
   { id: 'split', at: ['.tl', '.tl'], panel: null, before: (s) => (s.pause(), s.seek(23)), done: (s, first) => mark(s).clips > first.clips },
-  { id: 'looks', at: ['.side.left', '[data-tool=captions]'], panel: 'captions', before: (s) => (s.select([]), s.seek(20)), done: (s, first) => mark(s).style !== first.style },
+  { id: 'looks', at: ['.side.left', '.words-dock'], panel: 'captions', before: (s) => (s.select([]), s.seek(20)), done: (s, first) => mark(s).style !== first.style },
   { id: 'make', at: ['[data-tool=tidy]', '[data-tool=tidy]'], panel: null, before: (s) => s.select([]), done: () => dialog('.tidy') },
   { id: 'export', at: ['.top .b-main', '.top .b-main'], panel: null, done: () => dialog('.go') },
 ];
@@ -63,7 +63,7 @@ export function Tour({ narrow, onPanel, onClose }: { narrow: boolean; onPanel: (
 
   useEffect(() => {
     setDone(false);
-    onPanel(narrow && step.panel !== 'transcript' ? null : (step.panel ?? null));
+    onPanel(step.panel ?? null);
     step.before?.(session);
     first.current = mark(session);
     card.current?.querySelector<HTMLElement>('h2')?.focus();

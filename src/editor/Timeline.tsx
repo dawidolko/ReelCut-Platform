@@ -86,6 +86,7 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
   const fitted = clamp(room / Math.max(4, total * 1.03), 2, 200);
   const scale = zoom ?? (phone ? Math.max(fitted, 34) : fitted);
   const lane = Math.max(room, (total + 6) * scale);
+  const fingers = useRef<{ wide: number; scale: number } | null>(null);
   const anchor = useRef<{ time: number; x: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -113,8 +114,22 @@ export function Timeline({ phone, onEdit }: { phone: boolean; onEdit: () => void
       event.preventDefault();
       zoomTo(scale * Math.exp(-event.deltaY * 0.004), event.clientX - node.getBoundingClientRect().left - head);
     };
+    const spread = (event: TouchEvent) => Math.hypot(event.touches[0].clientX - event.touches[1].clientX, event.touches[0].clientY - event.touches[1].clientY);
+    const pinch = (event: TouchEvent) => {
+      if (event.touches.length !== 2) return void (fingers.current = null);
+      event.preventDefault();
+      const wide = Math.max(30, spread(event));
+      fingers.current ??= { wide, scale };
+      zoomTo((fingers.current.scale * wide) / fingers.current.wide, (event.touches[0].clientX + event.touches[1].clientX) / 2 - node.getBoundingClientRect().left - head);
+    };
     node.addEventListener('wheel', wheel, { passive: false });
-    return () => node.removeEventListener('wheel', wheel);
+    node.addEventListener('touchmove', pinch, { passive: false });
+    node.addEventListener('touchend', pinch);
+    return () => {
+      node.removeEventListener('wheel', wheel);
+      node.removeEventListener('touchmove', pinch);
+      node.removeEventListener('touchend', pinch);
+    };
   }, [zoomTo, scale, head]);
   useEffect(() => session.watchTime(() => {
     const node = scroller.current;

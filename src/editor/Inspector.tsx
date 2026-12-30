@@ -15,6 +15,7 @@ import { facesSupported, type Spot } from './engine/reframe';
 import { FONT_IDS } from './Captions';
 import { COLORS, Meter, Shapes, STYLES } from './Panels';
 import { useModel } from './Talk';
+import { VoiceShape } from './Check';
 import { WorkBar } from './WorkBar';
 import { useSession, useTime } from './session';
 import { clipName } from './Timeline';
@@ -222,17 +223,26 @@ function Colour({ clip }: { clip: Clip }) {
   const { say } = session;
   if (session.grader && !session.grader.works) return <p className="note">{say('noGl')}</p>;
   const { grade, chroma } = clip;
+  const others = session.project.clips.filter((c) => c.mediaId === clip.mediaId && c.id !== clip.id);
   const change = (values: Partial<typeof grade>, tag: string) => session.editClips((c) => ({ ...c, grade: { ...c.grade, ...values } }), tag);
-  const slider = (name: 'exposure' | 'contrast' | 'saturation' | 'temperature' | 'tint' | 'fade' | 'vignette', min = -1) => <Slider key={name} label={say(name)} value={grade[name]} min={min} max={1} scale={100} reset={0} onChange={(v) => change({ [name]: v }, name)} />;
+  const slider = (name: 'exposure' | 'contrast' | 'saturation' | 'temperature' | 'tint' | 'fade' | 'vignette' | 'vibrance' | 'hue' | 'clarity' | 'glow' | 'grain', min = -1) => <Slider key={name} label={say(name)} value={grade[name]} min={min} max={1} scale={100} reset={0} onChange={(v) => change({ [name]: v }, name)} />;
   const key = (values: Partial<NonNullable<typeof chroma>>) => session.editClips((c) => ({ ...c, chroma: { ...(c.chroma ?? { color: '#2bb04f', range: 0.3, soft: 0.25, spill: 0.8 }), ...values } }), 'chroma');
   return (
     <>
-      <div className="group">{(['exposure', 'contrast', 'saturation', 'temperature', 'tint'] as const).map((name) => slider(name))}</div>
+      <div className="group">
+        <div className="row2"><Button icon="wand" onClick={() => session.autoColour()}>{say('autoColour')}</Button><Button icon="looks" onClick={() => session.set({ panel: 'looks' })}>{say('looks')}</Button></div>
+        {(['exposure', 'contrast', 'saturation', 'vibrance', 'temperature', 'tint', 'hue'] as const).map((name) => slider(name))}
+      </div>
       <div className="group">
         <h3>{say('wheels')}</h3>
         <div className="wheels">{(['shadows', 'midtones', 'highlights'] as const).map((name) => <ColourWheel key={name} label={say(name)} value={grade[name]} onChange={(v) => change({ [name]: v }, name)} />)}</div>
       </div>
-      <div className="group">{slider('fade', 0)}{slider('vignette', 0)}<Button size={32} icon="undo" onClick={() => session.editClips((c) => ({ ...c, grade: NEUTRAL, look: 'none' }))}>{say('reset')}</Button></div>
+      <div className="group">
+        <h3>{say('effects')}</h3>
+        {slider('clarity')}{slider('glow', 0)}{slider('grain', 0)}{slider('fade', 0)}{slider('vignette', 0)}
+        {others.length > 0 && <Button size={32} onClick={() => (session.edit((p) => mapClips(p, others.map((c) => c.id), (c) => ({ ...c, grade, look: clip.look, lookMix: clip.lookMix }))), session.notify({ text: say('sameDone') }))}>{say('sameColour')}</Button>}
+        <Button size={32} icon="undo" onClick={() => session.editClips((c) => ({ ...c, grade: NEUTRAL, look: 'none' }))}>{say('reset')}</Button>
+      </div>
       <div className="group">
         <Switch label={say('chroma')} on={Boolean(chroma)} onChange={(on) => (on ? key({}) : session.editClips((c) => ({ ...c, chroma: null })))} />
         {chroma && (
@@ -293,7 +303,9 @@ function Sound({ clip }: { clip: Clip }) {
         <Switch label={say('gate')} note={say('gateNote')} on={clip.gate !== null} onChange={(on) => change({ gate: on ? -44 : null }, 'gate')} />
         {clip.gate !== null && <Slider label={say('threshold')} value={clip.gate} min={-70} max={-15} step={1} unit=" dB" onChange={(gate) => change({ gate }, 'gate')} />}
       </div>
+      <VoiceShape clip={clip} />
       {session.project.tracks.some((t) => t.id === clip.trackId && t.kind === 'music') && <Button icon="marker" onClick={markBeats}>{say('beats')}</Button>}
+      <Button icon="search" onClick={() => session.set({ panel: 'check' })}>{say('check')}</Button>
       <Button icon="silence" onClick={() => session.set({ panel: 'silence' })}>{say('find')}</Button>
       {clip.kind === 'video' && <Button icon="music" onClick={() => session.edit((p) => mapClips(addClip(p, { ...newClip('', 'audio'), mediaId: clip.mediaId, start: clip.start, length: clip.length, from: clip.from, speed: clip.speed, speedEnd: clip.speedEnd, volume: clip.volume }, 'voice'), [clip.id], (c) => ({ ...c, volume: 0, keys: { ...c.keys, volume: undefined } })))}>{say('detach')}</Button>}
     </>

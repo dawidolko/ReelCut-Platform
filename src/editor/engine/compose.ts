@@ -96,7 +96,7 @@ function drawClip(ctx: CanvasRenderingContext2D, project: Project, clip: Clip, t
       let { image }: { image: CanvasImageSource } = picture;
       let { width, height } = picture;
       if (grader && needsShader(clip)) {
-        image = grader.run(picture.image, width, height, clip);
+        image = grader.run(picture.image, width, height, clip, t);
         if (image instanceof HTMLCanvasElement) ({ width, height } = image);
       }
       if (clip.matte && picture.masks) {

@@ -23,6 +23,9 @@
    Sliders bound to the clock learn the new time at once: an arrow key sends two events in a row, and the
    second would undo the first.
    fill: Loads the files a project names. Several at a time, each shown as soon as it is there.
+   inspect: Listens to a recording and looks through it. The result stays until the page is closed.
+   glances: The thumbnails that lie inside the clip, or the nearest one for a very short clip.
+   improve: Mends only what the check has found, each scene with its own light and colours, and gives the voice the podcast tone unless it has one.
    useTime: The playhead, rounded so that only components that show time render during playback. */
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { captionClips, captionsFromWords, type Caption } from '@/lib/captions';
@@ -49,10 +52,14 @@ import { OPENS_AT, sampleBlob, sampleMedia, sampleProject } from './engine/sampl
 import { GREEN_OPENS_AT, greenProject } from './engine/green';
 import { TRAILER_OPENS_AT, trailerProject } from './engine/trailer';
 import { listProjects, readFile, saveFile, saveProject } from './engine/store';
+import { scan, type Scan } from './engine/scan';
+import { autoGrade, findingsOf, frameOf, FRAME, sceneCuts, soundOf, splitSource, type Frame, type SoundReport } from '@/lib/recording';
+import { voiceOf } from '@/lib/voice';
 import type { Note } from '@/ui/ui';
 import { speak, type Key } from './strings';
 
-export type PanelId = 'transcript' | 'clips' | 'media' | 'text' | 'captions' | 'stickers' | 'sound' | 'transitions' | 'looks' | 'templates' | 'record' | 'silence';
+export type Report = Scan & { sound: SoundReport | null };
+export type PanelId = 'check' | 'transcript' | 'clips' | 'media' | 'text' | 'captions' | 'stickers' | 'sound' | 'transitions' | 'looks' | 'templates' | 'record' | 'silence';
 
 export type Work = { name: Key; share: number | null; left: number | null; stop: (() => void) | null };
 export type Aim = { name: Key; pick: (x: number, y: number) => void };
@@ -65,6 +72,7 @@ export class Session {
   private halted = false;
   heard: number | null = null;
   assets: Assets = new Map();
+  reports = new Map<string, Report>();
   history: History<Project> = start(emptyProject());
   selected: string[] = [];
   panel: PanelId | null = 'media';
@@ -390,6 +398,69 @@ export class Session {
     this.changed();
   }
 
+  async inspect(mediaId: string): Promise<Report | null> {
+    const media = this.project.media.find((m) => m.id === mediaId);
+    const asset = this.assets.get(mediaId);
+    if (!media || !asset) return null;
+    this.pause();
+    const made = await this.run('inspecting', async (report, signal) => {
+      await new Promise((done) => setTimeout(done, 30));
+      const sound = asset.sound && asset.levels ? soundOf(asset.sound.channels, asset.sound.sampleRate, asset.levels) : null;
+      const seen: Scan = media.kind === 'video' ? await scan(asset.url, media.duration, report, signal) : { frames: [], edges: new Map() };
+      return { ...seen, sound };
+    });
+    if (made) {
+      this.reports.set(mediaId, made);
+      this.changed();
+    }
+    return made;
+  }
+  private glances(clip: Clip): Frame[] {
+    const { thumbs = [] } = this.assets.get(clip.mediaId ?? '') ?? {};
+    const length = this.media(clip)?.duration || 1;
+    const inside = thumbs.filter((_, i) => {
+      const t = ((i + 0.5) / thumbs.length) * length;
+      return t >= clip.from && t <= clip.from + sourceSpan(clip);
+    });
+    const middle = Math.min(thumbs.length - 1, Math.floor(((clip.from + sourceSpan(clip) / 2) / length) * thumbs.length));
+    const ctx = Object.assign(document.createElement('canvas'), FRAME).getContext('2d', { willReadFrequently: true })!;
+    return (clip.kind === 'image' ? thumbs : inside.length ? inside : thumbs.slice(middle, middle + 1)).map((image) => {
+      ctx.drawImage(image, 0, 0, FRAME.width, FRAME.height);
+      return frameOf(ctx.getImageData(0, 0, FRAME.width, FRAME.height).data, 0);
+    });
+  }
+  autoColour(ids = this.selected) {
+    this.edit((p) => mapClips(p, ids, (c) => {
+      if (c.kind !== 'video' && c.kind !== 'image') return c;
+      const { exposure, contrast, temperature, tint, vibrance } = autoGrade(this.glances(c));
+      return { ...c, grade: { ...c.grade, exposure, contrast, temperature, tint, vibrance } };
+    }));
+  }
+  divide(mediaId: string, times: number[]) {
+    this.pause();
+    this.edit((p) => splitSource(p, mediaId, times));
+  }
+  async improve(mediaId: string) {
+    const media = this.project.media.find((m) => m.id === mediaId);
+    const report = this.reports.get(mediaId);
+    if (!media || !report) return;
+    const own = () => this.project.clips.filter((c) => c.mediaId === mediaId).map((c) => c.id);
+    const wrong = new Set(findingsOf(report.sound, report.frames, media).filter((f) => f.state === 'fix').map((f) => f.id));
+    if (wrong.has('light') || wrong.has('cast')) {
+      this.divide(mediaId, sceneCuts(report.frames).map((i) => report.edges.get(i) ?? report.frames[i].t));
+      this.autoColour(own());
+    }
+    const ids = own();
+    if (report.sound?.lufs != null) {
+      if (wrong.has('noise')) await this.setClean(report.sound.speech - report.sound.floor < 20 ? 3 : 2, ids);
+      if (this.halted) return;
+      this.edit((p) => mapClips(p, ids, (c) => (c.voice ? c : { ...c, voice: voiceOf('podcast') })));
+      await this.measure(-14);
+      if (this.halted) return;
+    }
+    this.notify({ text: this.say('mended') });
+  }
+
   findSilence(settings = DEFAULT_SILENCE) {
     const picked = this.clips.filter((c) => c.mediaId && this.assets.get(c.mediaId)?.levels);
     const loud = (kind: TrackKind) => this.project.clips.filter((c) => c.mediaId && this.assets.get(c.mediaId)?.levels && this.project.tracks.some((t) => t.id === c.trackId && t.kind === kind));
@@ -475,6 +546,7 @@ export class Session {
         if (!this.project.clips.length && this.project.name === this.say('untitled') && file instanceof File) this.edit((p) => ({ ...p, name: name.replace(/\.[^.]+$/, '') }));
         if (place) this.addMedia(media, where);
         if (asset.quiet) this.notify({ text: this.say('tooLargeForSound') });
+        else if (place && media.kind !== 'image' && media.duration > 5) this.notify({ text: this.say('wantCheck'), action: { label: this.say('checkIt'), run: () => (this.set({ panel: 'check' }), void this.inspect(media.id)) } });
       } catch {
         this.notify({ text: `${name}: ${this.say('cannotOpen')}` });
       }

@@ -19,9 +19,19 @@ export const LOOKS: Record<string, Partially> = {
   silver: { saturation: -1, contrast: 0.05, fade: 0.25, exposure: 0.08, vignette: 0.2 },
   forest: { saturation: -0.05, contrast: 0.1, shadows: { x: -0.1, y: 0.22 }, midtones: { y: 0.1 }, temperature: 0.06 },
   punch: { saturation: 0.45, contrast: 0.25 },
+  cinema: { contrast: 0.16, clarity: 0.18, vibrance: 0.12, vignette: 0.22, grain: 0.12, shadows: { x: -0.24, y: -0.08 }, highlights: { x: 0.16, y: 0.06 } },
+  crisp: { clarity: 0.5, vibrance: 0.25, contrast: 0.08 },
+  summer: { vibrance: 0.4, temperature: 0.14, exposure: 0.08 },
+  golden: { temperature: 0.26, glow: 0.3, vibrance: 0.1, highlights: { x: 0.18, y: 0.12 } },
+  nordic: { temperature: -0.2, saturation: -0.22, clarity: 0.22, fade: 0.1, shadows: { x: -0.1, y: -0.12 } },
+  pastel: { exposure: 0.1, contrast: -0.16, saturation: -0.12, fade: 0.16, glow: 0.18 },
+  dream: { glow: 0.6, contrast: -0.06, fade: 0.1, temperature: 0.06 },
+  neon: { saturation: 0.2, contrast: 0.2, glow: 0.35, shadows: { x: 0.02, y: -0.34 }, highlights: { x: 0.24, y: -0.12 } },
+  retro: { fade: 0.3, grain: 0.45, temperature: 0.16, tint: -0.1, saturation: -0.12, vignette: 0.25 },
+  noir: { saturation: -1, contrast: 0.48, clarity: 0.2, grain: 0.4, vignette: 0.45 },
 };
 
-const NUMBERS = ['exposure', 'contrast', 'saturation', 'temperature', 'tint', 'fade', 'vignette'] as const;
+export const NUMBERS = ['exposure', 'contrast', 'saturation', 'temperature', 'tint', 'fade', 'vignette', 'vibrance', 'hue', 'clarity', 'glow', 'grain'] as const;
 const WHEELS = ['shadows', 'midtones', 'highlights'] as const;
 
 export function mixGrade(own: Grade, look: string, amount: number): Grade {

@@ -7,7 +7,9 @@ import type { Clip, Project } from '@/lib/project';
 import { CROSS, curveFrom, duckCurve, edgesOf, gainCurve, speechCurve } from '@/lib/sound';
 import { level } from '@/lib/loudness';
 import { audible, endOf, totalLength } from '@/lib/timeline';
+import { isPlain, repitch } from '@/lib/voice';
 import type { Assets } from './assets';
+import { speakThrough } from './voice';
 
 export const RATE = 48000;
 
@@ -15,13 +17,13 @@ const paced = new Map<string, AudioBuffer>();
 
 function bufferFor(whole: Clip, sound: Sound, tail: number): AudioBuffer {
   const clip = tail ? { ...whole, length: whole.length + tail } : whole;
-  const key = [clip.mediaId, clip.from, clip.length, clip.speed, clip.speedEnd, clip.keepPitch, clip.clean].join();
+  const key = [clip.mediaId, clip.from, clip.length, clip.speed, clip.speedEnd, clip.keepPitch, clip.clean, clip.voice?.pitch ?? 0].join();
   const known = paced.get(key);
   if (known) return known;
   const first = Math.floor(clip.from * sound.sampleRate);
   const last = Math.ceil((clip.from + sourceSpan(clip)) * sound.sampleRate);
   const flat = clip.speed === 1 && clip.speedEnd === 1;
-  const channels = sound.channels.map((channel) => {
+  const paceOf = (channel: Float32Array) => {
     const cut = channel.subarray(first, last);
     if (flat) return cut;
     if (clip.keepPitch) return stretch(cut, clip.speed, sound.sampleRate, clip.speedEnd);
@@ -33,6 +35,11 @@ function bufferFor(whole: Clip, sound: Sound, tail: number): AudioBuffer {
       out[i] = a + ((cut[floor + 1] ?? 0) - a) * (at - floor);
     }
     return out;
+  };
+  const factor = 2 ** ((clip.voice?.pitch ?? 0) / 12);
+  const channels = sound.channels.map((channel) => {
+    const out = paceOf(channel);
+    return factor === 1 ? out : repitch(stretch(out, 1 / factor, sound.sampleRate), factor, out.length);
   });
   const buffer = new AudioBuffer({ length: Math.max(1, channels[0].length), numberOfChannels: channels.length, sampleRate: sound.sampleRate });
   channels.forEach((channel, i) => buffer.copyToChannel(channel as Float32Array<ArrayBuffer>, i));
@@ -68,7 +75,8 @@ export function schedule(context: BaseAudioContext, out: AudioNode, project: Pro
       gain.gain.value = 0;
       gain.gain.setValueCurveAtTime(curve, when, length);
       if (tail) gain.gain.linearRampToValueAtTime(0, when + length + tail);
-      source.connect(gain).connect(master);
+      if (isPlain(clip.voice)) source.connect(gain).connect(master);
+      else speakThrough(context, clip.voice!, source, gain, master);
       source.start(when, skip, length + tail);
       nodes.push(source);
     }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.5.0 - 2026-12-30
+
+### Added
+- Checking a recording. After a file is added, the editor offers to measure it: loudness, background noise, distorted peaks, light, colour cast and resolution, each with a plain verdict.
+- Splitting a recording into scenes or into parts with speech. Every part can be played and unticked, and what is not needed is cut out in one go.
+- One press that mends what the check has found: noise, evenness of the voice, -14 LUFS, and the light and colours of every scene separately.
+- Ten ready sounds of a voice, from podcast to telephone, and the values behind them: tones, evenness, softer s, room, echo and pitch. The preview and the file sound the same.
+- Ten more looks, automatic correction of a clip, vibrance, hue, sharpness, glow and grain. Colours and sound of one part can be given to the whole recording.
+- The editor can fill the whole screen, from the menu.
+
+### Changed
+- On a phone panels and the settings of a clip open in the lower half, so the picture is always in view. A grip sets the height of that half, and two fingers zoom the timeline.
+
 ## 2.4.1 - 2026-12-26
 
 New pictures for shared links.

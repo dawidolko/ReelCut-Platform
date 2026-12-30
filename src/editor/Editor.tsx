@@ -32,7 +32,7 @@ import { Tidy } from './Tidy';
 import { Timeline } from './Timeline';
 import { Tour, TourInvite, tourSeen } from './Tour';
 
-const TOOLS: Record<string, PanelId | 'export' | 'speed'> = { media: 'media', cut: 'media', silence: 'silence', crop: 'templates', captions: 'captions', music: 'sound', sound: 'sound', adjust: 'looks', looks: 'looks', text: 'text', stickers: 'stickers', transitions: 'transitions', record: 'record', templates: 'templates', export: 'export', speed: 'speed', transcript: 'transcript', words: 'transcript', clips: 'clips', highlights: 'clips', noise: 'sound' };
+const TOOLS: Record<string, PanelId | 'export' | 'speed'> = { media: 'media', check: 'check', cut: 'media', silence: 'silence', crop: 'templates', captions: 'captions', music: 'sound', sound: 'sound', adjust: 'looks', looks: 'looks', text: 'text', stickers: 'stickers', transitions: 'transitions', record: 'record', templates: 'templates', export: 'export', speed: 'speed', transcript: 'transcript', words: 'transcript', clips: 'clips', highlights: 'clips', noise: 'sound' };
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(false);
@@ -256,10 +256,23 @@ function Suite() {
     </div>
   );
   const panelName = session.panel && say(session.panel);
-  const words = narrow && session.panel === 'transcript';
+  const docked = narrow && (edit || Boolean(session.panel));
   const [tall, setTall] = useState<number | null>(null);
+  const [focus, setFocus] = useState(false);
+  useEffect(() => {
+    const read = () => !document.fullscreenElement && setFocus(false);
+    document.addEventListener('fullscreenchange', read);
+    return () => document.removeEventListener('fullscreenchange', read);
+  }, []);
+  const wholeScreen = () => {
+    const root = document.documentElement;
+    setFocus(!focus);
+    if (focus) void (document.fullscreenElement && document.exitFullscreen());
+    else void root.requestFullscreen?.().catch(() => undefined);
+  };
+  menu.splice(8, 0, { label: say(focus ? 'wholeScreenOff' : 'wholeScreen'), icon: 'full', onPick: wholeScreen });
   return (
-    <main className={`suite${narrow ? ' narrow' : ''}`} data-panel={session.panel ?? undefined} data-tall={frameSize(project).height > frameSize(project).width || undefined} style={tall && !narrow ? { '--tl': `${tall}px` } as React.CSSProperties : undefined} onDragOver={(event) => event.dataTransfer.types.includes('Files') && (event.preventDefault(), setOver(true))} onDragLeave={(event) => event.currentTarget === event.target && setOver(false)} onDrop={(event) => {
+    <main className={`suite${narrow ? ' narrow' : ''}`} data-panel={session.panel ?? undefined} data-docked={docked || undefined} data-focus={focus || undefined} data-tall={frameSize(project).height > frameSize(project).width || undefined} style={tall ? { '--tl': `${tall}px` } as React.CSSProperties : undefined} onDragOver={(event) => event.dataTransfer.types.includes('Files') && (event.preventDefault(), setOver(true))} onDragLeave={(event) => event.currentTarget === event.target && setOver(false)} onDrop={(event) => {
       event.preventDefault();
       setOver(false);
       if (event.dataTransfer.files.length) void session.addFiles(event.dataTransfer.files);
@@ -295,23 +308,15 @@ function Suite() {
       )}
       {stage}
       {!narrow && <aside className="side right" aria-label={say('edit')}><div className="side-b"><Inspector /></div></aside>}
-      {words ? (
-        <section className="words-dock" aria-label={say('transcript')}>
-          <div className="side-h"><h2>{say('transcript')}</h2><IconButton size={44} icon="close" label={say('close')} onClick={() => openPanel(null)} /></div>
-          <div className="side-b stack"><Panel id="transcript" onFiles={files} /></div>
+      {docked ? (
+        <section className="words-dock" aria-label={edit ? say('edit') : panelName ?? ''}>
+          <div className="side-h"><h2>{edit ? say('edit') : panelName}</h2><IconButton size={44} icon="close" label={say('close')} onClick={() => (edit ? setEdit(false) : openPanel(null))} /></div>
+          <div className="side-b stack">{edit ? <Inspector /> : <Panel id={session.panel!} onFiles={files} />}</div>
         </section>
       ) : <Timeline phone={narrow} onEdit={() => narrow && setEdit(true)} />}
-      {!narrow && <Resizer label={say('timelineSize')} onSize={setTall} />}
-      {narrow && <PhoneBar onPanel={openPanel} onEdit={() => setEdit(true)} onTidy={() => setDialog('tidy')} />}
+      <Resizer label={say('timelineSize')} phone={narrow} onSize={setTall} />
+      {narrow && <PhoneBar onPanel={openPanel} onEdit={() => setEdit(true)} onTidy={() => setDialog('tidy')} onWhole={focus ? wholeScreen : null} />}
 
-      {narrow && (
-        <>
-          <Dialog sheet title={panelName ?? ''} close={say('close')} open={Boolean(session.panel) && !words} onClose={() => openPanel(null)}>
-            {session.panel && !words && <div className="stack"><Panel id={session.panel} onFiles={files} /></div>}
-          </Dialog>
-          <Dialog sheet title={say('edit')} close={say('close')} open={edit} onClose={() => setEdit(false)}><Inspector /></Dialog>
-        </>
-      )}
       <ExportDialog key={firstKind} open={dialog === 'export'} onClose={() => setDialog(null)} queue={queue} first={firstKind} />
       <Dialog title={say('tidy')} close={say('close')} open={dialog === 'tidy'} onClose={() => (session.work?.stop?.(), setDialog(null))} width={520}>
         <Tidy onFiles={files} onClose={() => setDialog(null)} onExport={() => setDialog('export')} />
@@ -328,19 +333,19 @@ function Suite() {
   );
 }
 
-function Resizer({ label, onSize }: { label: string; onSize: (height: number) => void }) {
+function Resizer({ label, phone, onSize }: { label: string; phone: boolean; onSize: (height: number) => void }) {
   const [height, setHeight] = useState(190);
   useEffect(() => setHeight(Math.round(document.querySelector('.tl')?.getBoundingClientRect().height ?? 190)), []);
   const put = (next: number) => {
-    const clamped = Math.round(Math.max(190, Math.min(innerHeight * 0.7, next)));
+    const clamped = Math.round(Math.max(phone ? 130 : 190, Math.min(innerHeight * (phone ? 0.66 : 0.7), next)));
     setHeight(clamped);
     onSize(clamped);
   };
-  const now = () => document.querySelector('.tl')!.getBoundingClientRect().height;
+  const now = () => document.querySelector('.tl, .words-dock')!.getBoundingClientRect().height;
   return (
-    <div className="resizer" role="separator" aria-orientation="horizontal" aria-label={label} tabIndex={0} aria-valuemin={190} aria-valuemax={1400} aria-valuenow={height} title={label}
+    <div className="resizer" role="separator" aria-orientation="horizontal" aria-label={label} tabIndex={0} aria-valuemin={phone ? 130 : 190} aria-valuemax={1400} aria-valuenow={height} title={label}
       onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
-      onPointerMove={(event) => event.buttons && put(innerHeight - event.clientY)}
+      onPointerMove={(event) => event.buttons && put(innerHeight - event.clientY - (phone ? document.querySelector('.dock')?.clientHeight ?? 0 : 0))}
       onKeyDown={(event) => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
         event.preventDefault();
@@ -377,13 +382,14 @@ function Transport({ narrow, onFull }: { narrow: boolean; onFull: () => void }) 
   );
 }
 
-function PhoneBar({ onPanel, onEdit, onTidy }: { onPanel: (id: PanelId) => void; onEdit: () => void; onTidy: () => void }) {
+function PhoneBar({ onPanel, onEdit, onTidy, onWhole }: { onPanel: (id: PanelId) => void; onEdit: () => void; onTidy: () => void; onWhole: (() => void) | null }) {
   const session = useSession();
   const { say, clips } = session;
   const one = clips.length === 1 ? clips[0] : null;
   const item = (icon: IconName, label: string, run: () => void, tool?: string) => <button key={label} type="button" data-tool={tool} onClick={run}><Icon name={icon} />{label}</button>;
   return (
     <nav className="dock" aria-label={say(clips.length ? 'edit' : 'tools')}>
+      {onWhole && <>{item('close', say('wholeScreenOff'), onWhole)}{item('undo', say('undo'), () => session.undo())}</>}
       {clips.length ? (
         <>
           {item('back', say('close'), () => session.select([]))}
